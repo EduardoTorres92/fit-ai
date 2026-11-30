@@ -1707,6 +1707,67 @@
     const n = cfNome(titulo);
     return Object.entries(S.cf.logs).filter(([k, l]) => k < ate && l.done && l.wod && cfNome(l.wod.titulo) === n).map(([k, l]) => ({ k, l, val: cfValor(l) })).sort((a, b) => a.k.localeCompare(b.k));
   }
+  const cfEntrada = (wod, res) => ({ wod, res: res || {} });
+  function cfCfLinhaParaEntrada(r) {
+    if (!r?.detalhes?.wod) return null;
+    return { id: r.usuario_id, l: cfEntrada(r.detalhes.wod, r.detalhes.res) };
+  }
+  function cfWodEntradasGrupo(data, tituloNorm) {
+    if (!uid || !(G.membros || []).length) return [];
+    const n = tituloNorm || null;
+    const rows = linhasGrupo().filter((r) => r.programa === "cf" && r.concluido && r.data === data && r.detalhes?.wod?.titulo);
+    const lista = (n ? rows.filter((r) => cfNome(r.detalhes.wod.titulo) === n) : rows).map(cfCfLinhaParaEntrada).filter(Boolean);
+    return lista.map((e) => ({ ...e, val: cfValor(e.l) }));
+  }
+  function cfWodGrupoDestaque(data = hojeKey) {
+    const rows = linhasGrupo().filter((r) => r.programa === "cf" && r.concluido && r.data === data && r.detalhes?.wod?.titulo);
+    const porTitulo = {};
+    for (const r of rows) {
+      const n = cfNome(r.detalhes.wod.titulo);
+      (porTitulo[n] ||= { titulo: r.detalhes.wod.titulo, ids: new Set() }).ids.add(r.usuario_id);
+    }
+    let melhor = null;
+    for (const o of Object.values(porTitulo)) {
+      if (o.ids.size >= 2 && (!melhor || o.ids.size > melhor.n)) melhor = { titulo: o.titulo, n: o.ids.size };
+    }
+    return melhor;
+  }
+  function cfWodGuildaRankHtml(entradas, tabRx) {
+    const rx = tabRx !== false, pool = entradas.filter((e) => (rx ? e.l.res.rx !== false : e.l.res.rx === false));
+    const ok = pool.filter((e) => e.val).sort((a, b) => b.val.v - a.val.v);
+    const sem = pool.filter((e) => !e.val);
+    const med = ["🥇", "🥈", "🥉"];
+    const linha = (e, i, comparavel) => `<li class="${e.id === uid ? "eu" : ""}"${e.id !== uid ? ` data-membro="${e.id}" role="link" tabindex="0"` : ""}>
+      <span class="pos">${comparavel && i < 3 ? med[i] : comparavel ? i + 1 : "—"}</span>${avatar(G.perfis[e.id], 36)}
+      <span class="nome">${esc((G.perfis[e.id]?.nome || "Atleta").split(" ")[0])}${e.id === uid ? " <small>(você)</small>" : ""}</span>
+      <strong>${esc(comparavel ? cfResTxt(e.l) || e.val.txt : "sem resultado comparável")}</strong></li>`;
+    return `<ol class="rank cf-wod-rank">${ok.map((e, i) => linha(e, i, true)).join("")}${sem.map((e) => linha(e, -1, false)).join("")}</ol>`;
+  }
+  function cfGuildaWodSecao(data, titulo) {
+    if (!titulo?.trim() || !uid) return "";
+    if (!G.grupos?.length) return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2></div><p class="note small">Entre numa guilda para ver o ranking do WOD com os amigos.</p></div>`;
+    if (!grupoSel()) {
+      if (!G.grupos) { if (!G.carregando) carregarGrupos(); return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2></div><p class="note small">Carregando ranking da guilda…</p></div>`; }
+      return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2></div><p class="note small">Escolha uma guilda na aba Evolução para ver o ranking do WOD.</p></div>`;
+    }
+    if (G.membros.length < 2) return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2></div><p class="note small">Convide mais gente para a guilda — o ranking do WOD precisa de pelo menos 2 atletas.</p></div>`;
+    const entradas = cfWodEntradasGrupo(data, cfNome(titulo));
+    if (entradas.length < 2) return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2><span>${esc(grupoSel().nome)}</span></div><p class="note small">Ninguém mais da guilda anotou <b>${esc(titulo)}</b> hoje ainda. Quando alguém fechar o treino, o ranking aparece aqui.</p></div>`;
+    const temRx = entradas.some((e) => e.l.res.rx !== false), temSc = entradas.some((e) => e.l.res.rx === false);
+    let tabRx = S.cf.wodLbRx !== false;
+    if (!temRx && temSc) tabRx = false;
+    else if (temRx && !temSc) tabRx = true;
+    const chips = temRx && temSc ? `<div class="chips cf-wod-chips"><button type="button" class="chip${tabRx ? " primary" : ""}" data-cf-wod-lb="rx">RX</button><button type="button" class="chip${!tabRx ? " primary" : ""}" data-cf-wod-lb="scaled">Scaled</button></div>` : "";
+    const ativos = entradas.filter((e) => (tabRx ? e.l.res.rx !== false : e.l.res.rx === false)).length;
+    return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2><span>${esc(grupoSel().nome)} · ${ativos} ${ativos === 1 ? "atleta" : "atletas"}</span></div>${chips}${cfWodGuildaRankHtml(entradas, tabRx)}
+      <p class="note small">Só entram resultados concluídos e sincronizados. Tempo menor ou mais voltas/reps vence${temRx && temSc ? " (lista " + (tabRx ? "RX" : "Scaled") + ")" : ""}.</p></div>`;
+  }
+  function cfGuildaWodCard() {
+    if (!uid || !G.membros || G.membros.length < 2 || !grupoSel()) return "";
+    const d = cfWodGrupoDestaque(hojeKey);
+    if (!d) return "";
+    return `<a class="emerg tav-wod-lb" href="#/cf"><span>🏆</span><div><strong>WOD de hoje · ${esc(d.titulo)}</strong><small>${d.n} atletas da guilda — ver ranking na aba CrossFit</small></div></a>`;
+  }
 
   /* ---------- API: ler a foto ou pedir um WOD ao Coach ---------- */
   async function cfApi(corpo) {
@@ -2280,8 +2341,9 @@
     else if (sub === "prs") corpo = cfTelaPrs();
     else if (sub === "benchmarks") corpo = cfTelaBenchmarks();
     else if (cfEdit && cfEdit.k === k) corpo = cfEditorHtml();
-    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "");
+    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
     else corpo = `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
+    if (uid && !sub && ehHoje && l?.wod?.titulo && G.grupos?.length && Date.now() - G.carregadoEm > 60000 && !G.carregando) carregarGrupos();
     return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
       <div class="page-head"><h1>CrossFit</h1><span class="spacer"></span></div>${progSwitch("cf")}${cfMenu(sub || "")}
       <div class="section cf">${corpo}</div></div></section>`;
@@ -2310,7 +2372,7 @@
     else if (t.closest("#cf-timer-form") && t.name === "tipo") { S.cf.timer = { ...(S.cf.timer || {}), tipo: t.value }; save(); render(); }
   });
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-cf-bench],[data-cf-pr-apagar],[data-cf-escrever],[data-cf-gerar],[data-cf-editar],[data-cf-trocar],[data-cf-timer],[data-cf-parar],[data-cf-volta],[data-cf-mais-parte],[data-cf-tirar-parte],[data-cf-cancelar-edit],[data-cf-reabrir]");
+    const t = e.target.closest("[data-cf-bench],[data-cf-pr-apagar],[data-cf-escrever],[data-cf-gerar],[data-cf-editar],[data-cf-trocar],[data-cf-timer],[data-cf-parar],[data-cf-volta],[data-cf-mais-parte],[data-cf-tirar-parte],[data-cf-cancelar-edit],[data-cf-reabrir],[data-cf-wod-lb]");
     if (!t) return;
     const ds = t.dataset, k = /^#\/cf\/(\d{4}-\d{2}-\d{2})/.exec(location.hash)?.[1] || hojeKey;
     if (ds.cfBench) {
@@ -2335,6 +2397,7 @@
     else if (ds.cfTirarParte) { cfGuardarEditor(); cfEdit.partes.splice(Number(ds.cfTirarParte), 1); cfEdit.pontuado = Math.min(cfEdit.pontuado, cfEdit.partes.length - 1); cfEdit.k = k; render(); }
     else if (t.hasAttribute("data-cf-cancelar-edit")) { cfEdit = null; render(); }
     else if (ds.cfReabrir) { const l = cfLog(ds.cfReabrir); if (l) { l.done = false; save(); render(); } }
+    else if (ds.cfWodLb) { S.cf.wodLbRx = ds.cfWodLb === "rx"; save(); render(); }
   });
   document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.(".cf-pr")) S.cf.prAberto = d.open ? d.dataset.cfPrMov : S.cf.prAberto === d.dataset.cfPrMov ? null : S.cf.prAberto; }, true);
   document.addEventListener("submit", (e) => {
@@ -4566,6 +4629,7 @@
         </div>
       </div>
       ${tavMissao(g)}
+      ${cfGuildaWodCard()}
       ${rankingSemanaHtml()}
       <div class="section ac-extras tav-extras">
         ${det("numeros", "📊", "Números da guilda", `${kp.treinos} treinos · ${fmtMin(kp.minutos)} · ${PERIODOS[G.periodo][0].toLowerCase()}`, `
