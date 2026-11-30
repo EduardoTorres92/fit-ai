@@ -817,6 +817,12 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 .cf-hist strong { font-size: 14px; }
 .cf-hist small { font-size: 12px; color: var(--muted); }
 .cf-hist-data { font-size: 12px; font-weight: 700; color: var(--blue); min-width: 38px; }
+.cf-guild-lb { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.cf-guild-lb .sec-head h2 { font-size: 16px; }
+.cf-wod-chips { padding: 0; flex-wrap: wrap; overflow: visible; }
+.cf-wod-rank { margin-top: 4px; }
+.cf-wod-rank strong { font-size: 13px; font-weight: 600; text-align: right; max-width: 46%; line-height: 1.25; }
+.acamp .tav-wod-lb { margin: 0 0 4px; }
 .cf-campos:has(> label:only-child) { grid-template-columns: 1fr; }
 
 /* ---------- Menu do CrossFit ---------- */
