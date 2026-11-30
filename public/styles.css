@@ -1870,13 +1870,43 @@ button.alb-it:active { transform: scale(0.96); }
 .acamp .ac-mini i { display: block; height: 100%; background: #4ee39b; border-radius: 99px; }
 .acamp .ac-subk { margin: 12px 0 8px; font: 700 11px/1.2 inherit; letter-spacing: .12em; text-transform: uppercase; color: #c9b8ff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .acamp .ac-subk span { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 11px; color: #9a92c4; }
-.acamp .ac-cols-scroll { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: thin; }
-.acamp .ac-cols-scroll .ac-col { scroll-snap-align: start; min-width: 76px; position: relative; }
-.acamp .ac-col-sensei.ok { background: rgba(196, 181, 253, .14); border: 1px solid rgba(196, 181, 253, .22); }
-.acamp .ac-col-xp { position: absolute; top: 4px; right: 4px; font: 700 9px/1 inherit; font-style: normal; color: #c9b8ff; opacity: .95; }
-.acamp .ac-sensei-btn { border: none; font: inherit; color: inherit; cursor: pointer; width: 100%; transition: background .15s; }
-.acamp .ac-sensei-btn:hover { background: rgba(255,255,255,.07); }
-.acamp .ac-sensei-btn:focus-visible { outline: 2px solid rgba(196, 181, 253, .65); outline-offset: 2px; }
+.acamp .ac-cols-scroll:not(.ac-cols-sensei) { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: thin; }
+.acamp .ac-cols-scroll:not(.ac-cols-sensei) .ac-col { scroll-snap-align: start; min-width: 76px; position: relative; }
+/* Missão do Sensei: carrossel horizontal (home + dojo) */
+.ac-cols-sensei.ac-cols-scroll {
+  display: flex; flex-wrap: nowrap; gap: 12px; align-items: stretch;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; padding: 2px 6px 10px; margin: 0 -2px;
+  scrollbar-width: thin; scroll-padding-inline: 8px;
+}
+.ac-cols-sensei.ac-cols-scroll .ac-col-sensei {
+  flex: 0 0 auto; width: clamp(160px, 78vw, 220px); max-width: 85vw;
+  scroll-snap-align: center; scroll-snap-stop: always; position: relative;
+  padding: 14px 12px 12px; box-sizing: border-box;
+}
+.ac-col-sensei.ok { background: rgba(196, 181, 253, .14); border: 1px solid rgba(196, 181, 253, .22); }
+.ac-cols-sensei .ac-col-sensei:not(.ok) { border: 1px solid rgba(255, 255, 255, .06); }
+.ac-cols-sensei .ac-col small { min-height: 2.6em; line-height: 1.35; padding: 0 2px; }
+.acamp .ac-col-xp, .dojo .ac-col-xp { position: absolute; top: 8px; right: 8px; font: 700 9px/1 inherit; font-style: normal; color: #c9b8ff; opacity: .95; }
+.ac-sensei-check {
+  position: absolute; left: 10px; top: 10px; width: 22px; height: 22px; flex: none;
+  border-radius: 50%; border: 2px solid rgba(196, 181, 253, .55);
+  background: rgba(0, 0, 0, .28); box-sizing: border-box; pointer-events: none;
+}
+.ac-col-sensei.ok .ac-sensei-check {
+  border-color: #b794ff; background: rgba(167, 139, 250, .4);
+  box-shadow: inset 0 0 0 2px rgba(12, 11, 22, .35);
+}
+.ac-col-sensei.ok .ac-sensei-check::after {
+  content: ""; position: absolute; left: 5px; top: 3px; width: 6px; height: 10px;
+  border: solid #f4f1ff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+}
+.ac-sensei-btn {
+  border: none; font: inherit; color: inherit; cursor: pointer; width: auto;
+  transition: background .15s, border-color .15s;
+}
+.acamp .ac-sensei-btn:hover, .dojo .ac-sensei-btn:hover { background: rgba(255, 255, 255, .07); }
+.ac-sensei-btn:focus-visible { outline: 2px solid rgba(196, 181, 253, .65); outline-offset: 2px; }
 .acamp .ac-pront { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); }
 .acamp .ac-pront-ic { font-size: 26px; }
 .acamp .ac-pront > div { flex: 1; min-width: 0; }
@@ -2062,7 +2092,7 @@ button.alb-it:active { transform: scale(0.96); }
   .screen.acamp > * { grid-column: 1 / -1; min-width: 0; }
   .screen.acamp > .agua-rapida { grid-column: 1 / -1; margin: 14px 0 0; }
   .screen.acamp > .ac-energia, .screen.acamp > .ac-prox { grid-column: 1; margin-right: 9px; align-self: start; }
-  .acamp .ac-cols-scroll { grid-template-columns: repeat(var(--n), minmax(72px, 1fr)); }
+  .acamp .ac-cols-scroll:not(.ac-cols-sensei) { grid-template-columns: repeat(var(--n), minmax(72px, 1fr)); }
   .screen.acamp > .ac-trilhas { grid-column: 2; grid-row: span 2; padding-left: 9px; padding-top: 14px; align-self: stretch; }
   .screen.acamp > .ac-trilhas .ac-k { min-height: 15px; }
   .screen.acamp > .ac-trilhas .ac-trilha:last-child { margin-bottom: 0; }
