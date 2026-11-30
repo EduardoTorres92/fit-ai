@@ -1880,9 +1880,11 @@ button.alb-it:active { transform: scale(0.96); }
   scrollbar-width: thin; scroll-padding-inline: 8px;
 }
 .ac-cols-sensei.ac-cols-scroll .ac-col-sensei {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
   flex: 0 0 auto; width: clamp(160px, 78vw, 220px); max-width: 85vw;
   scroll-snap-align: center; scroll-snap-stop: always; position: relative;
-  padding: 14px 12px 12px; box-sizing: border-box;
+  padding: 14px 12px 12px; box-sizing: border-box; border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
 }
 .ac-col-sensei.ok { background: rgba(196, 181, 253, .14); border: 1px solid rgba(196, 181, 253, .22); }
 .ac-cols-sensei .ac-col-sensei:not(.ok) { border: 1px solid rgba(255, 255, 255, .06); }
