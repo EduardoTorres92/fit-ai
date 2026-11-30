@@ -7531,6 +7531,16 @@
   }
   const senseiXpDia = (k) => senseiMissaoDe(k).filter((m) => m.ok).reduce((s, m) => s + m.xp, 0);
   const senseiXpMaxDia = (k) => senseiMissaoDe(k).reduce((s, m) => s + m.xp, 0);
+  function senseiCardHtml(m, attrs = "") {
+    return `<button type="button" class="ac-col ac-col-sensei ac-sensei-btn${m.ok ? " ok" : ""}" data-sensei="${m.id}" aria-pressed="${m.ok}"${attrs}>
+        <span class="ac-sensei-check" aria-hidden="true"></span>
+        <span class="ac-col-ic">${m.ok ? "✓" : m.ic}</span>
+        <b>${esc(m.ok ? `+${m.xp} XP` : senseiAlvo(m))}</b>
+        <small>${esc(m.t)}</small>
+        ${m.ok ? "" : `<em class="ac-col-xp">+${m.xp}</em>`}
+        <span class="ac-mini"><i style="width:${m.pct}%"></i></span>
+      </button>`;
+  }
   const senseiNlegado = (v) => { const n = Number(v) || 0; return n > 0 && n <= SENSEI_DIA && Number.isInteger(n) ? n * 7 : n; };
   function registrarSensei() {
     const total = senseiXpDia(hojeKey);
@@ -7925,13 +7935,7 @@
     return `<div class="dj-panel dj-panel-sensei">
       <div class="sec-head"><h2>🥋 Missões do Sensei</h2><span>+${ganho}/${max} XP</span></div>
       <p class="note">Marque no card quando fizer. Cada missão vale 5–10 XP; juntas, chegam perto de um treino (50 XP) e contam na incursão ⚔️</p>
-      <div class="ac-cols ac-cols-sensei ac-cols-scroll dj-sensei-cols" style="--n:${sn.length}">${sn.map((m) => `<button type="button" class="ac-col ac-col-sensei ac-sensei-btn${m.ok ? " ok" : ""}" data-sensei="${m.id}" aria-pressed="${m.ok}">
-        <span class="ac-col-ic">${m.ok ? "✓" : m.ic}</span>
-        <b>${esc(m.ok ? `+${m.xp} XP` : senseiAlvo(m))}</b>
-        <small>${esc(m.t)}</small>
-        ${m.ok ? "" : `<em class="ac-col-xp">+${m.xp}</em>`}
-        <span class="ac-mini"><i style="width:${m.pct}%"></i></span>
-      </button>`).join("")}</div>
+      <div class="ac-cols ac-cols-sensei ac-cols-scroll dj-sensei-cols" style="--n:${sn.length}">${sn.map((m) => senseiCardHtml(m)).join("")}</div>
       <a class="lnk-btn dj-lnk" href="#/home" data-ac-scroll="ac-energia">Ver na Energia do dia ›</a>
     </div>`;
   }
@@ -8857,13 +8861,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       <p class="ac-k">⚡ Energia do dia <span data-renova>renovam em ${renovaEm()}</span></p>
       <div class="ac-cols ac-cols-macros" style="--n:${ms.length}">${ms.map((m) => `<div class="ac-col${m.ok ? " ok" : ""}"><span class="ac-col-ic">${m.ok ? "✓" : m.ic}</span><b>${esc(m.ok ? `+${XP.missao} XP` : m.fmt(m.valor, m.alvoV))}</b><small>${esc(m.t)}</small><span class="ac-mini"><i style="width:${Math.min(100, m.pct || 0)}%"></i></span></div>`).join("")}</div>
       <p class="ac-subk">🥋 Missão do Sensei <span>+${xpS}/${xpSMax} XP hoje · conta na incursão</span></p>
-      <div class="ac-cols ac-cols-sensei ac-cols-scroll" style="--n:${sn.length}">${sn.map((m) => `<button type="button" class="ac-col ac-col-sensei ac-sensei-btn${m.ok ? " ok" : ""}" data-sensei="${m.id}" aria-pressed="${m.ok}" title="${esc(m.t)}">
-        <span class="ac-col-ic">${m.ok ? "✓" : m.ic}</span>
-        <b>${esc(m.ok ? `+${m.xp} XP` : senseiAlvo(m))}</b>
-        <small>${esc(m.t)}</small>
-        ${m.ok ? "" : `<em class="ac-col-xp">+${m.xp}</em>`}
-        <span class="ac-mini"><i style="width:${m.pct}%"></i></span>
-      </button>`).join("")}</div>
+      <div class="ac-cols ac-cols-sensei ac-cols-scroll" style="--n:${sn.length}">${sn.map((m) => senseiCardHtml(m, ` title="${esc(m.t)}"`)).join("")}</div>
       <div class="ac-pront">
         <span class="ac-pront-ic">🛡️</span>
         <div><b>Prontidão: <em class="${nivel[1]}">${nivel[0]}</em></b><small>${legPront()}</small></div>
