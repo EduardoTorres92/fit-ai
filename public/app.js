@@ -1741,6 +1741,45 @@
     const n = cfNome(titulo);
     return Object.entries(S.cf.logs).filter(([k, l]) => k < ate && l.done && l.wod && cfNome(l.wod.titulo) === n).map(([k, l]) => ({ k, l, val: cfValor(l) })).sort((a, b) => a.k.localeCompare(b.k));
   }
+  // RX de verdade: flag global + nenhum movimento escalado no bloco pontuado
+  function cfResRx(l) {
+    const r = l?.res || {};
+    if (r.rx === false) return false;
+    const movs = l?.wod?.partes?.[l.wod.pontuado]?.movimentos;
+    if (!movs?.length) return true;
+    const esc = r.escala || {};
+    return movs.every((_, i) => !esc[i]);
+  }
+  function cfAnalise(l, k) {
+    const v = cfValor(l), titulo = l.wod?.titulo || "WOD";
+    const ant = cfAnteriores(titulo, k).filter((x) => x.val);
+    const todos = [...ant, ...(v ? [{ k, l, val: v }] : [])];
+    const msgs = [];
+    if (!v) return { msgs, rank: 0, total: ant.length };
+    const ordenado = [...todos].sort((a, b) => b.val.v - a.val.v);
+    const rank = ordenado.findIndex((x) => x.k === k) + 1;
+    const melhorAntes = ant.length ? [...ant].sort((a, b) => b.val.v - a.val.v)[0] : null;
+    if (!ant.length) msgs.push("Primeira conclusão deste WOD com resultado comparável.");
+    if (cfResRx(l) && !ant.some((x) => cfResRx(x.l))) msgs.push("Primeira vez em RX.");
+    if (melhorAntes && v.v > melhorAntes.val.v) {
+      const p = l.wod.partes[l.wod.pontuado];
+      if (p?.tipo === "for_time" && !l.res.cap && melhorAntes.l.res?.tempo && l.res.tempo) {
+        const delta = melhorAntes.l.res.tempo - l.res.tempo;
+        msgs.push(delta > 0 ? `Bateu seu melhor em ${titulo} por ${delta >= 60 ? `${Math.floor(delta / 60)}:${String(delta % 60).padStart(2, "0")}` : `${delta}s`}.` : `Novo recorde em ${titulo}! 🏆 ${v.txt}`);
+      } else msgs.push(`Novo recorde em ${titulo}! 🏆 ${v.txt}`);
+    }
+    if (todos.length > 1 && rank > 0) {
+      const ord = rank === 1 ? "1ª" : rank === 2 ? "2ª" : rank === 3 ? "3ª" : `${rank}ª`;
+      msgs.push(`${ord} melhor vez neste WOD.`);
+    }
+    return { msgs, rank, total: todos.length };
+  }
+  function cfAnaliseHtml(l, k) {
+    if (!l?.done) return "";
+    const { msgs } = cfAnalise(l, k);
+    if (!msgs.length) return "";
+    return `<div class="cf-analise note-box" aria-live="polite"><p><strong>📊 Análise do resultado</strong></p><ul class="cf-analise-lista">${msgs.map((m) => `<li>${esc(m)}</li>`).join("")}</ul><a class="lnk" href="#/cf/historico">Ver histórico deste WOD</a></div>`;
+  }
   const cfEntrada = (wod, res) => ({ wod, res: res || {} });
   function cfCfLinhaParaEntrada(r) {
     if (!r?.detalhes?.wod) return null;
@@ -1767,7 +1806,7 @@
     return melhor;
   }
   function cfWodGuildaRankHtml(entradas, tabRx) {
-    const rx = tabRx !== false, pool = entradas.filter((e) => (rx ? e.l.res.rx !== false : e.l.res.rx === false));
+    const rx = tabRx !== false, pool = entradas.filter((e) => (rx ? cfResRx(e.l) : !cfResRx(e.l)));
     const ok = pool.filter((e) => e.val).sort((a, b) => b.val.v - a.val.v);
     const sem = pool.filter((e) => !e.val);
     const med = ["🥇", "🥈", "🥉"];
@@ -1787,12 +1826,12 @@
     if (G.membros.length < 2) return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2></div><p class="note small">Convide mais gente para a guilda — o ranking do WOD precisa de pelo menos 2 atletas.</p></div>`;
     const entradas = cfWodEntradasGrupo(data, cfNome(titulo));
     if (entradas.length < 2) return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2><span>${esc(grupoSel().nome)}</span></div><p class="note small">Ninguém mais da guilda anotou <b>${esc(titulo)}</b> hoje ainda. Quando alguém fechar o treino, o ranking aparece aqui.</p></div>`;
-    const temRx = entradas.some((e) => e.l.res.rx !== false), temSc = entradas.some((e) => e.l.res.rx === false);
+    const temRx = entradas.some((e) => cfResRx(e.l)), temSc = entradas.some((e) => !cfResRx(e.l));
     let tabRx = S.cf.wodLbRx !== false;
     if (!temRx && temSc) tabRx = false;
     else if (temRx && !temSc) tabRx = true;
     const chips = temRx && temSc ? `<div class="chips cf-wod-chips"><button type="button" class="chip${tabRx ? " primary" : ""}" data-cf-wod-lb="rx">RX</button><button type="button" class="chip${!tabRx ? " primary" : ""}" data-cf-wod-lb="scaled">Scaled</button></div>` : "";
-    const ativos = entradas.filter((e) => (tabRx ? e.l.res.rx !== false : e.l.res.rx === false)).length;
+    const ativos = entradas.filter((e) => (tabRx ? cfResRx(e.l) : !cfResRx(e.l))).length;
     return `<div class="cf-guild-lb"><div class="sec-head"><h2>🏆 Guilda hoje</h2><span>${esc(grupoSel().nome)} · ${ativos} ${ativos === 1 ? "atleta" : "atletas"}</span></div>${chips}${cfWodGuildaRankHtml(entradas, tabRx)}
       <p class="note small">Só entram resultados concluídos e sincronizados. Tempo menor ou mais voltas/reps vence${temRx && temSc ? " (lista " + (tabRx ? "RX" : "Scaled") + ")" : ""}.</p></div>`;
   }
@@ -2024,7 +2063,7 @@
       ${w.partes.map((p, i) => `<div class="cf-parte${i === w.pontuado ? " pont" : ""}">
         <div class="cf-parte-head"><strong>${esc(p.nome)}</strong><span class="cf-tag">${esc(cfParteTxt(p))}</span>${i === w.pontuado ? `<span class="cf-tag pont">Resultado</span>` : ""}</div>
         ${p.descricao ? `<p class="cf-desc">${esc(p.descricao)}</p>` : ""}
-        ${p.movimentos.length ? `<ul class="cf-movs">${p.movimentos.map((m) => `<li>${m.reps ? `<b>${esc(m.reps)}</b> ` : ""}${esc(m.nome)}${m.carga ? ` <span>${esc(m.carga)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${p.movimentos.length ? `<ul class="cf-movs">${p.movimentos.map((m) => `<li>${m.reps ? `<b>${esc(m.reps)}</b> ` : ""}<a class="lnk" href="#/cf/mov/${esc(cfNome(m.nome))}">${esc(m.nome)}</a>${m.carga ? ` <span>${esc(m.carga)}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${editavel && !l.done ? cfTimerHtml(i, p) : ""}
       </div>`).join("")}
       ${cfMuscHtml(w)}
@@ -2045,6 +2084,7 @@
       : p.tipo === "amrap" ? `<div class="cf-campos"><label>Voltas<input name="voltas" type="number" min="0" inputmode="numeric" value="${r.voltas ?? ""}"></label><label>+ reps<input name="reps" type="number" min="0" inputmode="numeric" value="${r.reps ?? ""}"></label></div>`
       : `<label>Resultado<input name="texto" maxlength="80" placeholder="${p.tipo === "tabata" ? "Ex.: menor round 12" : p.tipo === "forca" ? "Ex.: 5×3 a 80 kg" : "Ex.: completei tudo RX"}" value="${esc(r.texto || "")}"></label>`}
       ${forcas.map(([x, i]) => `<label>${esc(x.nome)}: maior carga (kg)<input name="carga-${i}" type="number" min="0" step="0.5" inputmode="decimal" value="${r.cargas?.[i] ?? ""}"></label>`).join("")}
+      ${p.movimentos?.length ? `<div class="cf-escala"><p class="note small">Escala por movimento (bloco que vale resultado):</p>${p.movimentos.map((m, i) => { const e = r.escala?.[i]; const sub = typeof e === "string" && e !== "scaled" ? e : ""; return `<div class="cf-escala-row"><label class="cf-check"><input type="checkbox" name="escala-${i}" ${e ? "checked" : ""}> Escalado</label><span class="cf-escala-mov">${esc(m.nome)}</span><input name="escala-sub-${i}" maxlength="40" placeholder="Substituto (opcional)" value="${esc(sub)}"></div>`; }).join("")}</div>` : ""}
       <div class="seg seg2 cf-rx" role="radiogroup" aria-label="RX ou Scaled">
         <label class="${r.rx !== false ? "on" : ""}"><input type="radio" name="rx" value="1" ${r.rx !== false ? "checked" : ""}>RX</label>
         <label class="${r.rx === false ? "on" : ""}"><input type="radio" name="rx" value="0" ${r.rx === false ? "checked" : ""}>Scaled</label></div>
@@ -2190,8 +2230,14 @@
     }).sort((a, b) => b.ultimo.localeCompare(a.ultimo));
   }
   function cfAddPr(mov, reps, kg, k, origem) {
-    S.cf.prs = [...(S.cf.prs || []), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mov: String(mov).trim().slice(0, 40), reps, kg, k, ...(origem ? { origem } : {}) }].slice(-300);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const nome = String(mov).trim().slice(0, 40);
+    const antes = (S.cf.prs || []).filter((x) => cfNome(x.mov) === cfNome(mov) && x.reps === reps).sort((a, b) => b.kg - a.kg)[0];
+    const novo = { id, mov: nome, reps, kg, k, ...(origem ? { origem } : {}) };
+    S.cf.prs = [...(S.cf.prs || []), novo].slice(-300);
     S.cf.prsEm = Date.now();
+    if ((!antes || kg > antes.kg)) autoPost(`cfpr:${id}`, `🏋️ Novo PR: ${nome} ${reps}RM ${kgTxt(kg)}`);
+    return novo;
   }
   // Repetições de um bloco de força pelo esquema ("5-5-5-5-5" → 5, "5x3" → 3, "1RM" → 1); null se não der para saber
   function cfRepsForca(p) {
@@ -2212,7 +2258,7 @@
       <button class="btn btn-blue" type="submit">Salvar PR</button></form>
     ${ms.length ? `<div class="sec-head"><h2>Seus PRs</h2><span>${ms.length} ${ms.length === 1 ? "movimento" : "movimentos"}</span></div>
       <div class="cf-prs">${ms.map((m) => `<details class="cf-pr"${aberto === cfNome(m.mov) ? " open" : ""} data-cf-pr-mov="${esc(cfNome(m.mov))}">
-        <summary><span><strong>${esc(m.mov)}</strong><small>${m.porReps.map((x) => `${x.reps}RM ${kgTxt(x.kg)}`).join(" · ")}</small></span><b>${m.rm1 ? kgTxt(m.rm1) : `~${kgTxt(m.est)}`}</b></summary>
+        <summary><span><strong><a class="lnk" href="#/cf/mov/${esc(cfNome(m.mov))}">${esc(m.mov)}</a></strong><small>${m.porReps.map((x) => `${x.reps}RM ${kgTxt(x.kg)}`).join(" · ")}</small></span><b>${m.rm1 ? kgTxt(m.rm1) : `~${kgTxt(m.est)}`}</b></summary>
         <p class="note">${m.rm1 ? "1RM" : "1RM estimado (fórmula de Epley)"}: <b>${kgTxt(m.rm1 || m.est)}</b>. Porcentagens para os treinos:</p>
         <div class="cf-pct">${[50, 60, 65, 70, 75, 80, 85, 90, 95].map((p) => `<span><small>${p}%</small><b>${kgTxt(Math.round(((m.rm1 || m.est) * p) / 100 * 2) / 2)}</b></span>`).join("")}</div>
         <ul class="cf-pr-hist">${m.itens.slice(0, 12).map((x) => `<li><span>${ddmm(x.k)}</span><span>${x.reps}RM · <b>${kgTxt(x.kg)}</b>${x.origem === "wod" ? " <small>(WOD)</small>" : ""}</span><button class="lnk-btn" data-cf-pr-apagar="${x.id}" aria-label="Apagar">✕</button></li>`).join("")}</ul>
@@ -2358,7 +2404,52 @@
       <div class="sec-head"><h2>Heroes</h2></div><div class="cf-prs">${CF_BENCH.filter((b) => b.cat === "Heroes").map(linha).join("")}</div>`;
   }
 
-  telas.cf = (p1) => {
+  function cfMovDisplay(slug) {
+    const pr = (S.cf.prs || []).find((x) => cfNome(x.mov) === slug);
+    if (pr) return pr.mov;
+    const canon = CF_MOVS.find((x) => cfNome(x) === slug);
+    if (canon) return canon;
+    for (const l of Object.values(S.cf.logs)) {
+      for (const p of l.wod?.partes || []) for (const m of p.movimentos || []) if (cfNome(m.nome) === slug) return m.nome;
+    }
+    return slug.replace(/-/g, " ");
+  }
+  function cfLogsComMov(slug) {
+    const out = [];
+    for (const [k, l] of Object.entries(S.cf.logs)) {
+      if (!l.wod) continue;
+      let hit = false;
+      for (const p of l.wod.partes || []) {
+        for (const m of p.movimentos || []) if (cfNome(m.nome) === slug) { hit = true; break; }
+        if (hit) break;
+      }
+      if (!hit) {
+        for (const [i] of Object.entries(l.res?.cargas || {})) {
+          const mov = l.wod.partes[i]?.movimentos?.[0]?.nome;
+          if (mov && cfNome(mov) === slug) { hit = true; break; }
+        }
+      }
+      if (hit) out.push({ k, l });
+    }
+    return out.sort((a, b) => b.k.localeCompare(a.k));
+  }
+  function cfTelaMov(slug) {
+    if (!slug) return `<p class="note">Movimento não encontrado.</p>`;
+    const nome = cfMovDisplay(slug);
+    const logs = cfLogsComMov(slug);
+    const prs = (S.cf.prs || []).filter((x) => cfNome(x.mov) === slug).sort((a, b) => b.k.localeCompare(a.k) || b.kg - a.kg);
+    const feitos = logs.filter((x) => x.l.done).length;
+    const ultimo = logs.find((x) => x.l.done);
+    let repsTotal = 0;
+    for (const { l } of logs) if (l.done) for (const x of cfSeries({ wod: l.wod, res: l.res })) if (cfNome(x.nome) === slug) repsTotal += x.v;
+    const hist = logs.slice(0, 40).map(({ k, l }) => `<li><a href="#/cf/${k}"><span class="cf-hist-data">${ddmm(k)}</span><span><strong>${esc(l.wod?.titulo || "WOD")}</strong><small>${esc(l.done ? cfResTxt(l) || "Feito" : "Sem resultado")}</small></span>${l.done ? "✅" : ""}</a></li>`).join("");
+    const prList = prs.slice(0, 16).map((x) => `<li><span>${ddmm(x.k)}</span><span>${x.reps}RM · <b>${kgTxt(x.kg)}</b>${x.origem === "wod" ? " <small>(WOD)</small>" : ""}</span></li>`).join("");
+    return `<div class="stats-row">${stat("calendar-14.svg", feitos, "WODs com este mov.")}${stat("zap.svg", repsTotal || "—", "Reps estimadas")}${stat("dumbbell.svg", prs.length ? kgTxt(prs[0].kg) : "—", ultimo ? `Último: ${ddmm(ultimo.k)}` : "Último resultado")}</div>
+      ${hist ? `<div class="sec-head"><h2>Histórico em WODs</h2><span>${logs.length}</span></div><ul class="cf-hist">${hist}</ul>` : `<p class="note">Ainda não apareceu em nenhum WOD salvo.</p>`}
+      ${prList ? `<div class="sec-head"><h2>PRs de levantamento</h2></div><ul class="cf-pr-hist">${prList}</ul>` : ""}`;
+  }
+
+  telas.cf = (p1, p2) => {
     setToolbar("cf");
     if (travado("cf") && !donoAtivo()) {
       const mt = motivoTrava("cf");
@@ -2370,11 +2461,17 @@
           <a class="btn btn-blue" href="#/perfil">Perfil · trilha e programa</a>
         </div></div></section>`;
     }
+    if (p1 === "mov" && p2) {
+      const slug = String(p2).toLowerCase().replace(/[^a-z0-9-]/g, "");
+      return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
+        <div class="page-head"><a class="icon-btn" href="#/cf/prs" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a><h1>${esc(cfMovDisplay(slug))}</h1><span class="spacer"></span></div>
+        <div class="section cf">${cfTelaMov(slug)}</div></div></section>`;
+    }
     const sub = CF_MENU.some(([r]) => r && r === p1) ? p1 : null;
     const dia = !sub && /^\d{4}-\d{2}-\d{2}$/.test(p1 || "") && p1 <= hojeKey ? p1 : null;
     const k = dia || hojeKey, l = cfLog(k), ehHoje = k === hojeKey;
     if (dia && !ehHoje) {
-      const corpo = cfEdit && cfEdit.k === k ? cfEditorHtml() : l?.wod ? cfWodHtml(l, true) + cfResultadoHtml(l, k) : `<p class="note">Nenhum WOD neste dia.</p>`;
+      const corpo = cfEdit && cfEdit.k === k ? cfEditorHtml() : l?.wod ? cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") : `<p class="note">Nenhum WOD neste dia.</p>`;
       return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
         <div class="page-head"><a class="icon-btn" href="#/cf/historico" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a><h1>WOD de ${ddmm(k)}</h1><span class="spacer"></span></div>
         <div class="section cf">${corpo}</div></div></section>`;
@@ -2385,7 +2482,7 @@
     else if (sub === "prs") corpo = cfTelaPrs();
     else if (sub === "benchmarks") corpo = cfTelaBenchmarks();
     else if (cfEdit && cfEdit.k === k) corpo = cfEditorHtml();
-    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
+    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
     else corpo = `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
     if (uid && !sub && ehHoje && l?.wod?.titulo && G.grupos?.length && Date.now() - G.carregadoEm > 60000 && !G.carregando) carregarGrupos();
     return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
@@ -2480,6 +2577,12 @@
       e.preventDefault();
       const k = f.dataset.k, l = cfLog(k), d = Object.fromEntries(new FormData(f)), int = (v) => { const n = parseInt(v, 10); return n >= 0 ? n : undefined; };
       const p = l.wod.partes[l.wod.pontuado], res = { rx: d.rx !== "0", ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 300) } : {}) };
+      const escala = {};
+      for (let i = 0; (p?.movimentos || [])[i]; i++) {
+        const sub = String(d[`escala-sub-${i}`] || "").trim().slice(0, 40);
+        if (d[`escala-${i}`] === "on" || sub) escala[i] = sub || "scaled";
+      }
+      if (Object.keys(escala).length) res.escala = escala;
       if (p.tipo === "for_time" && !d.cap) {
         const m = String(d.tempo || "").trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/);
         if (!m) { toast("Escreva o tempo como mm:ss (ex.: 7:42)."); return; }
@@ -2501,8 +2604,17 @@
       l.res = res; l.done = true; save(); render();
       const ant = cfAnteriores(l.wod.titulo, k).filter((x) => x.val), v = cfValor(l);
       const pr = v && ant.length && v.v > Math.max(...ant.map((x) => x.val.v));
-      if (!era) { toast(pr ? `Novo recorde no ${l.wod.titulo}! 🏆 ${v.txt}` : `WOD concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`, 4000); if (k === hojeKey) convidarPost(); }
-      else toast("Resultado atualizado ✓");
+      const bench = CF_BENCH.some((b) => cfNome(b.titulo) === cfNome(l.wod.titulo));
+      if (pr && v && bench) {
+        const rxLbl = cfResRx(l) ? " RX" : " Scaled";
+        autoPost(`cfbench:${cfNome(l.wod.titulo)}:${k}`, `🏆 Novo recorde em ${l.wod.titulo}: ${v.txt}${rxLbl}`);
+      }
+      const analise = cfAnalise(l, k);
+      if (!era) {
+        const msg = analise.msgs[0] || (pr && v ? `Novo recorde no ${l.wod.titulo}! 🏆 ${v.txt}` : `WOD concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`);
+        toast(msg, 4500);
+        if (k === hojeKey) convidarPost();
+      } else toast(analise.msgs[0] || "Resultado atualizado ✓");
     }
   });
 
@@ -4977,7 +5089,7 @@
   function muralHtml() {
     return `<div class="section mural">
       <div class="sec-head"><h2>📣 Mural da guilda</h2><button class="lnk-btn" data-mural-atualizar>Atualizar</button></div>
-      <button class="mural-auto${S.autoPost === false ? "" : " on"}" data-autopost aria-pressed="${S.autoPost !== false}"><span class="tg"><i></i></span><span><b>Postar minhas conquistas</b><small>Recorde, chefe derrotado e nova classe aparecem aqui sozinhos</small></span></button>
+      <button class="mural-auto${S.autoPost === false ? "" : " on"}" data-autopost aria-pressed="${S.autoPost !== false}"><span class="tg"><i></i></span><span><b>Postar minhas conquistas</b><small>Recorde, PRs e benchmarks CrossFit, chefe derrotado e nova classe aparecem aqui sozinhos</small></span></button>
       <button class="mural-novo" data-post-novo>${avatar(G.perfis[uid] || { nome: nomeCompleto(), foto_url: S.user?.foto }, 32)}<span>Como foi o treino? Poste uma foto ou um comentário…</span><b>📸</b></button>
       ${M.posts.length ? M.posts.map(postHtml).join("") : `<p class="note">Ninguém postou ainda. Depois do treino, mostre para a galera! 💪</p>`}
     </div>`;
@@ -5612,7 +5724,7 @@
     else if (rota === "cla" && p1 === "membro" && p2) alvo += `/${p1}/${p2}`;
     else if (rota === "plano" && p1 !== undefined) alvo += `/${p1}`;
     else if (IA[rota] && p1 !== undefined) alvo += `/${p1}` + (p2 !== undefined ? `/${p2}` : "");
-    else if (rota === "cf" && p1 !== undefined) alvo += `/${p1}`;
+    else if (rota === "cf" && p1 !== undefined) alvo += `/${p1}` + (p2 !== undefined ? `/${p2}` : "");
     else if (rota === "dojo" && p1 && DOJO_MOV[p1]) alvo += `/${p1}`;
     if (location.hash !== alvo) history.replaceState(null, "", alvo);
     closeChat(true);
