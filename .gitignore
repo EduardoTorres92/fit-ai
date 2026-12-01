@@ -8,3 +8,5 @@ videos-insanity.json
 videos-insanity-*.json
 landing/node_modules/
 landing/dist/
+console/node_modules/
+console/dist/

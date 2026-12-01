@@ -28,6 +28,8 @@ const { iniciarTelegram } = await import("./api/lib/telegram.mjs");
 const { iniciarAgendador } = await import("./api/lib/agua.mjs");
 
 const RAIZ = fileURLToPath(new URL("./public/", import.meta.url));
+const CONSOLE_RAIZ = fileURLToPath(new URL("./console/dist/", import.meta.url));
+const CONSOLE_PREFIX = "/console";
 const PORTA = Number(process.env.PORT) || 3000;
 const ROTAS = { "/api/auth": auth, "/api/coach": coach, "/api/videos": videos, "/api/hiper": hiper, "/api/agua": agua, "/api/wod": wod, "/api/evolucao": evolucao, "/api/telegram": telegram, "/api/desafio": desafio, "/api/corrida": corrida, "/api/dupla": dupla, "/api/conta": conta };
 const MAX_CORPO = 1600 * 1024; // o Coach manda programa + contexto; a foto do WOD vai em base64 (até ~1,4 MB)
@@ -69,16 +71,33 @@ async function chamaFuncao(funcao, req, res) {
   else res.end();
 }
 
-async function arquivo(caminho) {
+function raizSegura(raiz, rel) {
+  const alvo = normalize(join(raiz, rel));
+  if (!alvo.startsWith(raiz.endsWith(sep) ? raiz : raiz + sep)) return null;
+  return alvo;
+}
+
+async function arquivoEm(raiz, caminho, spa = false) {
   let rel = decodeURIComponent(caminho);
   if (rel.endsWith("/")) rel += "index.html";
-  const alvo = normalize(join(RAIZ, rel));
-  if (!alvo.startsWith(RAIZ.endsWith(sep) ? RAIZ : RAIZ + sep)) return null;
+  const alvo = raizSegura(raiz, rel);
+  if (!alvo) return null;
   for (const tentativa of [alvo, `${alvo}.html`, join(alvo, "index.html")]) {
     const info = await stat(tentativa).catch(() => null);
     if (info?.isFile()) return { caminho: tentativa, info };
   }
+  if (spa) {
+    const idx = raizSegura(raiz, "index.html");
+    if (idx) {
+      const info = await stat(idx).catch(() => null);
+      if (info?.isFile()) return { caminho: idx, info, spaFallback: true };
+    }
+  }
   return null;
+}
+
+async function arquivo(caminho) {
+  return arquivoEm(RAIZ, caminho, false);
 }
 
 // A CDN da Hostinger guarda .js e .css mesmo com no-cache e ignora "?v=". Por isso cada deploy ganha um caminho
@@ -93,6 +112,31 @@ createServer(async (req, res) => {
     const funcao = ROTAS[url.pathname];
     if (funcao) { await chamaFuncao(funcao, req, res); return; }
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, SEGURANCA).end(); return; }
+    if (url.pathname === CONSOLE_PREFIX || url.pathname.startsWith(`${CONSOLE_PREFIX}/`)) {
+      const sub = url.pathname.slice(CONSOLE_PREFIX.length) || "/";
+      const achadoConsole = await arquivoEm(CONSOLE_RAIZ, sub, true);
+      if (achadoConsole) {
+        const tam = achadoConsole.info.size;
+        const cab = {
+          ...SEGURANCA,
+          "content-type": TIPOS[extname(achadoConsole.caminho).toLowerCase()] || "application/octet-stream",
+          "content-length": tam,
+          "cache-control": achadoConsole.spaFallback || extname(achadoConsole.caminho).toLowerCase() === ".html"
+            ? "no-store"
+            : "public, max-age=31536000, immutable",
+        };
+        if (extname(achadoConsole.caminho).toLowerCase() === ".html") {
+          const corpo = await readFile(achadoConsole.caminho, "utf8");
+          res.writeHead(200, { ...cab, "content-length": Buffer.byteLength(corpo) });
+          res.end(req.method === "HEAD" ? undefined : corpo);
+          return;
+        }
+        res.writeHead(200, cab);
+        if (req.method === "HEAD") { res.end(); return; }
+        createReadStream(achadoConsole.caminho).pipe(res);
+        return;
+      }
+    }
     const vers = VERSIONADO.exec(url.pathname);
     const achado = await arquivo(vers ? vers[1] + vers[2] : url.pathname);
     if (!achado) { res.writeHead(404, { ...SEGURANCA, "content-type": "text/plain; charset=utf-8" }).end("Página não encontrada."); return; }
