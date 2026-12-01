@@ -7,6 +7,8 @@
     "web-push": "^3.6.7"
   },
   "scripts": {
+    "build:console": "npm ci --prefix console && npm run build --prefix console",
+    "prestart": "npm run build:console",
     "start": "node server.mjs"
   },
   "engines": {
