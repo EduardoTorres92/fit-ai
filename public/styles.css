@@ -817,6 +817,12 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 .cf-hist strong { font-size: 14px; }
 .cf-hist small { font-size: 12px; color: var(--muted); }
 .cf-hist-data { font-size: 12px; font-weight: 700; color: var(--blue); min-width: 38px; }
+.cf-analise { margin-top: 4px; }
+.cf-analise-lista { margin: 8px 0 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.cf-escala { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--secondary); }
+.cf-escala-row { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.cf-escala-row .cf-escala-mov { grid-column: 2; font-weight: 600; }
+.cf-escala-row input:not([type=checkbox]) { grid-column: 1 / -1; font-size: 13px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 .cf-guild-lb { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .cf-guild-lb .sec-head h2 { font-size: 16px; }
 .cf-wod-chips { padding: 0; flex-wrap: wrap; overflow: visible; }
