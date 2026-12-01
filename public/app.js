@@ -2360,6 +2360,16 @@
 
   telas.cf = (p1) => {
     setToolbar("cf");
+    if (travado("cf") && !donoAtivo()) {
+      const mt = motivoTrava("cf");
+      const trilhaCross = trilha() === "cross";
+      return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
+        <div class="page-head"><h1>CrossFit</h1><span class="spacer"></span></div>
+        <div class="section cf">
+          <p class="note">🔒 CrossFit ${esc(mt)}.${trilhaCross ? " Conclua a formatura da sua etapa atual para liberar." : " Escolha a trilha <b>Cross</b> no Perfil para registrar o WOD do box."}</p>
+          <a class="btn btn-blue" href="#/perfil">Perfil · trilha e programa</a>
+        </div></div></section>`;
+    }
     const sub = CF_MENU.some(([r]) => r && r === p1) ? p1 : null;
     const dia = !sub && /^\d{4}-\d{2}-\d{2}$/.test(p1 || "") && p1 <= hojeKey ? p1 : null;
     const k = dia || hojeKey, l = cfLog(k), ehHoje = k === hojeKey;
@@ -5592,7 +5602,7 @@
     if (!S.logado) rota = "login";
     else if (!S.onboarded && rota !== "login") rota = "onboarding";
     else if (!telas[rota] || rota === "login" || rota === "onboarding") rota = "home";
-    if ((VP[rota] || IA[rota] || rota === "cf") && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
+    if ((VP[rota] || IA[rota]) && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
     if (rota === "treino" && (p2 === undefined || !treino(p1 === "E" ? "E" : Number(p1), Number(p2)))) rota = "home";
     let alvo = `#/${rota}`;
     if (rota === "treino") alvo += `/${p1}/${p2}`;
