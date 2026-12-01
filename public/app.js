@@ -7331,6 +7331,7 @@
     }
     save(); conferirXp(false, `${D7.recruta.nome} · dia ${e.dia}`);
     hpRegistrarTreinos(); registrarMissoes();
+    if (uid) { sincronizar(); if (typeof incSincronizar === "function" && IG.lista) incSincronizar(); }
     const D = D7.recruta, du = d7Dupla();
     if (du) d7Avisar(du.id, e.dia === 7 ? (du.venc === "eu" ? "venceu" : "dia") : e.dia === 6 ? "reta" : "dia", e.dia);
     const seqD7 = () => { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
@@ -7413,6 +7414,44 @@
      em S.missoes (data -> quantas cumpridas) assim que são cumpridas, para o XP não mudar depois.
      ========================================================== */
   const pesoCorpo = () => { const p = Number(String(S.perfil.peso || "").replace(",", ".")); return p > 0 ? p : 0; };
+  // Volume do Desafio do Recruta → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
+  const D7_REG_NOME = { flex: "flexões", agach: "agachamento livre", abd: "abdominal", prancha: "prancha", max: "flexões" };
+  const d7RegVol = (k, dia) => (k === "flex" ? { reps: dia <= 2 ? 20 : 36 } : k === "agach" ? { reps: dia <= 2 ? 30 : dia <= 5 ? 60 : 100 } : k === "abd" && dia >= 3 && dia <= 5 ? { reps: 30 } : k === "prancha" ? { s: dia <= 2 ? 30 : dia <= 5 ? 45 : 60 } : null);
+  function d7RegistrosEx(d7) {
+    if (!d7 || !Array.isArray(d7.dias)) return [];
+    const D = D7[d7.k || "recruta"];
+    if (!D) return [];
+    const out = [];
+    for (let i = 0; i < Math.min(7, d7.dias.length); i++) {
+      const reg = d7.dias[i], em = reg?.em;
+      if (!em || !d7DataOk(em)) continue;
+      const dia = i + 1, fase = d7Fase(dia, D);
+      if (!fase) continue;
+      for (const [k, , , num] of fase.itens) {
+        const feito = num ? reg.max > 0 : !!reg.ok?.[k];
+        if (!feito) continue;
+        const nome = D7_REG_NOME[k];
+        if (!nome) continue;
+        if (num) out.push({ data: em, nome, reps: reg.max });
+        else { const vol = d7RegVol(k, dia); if (vol) out.push({ data: em, nome, ...vol }); }
+      }
+    }
+    return out;
+  }
+  function d7RegistrosTodos() {
+    const seen = new Set(), out = [], add = (d7) => {
+      for (const r of d7RegistrosEx(d7)) {
+        const key = `${r.data}\0${r.nome}\0${r.reps || 0}\0${r.s || 0}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(r);
+      }
+    };
+    const d = S.d7, f = S.d7Feito;
+    if (d && !d.espera) add(d);
+    if (f?.dias?.some((x) => x?.em) && !(d && !d.espera && d.ini === f.ini)) add({ k: f.k, dias: f.dias });
+    return out;
+  }
   // Todos os registros de exercício: { data, nome, reps, kg, s, km }
   function registrosEx() {
     const out = [];
@@ -7434,6 +7473,7 @@
       const m = SENSEI_DE[id]; if (!m) continue;
       out.push({ data: k, nome: m.nome, ...(m.s ? { s: m.s } : { reps: m.reps }) });
     }
+    out.push(...d7RegistrosTodos());
     return out;
   }
   // Recordes que antes eram chefes: hoje são insígnias das ligas (o XP de quem já bateu continua)
