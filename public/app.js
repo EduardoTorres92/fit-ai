@@ -237,7 +237,41 @@
   const ativoHoje = () => { const l = logHoje(); if (l) return { w: l.w, d: l.d }; const w = semanaDe(hoje); return { w: Math.max(w, 0), d: hojeDia }; };
   const soma = (a) => a.reduce((x, y) => x + y, 0);
   const d7DataOk = (k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k);
-  const d7DiaFeito = (k) => !!(S.d7 && !S.d7.espera && (S.d7.dias || []).some((x) => x?.em === k && d7DataOk(x.em)));
+  const d7Conta = (d) => (d?.dias || []).filter((x) => x?.em && d7DataOk(x.em)).length;
+  // Mescla progresso do Desafio do Recruta entre aparelho e nuvem (mesmo ini: fica o mais avançado; nunca perde o em de hoje).
+  function mesclarD7(local, nuvem) {
+    if (!nuvem) return local || null;
+    if (!local) return nuvem;
+    const li = local.ini || "", ni = nuvem.ini || "";
+    let base, outro;
+    if (ni > li) { base = { ...nuvem, dias: [...(nuvem.dias || [])] }; outro = local; }
+    else if (li > ni) { base = { ...local, dias: [...(local.dias || [])] }; outro = nuvem; }
+    else {
+      const localNaFrente = d7Conta(local) >= d7Conta(nuvem);
+      base = localNaFrente ? { ...local, dias: [...(local.dias || [])] } : { ...nuvem, dias: [...(nuvem.dias || [])] };
+      outro = localNaFrente ? nuvem : local;
+    }
+    const dias = base.dias || [];
+    (outro.dias || []).forEach((b, i) => {
+      if (!b) return;
+      const a = dias[i] || {};
+      const emA = d7DataOk(a.em) ? a.em : "", emB = d7DataOk(b.em) ? b.em : "";
+      if (!emA && emB) dias[i] = { ...b };
+      else if (emA && emB) {
+        const newer = emA >= emB ? a : b, older = emA >= emB ? b : a, em = emA >= emB ? emA : emB;
+        dias[i] = { ...newer, em, ok: { ...(older.ok || {}), ...(newer.ok || {}) }, max: Math.max(Number(a.max) || 0, Number(b.max) || 0) };
+      } else if (emA) dias[i] = { ...a, ok: { ...(b.ok || {}), ...(a.ok || {}) }, max: Math.max(Number(a.max) || 0, Number(b.max) || 0) };
+      else if (b.ok || b.max) dias[i] = { ...a, ...b };
+    });
+    const ih = (local.dias || []).findIndex((x) => x?.em === hojeKey);
+    if (ih >= 0) {
+      const lh = local.dias[ih];
+      dias[ih] = { ...(dias[ih] || {}), ...lh, em: hojeKey, ok: { ...(dias[ih]?.ok || {}), ...(lh.ok || {}) }, max: Math.max(Number(dias[ih]?.max) || 0, Number(lh.max) || 0) };
+    }
+    const fim = [local.fim, nuvem.fim, base.fim].filter(d7DataOk).sort().pop() || null;
+    return { ...base, dias, fim: fim || base.fim || null };
+  }
+  const d7DiaFeito = (k) => !!(S.d7 && !S.d7.espera && (S.d7.dias || []).some((x) => x?.em === k && d7DataOk(x.em))); // recruta fechado conta como treino do dia (feito/sequência)
   const feito = (k) => !!(S.logs[k] && S.logs[k].done) || VKEYS.some((p) => insFeito(p, k)) || iaFeito(k) || !!S.cf?.logs[k]?.done || !!(S.livres?.[k] || []).length || !!(S.extras?.[k] || []).length || d7DiaFeito(k);
   const parcial = (k) => !!(S.logs[k] && Object.values(S.logs[k].sets || {}).some((s) => s.length)) || VKEYS.some((p) => insParcial(p, k)) || iaParcial(k) || !!S.cf?.logs[k]?.wod;
   const diasVideo = () => [...VKEYS.flatMap((p) => Object.keys(S[p].logs)), ...iaDiasComLog(), ...Object.keys(S.cf?.logs || {})]; // dias dos programas fora da calistenia
@@ -3386,6 +3420,11 @@
       out.push({ data: k, programa: "corrida", titulo: it.map(ativTitulo).join(" + ").slice(0, 120), concluido: true,
         minutos: Math.min(600, Math.round(soma(it.map((a) => a.tempo || 0)) / 60)), detalhes: { itens: it, done: true } });
     }
+    if (S.d7 && !S.d7.espera) for (const [i, x] of (S.d7.dias || []).entries()) {
+      if (!x?.em || !d7DataOk(x.em)) continue;
+      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Recruta dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
+        detalhes: { d7: true, dia: i + 1, ini: S.d7.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
+    }
     return out;
   }
 
@@ -5768,7 +5807,7 @@
       if (perfil.config.ficha && !S.ficha) S.ficha = perfil.config.ficha;
       if (Number(perfil.config.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(perfil.config.nivel_xp))); // nível que a conta já tinha
       if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
-      if (perfil.config.d7 && (!S.d7 || (perfil.config.d7.ini || "") > (S.d7.ini || ""))) S.d7 = perfil.config.d7; // desafio de 7 dias (outro aparelho)
+      if (perfil.config.d7) S.d7 = mesclarD7(S.d7, perfil.config.d7); // desafio de 7 dias: junta progresso, não substitui cegamente
       if (perfil.config.d7Feito && !S.d7Feito) S.d7Feito = perfil.config.d7Feito;
       if (perfil.config.album) { S.album = { ...(S.album || {}) }; for (const [k, v] of Object.entries(perfil.config.album)) S.album[k] = Math.max(S.album[k] ?? -1, Number(v)); }
       if (perfil.config.perfil) for (const [k, v] of Object.entries(perfil.config.perfil)) if (v && !S.perfil[k]) S.perfil[k] = v;
@@ -7257,6 +7296,7 @@
     reg.em = hojeKey; d.dias[e.dia - 1] = reg; evento("recruta_dia", { dia: e.dia });
     if (e.dia === 7) { d.fim = hojeKey; if (!S.d7Feito) S.d7Feito = { k: d.k, ini: d.ini, fim: hojeKey, xp: d7XpDesde({ d7: d }) }; }
     save(); conferirXp(false, `${D7.recruta.nome} · dia ${e.dia}`);
+    hpRegistrarTreinos(); registrarMissoes();
     const D = D7.recruta, du = d7Dupla();
     if (du) d7Avisar(du.id, e.dia === 7 ? (du.venc === "eu" ? "venceu" : "dia") : e.dia === 6 ? "reta" : "dia", e.dia);
     const seqD7 = () => { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
