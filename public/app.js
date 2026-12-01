@@ -7110,7 +7110,8 @@
       ${q ? `<a class="tp-srq" href="#/chefes"><img src="${q.img}" alt=""><span><b>Sr. Q · desafios da guilda</b><span class="ch-hp"><i style="width:${q.hp}%"></i></span></span><em>${q.melhor}/8</em></a>` : ""}
       <ol class="tp-rank">${lista.map((x, i) => `<li class="${x.id === uid ? "eu" : ""}" data-membro="${x.id}" role="link" tabindex="0"><span class="tp-pos">${i + 1}º</span>${avatar(G.perfis[x.id], 32)}<span class="tp-nome"><b>${esc((G.perfis[x.id]?.nome || "Atleta").split(" ")[0])}${x.id === uid ? " (você)" : ""}</b><small>${esc(cfgNivel(x.id)?.nivel_xp ? `Nível ${cfgNivel(x.id).nivel_xp}` : "")}</small></span><strong>${x.xp}<small> XP</small></strong></li>`).join("")}</ol>
       <details class="xp-regras"><summary>Como funciona</summary><ul class="note small">
-        <li>Vale o XP ganho na semana: treinos, recordes, meta da semana batida, água, desafio da guilda e o ${esc(D7.recruta.nome)}.</li>
+        <li>Vale o XP ganho na semana: treinos, recordes, meta da semana batida, água, desafio da guilda e o ${esc(D7.recruta.nome)} (cada dia fechado na semana, + bônus se completar os 7).</li>
+        <li>Refazer o ${esc(D7.recruta.nome)} depois da primeira vez não rende XP de novo, mas os dias da primeira conclusão ainda contam na semana em que caírem.</li>
         <li>Zera toda segunda, então quem chegou agora disputa de igual para igual.</li>
         <li>O XP de cada pessoa atualiza quando ela abre o app.</li></ul></details>
     </div>`;
@@ -7155,21 +7156,40 @@
   const d7Fase = (n, D = D7.recruta) => D.fases.find((f) => f.dias.includes(n));
   const d7Teto = (D) => D.fases.reduce((t, f) => t + f.xp * f.dias.length, D.bonus);
   const d7Feitos = (d) => (d?.dias || []).filter((x) => x?.em).length;
-  // XP de uma pessoa no desafio desde uma data (c = { d7, d7Feito }, o meu ou o sincronizado de outra pessoa)
-  function d7XpDesde(c, desde = "0000") {
-    const d = c?.d7, f = c?.d7Feito, D = D7[d?.k || f?.k || "recruta"];
-    const teto = D ? d7Teto(D) : 0;
-    if (f && !(d && d.ini === f.ini)) return desde === "0000" ? Math.min(teto, Number(f.xp) || 0) : 0; // refazendo depois da primeira: o XP é só o da primeira
-    if (!d || !D || !Array.isArray(d.dias)) return 0;
+  // Run do desafio (d7 ativo ou d7Feito arquivado) para somar XP por dia
+  function d7FeitoRun(f) {
+    if (!f?.ini) return null;
+    if (Array.isArray(f.dias) && f.dias.some((x) => x?.em)) return { k: f.k, ini: f.ini, fim: f.fim, dias: f.dias };
+    if (!f.fim) return null;
+    const dias = [];
+    for (let i = 0; i < 7; i++) dias.push({ em: keyOf(addDays(parseKey(f.ini), i)) });
+    return { k: f.k, ini: f.ini, fim: f.fim, dias };
+  }
+  function d7XpDeRun(run, D, desde = "0000") {
+    if (!run || !D || !Array.isArray(run.dias)) return 0;
     // Cada dia fechado precisa de data própria, em sequência e a partir do início (um dia por dia, como no app)
-    let xp = 0, ok = 0, ult = String(d.ini || "0000");
-    for (let i = 0; i < Math.min(7, d.dias.length); i++) {
-      const em = d.dias[i]?.em; if (!em) break;
+    let xp = 0, ok = 0, ult = String(run.ini || "0000");
+    for (let i = 0; i < Math.min(7, run.dias.length); i++) {
+      const em = run.dias[i]?.em; if (!em) break;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(em) || em < ult || (i && em === ult)) break;
       ult = em; ok++; if (em >= desde) xp += d7Fase(i + 1, D).xp;
     }
-    if (d.fim && d.fim >= desde && ok === 7) xp += D.bonus;
-    return Math.min(teto, xp);
+    if (run.fim && run.fim >= desde && ok === 7) xp += D.bonus;
+    return Math.min(d7Teto(D), xp);
+  }
+  // XP de uma pessoa no desafio desde uma data (c = { d7, d7Feito }, o meu ou o sincronizado de outra pessoa)
+  function d7XpDesde(c, desde = "0000") {
+    const d = c?.d7, f = c?.d7Feito, D = D7[d?.k || f?.k || "recruta"];
+    if (!D) return 0;
+    const teto = d7Teto(D), xpSalvo = () => Math.min(teto, Number(f?.xp) || 0);
+    if (f && d && d.ini === f.ini) {
+      const run = d.dias?.some((x) => x?.em) ? d : d7FeitoRun(f);
+      return run ? d7XpDeRun(run, D, desde) : 0;
+    }
+    if (f && d && d.ini !== f.ini) return desde === "0000" ? xpSalvo() : (d7XpDeRun(d7FeitoRun(f), D, desde) || 0);
+    if (f && !d) return desde === "0000" ? xpSalvo() : (d7XpDeRun(d7FeitoRun(f), D, desde) || 0);
+    if (d) return d7XpDeRun(d, D, desde);
+    return 0;
   }
   const d7Xp = () => d7XpDesde({ d7: S.d7, d7Feito: S.d7Feito });
   // Dia que está valendo: o fechado hoje (para mostrar "volte amanhã") ou o próximo
@@ -7304,7 +7324,11 @@
     const pronto = f.itens.every(([k, , , num]) => (num ? reg.max > 0 : reg.ok?.[k]));
     if (!pronto) return;
     reg.em = hojeKey; d.dias[e.dia - 1] = reg; evento("recruta_dia", { dia: e.dia });
-    if (e.dia === 7) { d.fim = hojeKey; if (!S.d7Feito) S.d7Feito = { k: d.k, ini: d.ini, fim: hojeKey, xp: d7XpDesde({ d7: d }) }; }
+    if (e.dia === 7) {
+      d.fim = hojeKey;
+      if (!S.d7Feito) S.d7Feito = { k: d.k, ini: d.ini, fim: hojeKey, xp: d7XpDesde({ d7: d }), dias: d.dias.map((x) => (x ? { ...x } : {})) };
+      else if (!S.d7Feito.dias?.length && d.ini === S.d7Feito.ini) S.d7Feito.dias = d.dias.map((x) => (x ? { ...x } : {}));
+    }
     save(); conferirXp(false, `${D7.recruta.nome} · dia ${e.dia}`);
     hpRegistrarTreinos(); registrarMissoes();
     const D = D7.recruta, du = d7Dupla();
