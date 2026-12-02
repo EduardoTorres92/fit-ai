@@ -336,16 +336,27 @@
   const insData = (p, w, d) => keyOf(addDays(parseKey(S[p].inicio), w * 7 + d));
   const insHoje = (p) => { const w = insSemanaDe(p, hoje); return w >= 0 && w < VP[p].semanas.length ? { w, d: hojeDia } : null; };
   const insAlt = (p, w, id) => (w < VP[p].trocaAte && VP[p].trocas[id]) || null; // MAX:30: Sweat Fest pode substituir o Sweat Intervals no mês 1
-  function insFeito(p, k) {
+  function insFeito(p, k, soCalendario = false) {
     const l = S[p].logs[k];
     if (!l) return false;
-    if ((l.avulso || []).length) return true; // vídeo feito fora do calendário (extra, bônus ou de outro dia) conta como treino
+    if (!soCalendario && (l.avulso || []).length) return true; // vídeo feito fora do calendário (extra, bônus ou de outro dia) conta como treino
     const t = insDia(p, l.w, l.d);
     // O treino do dia é o vídeo principal: o ABS (Ab Maximizer etc.) é missão à parte e não segura o dia (só conta se o dia for só de abdômen)
     const principais = (t?.ids || []).filter((id) => INSV[id]?.tipo !== "Abdômen");
     return !!(t && t.ids.length && (principais.length ? principais : t.ids).every((id) => l.feitos.includes(id) || (insAlt(p, l.w, id) && l.feitos.includes(insAlt(p, l.w, id)))));
   }
   const insParcial = (p, k) => !!(S[p].logs[k] && (S[p].logs[k].feitos.length || (S[p].logs[k].avulso || []).length));
+  // Reposição: treino de um dia do calendário que já passou, feito depois. Conta no dia em que a pessoa treinou
+  // (avulso de hoje, para a sequência e o XP) e l.rep guarda a sessão ("w|d") para o progresso do programa e o ✓ do calendário.
+  function insRepFeito(p, l, wd) {
+    const [w, d] = wd.split("|").map(Number), t = insDia(p, w, d), av = l.avulso || [];
+    const principais = (t?.ids || []).filter((id) => INSV[id]?.tipo !== "Abdômen");
+    return !!(t && t.ids.length && (principais.length ? principais : t.ids).every((id) => av.includes(id) || (insAlt(p, w, id) && av.includes(insAlt(p, w, id)))));
+  }
+  const insRepostoEm = (p, w, d) => Object.keys(S[p].logs).find((k) => (S[p].logs[k].rep || []).includes(`${w}|${d}`) && insRepFeito(p, S[p].logs[k], `${w}|${d}`)) || null;
+  // A sessão do calendário daquele dia está feita? Num dia com reposição, o avulso é o treino de outro dia: não marca o deste
+  const insDiaOk = (p, k) => (S[p].logs[k]?.rep?.length ? insFeito(p, k, true) : insFeito(p, k));
+  const insNoDia = new Set(); // "p|k": a pessoa treinou no dia e só esqueceu de marcar: lança no dia do calendário
   const vidsDe = (l) => [...(l.feitos || []), ...(l.avulso || [])];
   // Minutos de um dia de vídeo: o cronômetro, quando usado; sem ele, a duração dos vídeos feitos
   const minVideo = (l) => (l.dur ? Math.round(l.dur / 60) : soma(vidsDe(l).map((id) => INSV[id]?.min || 0)));
@@ -658,7 +669,7 @@
     const P = VP[p], t = insDia(p, w, d), tag = link ? "a" : "div";
     const min = soma(t.ids.map((id) => INSV[id].min || 0));
     const k = S[p].inicio ? insData(p, w, d) : null;
-    const ok = k && insFeito(p, k);
+    const ok = k && (insDiaOk(p, k) || !!insRepostoEm(p, w, d));
     const meta = t.ids.length ? `<span>${icon("timer.svg")}${min ? `${min} min` : "vídeo"}</span><span>${icon("zap.svg")}${t.ids.length} ${t.ids.length > 1 ? "vídeos" : "vídeo"}</span>` : `<span>${t.fim ? "Programa concluído" : "Recupere o corpo"}</span>`;
     return `<${tag} class="wcard${t.ids.length ? "" : " pending"}" ${link && t.ids.length ? `href="#/${p}/${w}/${d}"` : ""} aria-label="${esc(P.nome)}, semana ${w + 1}, ${DIAS[d]}: ${esc(t.titulo)}">
       <img class="cover" src="${A(C(t.ids.length ? (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"])[(Math.floor(d / 2) + w) % (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"]).length] : "recuperacao-1"))}" alt="" loading="lazy">
@@ -667,7 +678,7 @@
   }
   // editavel = dia do calendário que já chegou. Fora disso (extra, bônus, dia futuro, programa não iniciado),
   // o vídeo é "avulso": se fizer, conta como treino de hoje.
-  function insVideoCard(p, id, k, editavel, rotulo = "") {
+  function insVideoCard(p, id, k, editavel, rotulo = "", rep = "") {
     const P = VP[p], v = INSV[id], av = !editavel, kk = editavel ? k : hojeKey;
     const l = S[p].logs[kk] || { feitos: [], max: {} };
     const ok = (av ? l.avulso || [] : l.feitos).includes(id);
@@ -675,7 +686,7 @@
     const link = insLink(id);
     const fit = v.fitTest && P.fitTest, fitAnt = fit ? fitHist(p).filter((h) => h.k < kk).pop() : null;
     const boss = LIGAS_CHEFES && (id === "cardio-challenge" || v.fitTest) ? chefes().find((c) => c.k === (v.fitTest ? "shaunt-ft" : "shaunt-cc")) : null;
-    return `${boss ? chefeBanner(boss, boss.derrotado ? "Chefe já derrotado · revanche" : "Dia de chefe!") : ""}<div class="ex ins${ok ? " done" : ""}" data-ins="${id}" data-kc="${k || ""}" data-ed="${editavel ? 1 : 0}">
+    return `${boss ? chefeBanner(boss, boss.derrotado ? "Chefe já derrotado · revanche" : "Dia de chefe!") : ""}<div class="ex ins${ok ? " done" : ""}" data-ins="${id}" data-kc="${k || ""}" data-ed="${editavel ? 1 : 0}" data-rep="${rep}">
       <div class="ex-top">
         <span class="ex-name"><span class="ex-check">${check}</span><span>${rotulo ? `<small class="ins-rot">${esc(rotulo)}</small>` : ""}${esc(v.nome)}</span></span>
         <button class="ask" data-ask-ins="${id}" data-p="${p}" aria-label="Perguntar ao Coach AI sobre ${esc(v.nome)}">${icon("circle-question.svg", 20)}</button>
@@ -691,19 +702,19 @@
       ${estHtml(id)}
       ${link ? `<button class="btn btn-blue ins-play" data-ins-play="${id}">▶ Assistir</button>`
         : uid ? `<button class="btn btn-blue ins-play" data-ins-carregar>▶ Carregar vídeos</button>` : `<p class="ex-obs">Entre com sua conta para assistir aos vídeos.</p>`}
-      ${fit ? `<form class="fit-test" data-fit="${id}" data-p="${p}" data-k="${kk}">
+      ${fit ? `<form class="fit-test" data-fit="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">
         <div class="fit-grid">${P.fitTest.map((m, i) => `<label><span>${esc(m)}</span><input type="number" inputmode="numeric" min="0" max="999" name="m${i}" value="${l.fit?.[i] ?? ""}" placeholder="${fitAnt?.fit[i] ?? "reps"}" aria-label="Repetições de ${esc(m)}"></label>`).join("")}</div>
         <button type="submit" class="btn btn-blue">Salvar Fit Test</button>
       </form>` : ""}
-      ${av ? `<p class="ex-obs avulso">Fora do calendário de hoje: se fizer, conta como treino de hoje.</p>` : ""}
+      ${av && !rep ? `<p class="ex-obs avulso">Fora do calendário de hoje: se fizer, conta como treino de hoje.</p>` : ""}
       <div class="ins-row">
-        ${P.maxOut && l.max?.[id] ? `<span class="ins-max-ok" title="Registrado: não dá para alterar">${l.fim?.[id] ? "🏆 Sem Max Out · até o fim" : `🔒 Max Out ${mmss(l.max[id])}`}</span>` : P.maxOut ? `<form class="add-set ins-max" data-max="${id}" data-p="${p}" data-k="${kk}">
+        ${P.maxOut && l.max?.[id] ? `<span class="ins-max-ok" title="Registrado: não dá para alterar">${l.fim?.[id] ? "🏆 Sem Max Out · até o fim" : `🔒 Max Out ${mmss(l.max[id])}`}</span>` : P.maxOut ? `<form class="add-set ins-max" data-max="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">
           <input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss" value="${l.max?.[id] ? mmss(l.max[id]) : ""}" aria-label="Tempo do Max Out em ${esc(v.nome)} (minutos:segundos)">
           <button type="submit" class="btn btn-blue">Max Out</button>
         </form>` : ""}
-        ${ok && P.maxOut && l.max?.[id] ? `<span class="btn btn-outline done ins-feito travado" title="Registrado com Max Out: não dá para desmarcar">Feito ✓</span>` : `<button class="btn btn-outline${ok ? " done" : ""} ins-feito" data-ins-feito="${id}" data-p="${p}" data-k="${kk}" data-av="${av ? 1 : 0}">${ok ? "Feito ✓" : "Marcar feito"}</button>`}
+        ${ok && P.maxOut && l.max?.[id] ? `<span class="btn btn-outline done ins-feito travado" title="Registrado com Max Out: não dá para desmarcar">Feito ✓</span>` : `<button class="btn btn-outline${ok ? " done" : ""} ins-feito" data-ins-feito="${id}" data-p="${p}" data-k="${kk}" data-av="${av ? 1 : 0}" data-rep="${rep}">${ok ? "Feito ✓" : "Marcar feito"}</button>`}
       </div>
-      ${P.maxOut && !l.max?.[id] && v.min && editavel ? `<button class="lnk-btn ins-fim" data-ins-fim="${id}" data-p="${p}" data-k="${kk}">🏆 Não parei: fui até o fim</button>` : ""}
+      ${P.maxOut && !l.max?.[id] && v.min && (editavel || rep) ? `<button class="lnk-btn ins-fim" data-ins-fim="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">🏆 Não parei: fui até o fim</button>` : ""}
     </div>`;
   }
 
@@ -3131,20 +3142,29 @@
     const P = VP[p], t = insDia(p, w, d);
     if (!t || !t.ids.length) return telaVideo(p, String(w));
     const k = S[p].inicio ? insData(p, w, d) : null;
-    const editavel = !!k && k <= hojeKey;
+    // Dia que já passou e ficou sem registro: feito agora, conta como treino de hoje (sequência, XP, meta) e repõe a
+    // sessão no calendário. Quem treinou no dia e só esqueceu de marcar escolhe "lançar no dia" (até 7 dias atrás).
+    const repostoEm = k && k < hojeKey ? insRepostoEm(p, w, d) : null;
+    const atrasado = !!k && k < hojeKey && !insParcial(p, k) && !insNoDia.has(`${p}|${k}`) && k >= keyOf(addDays(hoje, -7));
+    const rep = atrasado ? `${w}|${d}` : "";
+    const editavel = !!k && k <= hojeKey && !atrasado;
     const alt = t.ids.map((id) => insAlt(p, w, id)).filter(Boolean);
     const quando = k ? (k === hojeKey ? "Hoje" : ddmm(k)) : "";
+    const notaDia = atrasado
+      ? `<p>Este treino era de <b>${DIAS[d].toLowerCase()}, ${ddmm(k)}</b>. ${repostoEm ? `Você repôs em ${ddmm(repostoEm)}. ✓` : "Se fizer agora, conta como <b>treino de hoje</b> (sequência, XP e meta da semana) e marca o dia no calendário do programa."}</p>${repostoEm ? "" : `<p><button class="lnk-btn" data-ins-no-dia="${k}" data-p="${p}">Treinei no dia ${ddmm(k)} e esqueci de marcar</button></p>`}`
+      : k && k < hojeKey && insNoDia.has(`${p}|${k}`) && !insParcial(p, k) ? `<p>Marcando como feito em <b>${ddmm(k)}</b>. <button class="lnk-btn" data-ins-no-dia="${k}" data-p="${p}" data-volta="1">Fiz hoje</button></p>`
+      : quando && !editavel ? `<p>Este treino está marcado para <b>${quando}</b>. Se fizer agora, conta como treino de hoje.</p>` : "";
     return `<section class="screen has-toolbar"><div class="list" style="gap:20px">
       <div class="page-head">
         <a class="icon-btn" href="#/${p}/${w}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
         <h1>${k === hojeKey ? `${esc(P.curto)} de hoje` : `Semana ${w + 1} · ${DIAS[d]}`}</h1><span class="spacer"></span></div>
       ${insCard(p, w, d, { link: false })}
-      <div class="note-box"><p>${P.nota}</p>${quando && !editavel ? `<p>Este treino está marcado para <b>${quando}</b>. Se fizer agora, conta como treino de hoje.</p>` : ""}${!k ? `<p>Escolha sua semana na tela do ${esc(P.nome)} para seguir o calendário. Dá para fazer os vídeos mesmo assim: contam como treino de hoje.</p>` : ""}</div>
+      <div class="note-box"><p>${P.nota}</p>${notaDia}${!k ? `<p>Escolha sua semana na tela do ${esc(P.nome)} para seguir o calendário. Dá para fazer os vídeos mesmo assim: contam como treino de hoje.</p>` : ""}</div>
       <div class="ex-list">
-        ${t.ids.map((id, i) => insVideoCard(p, id, k, editavel, t.ids.length > 1 ? (i ? "Depois" : "Principal") : "")).join("")}
-        ${alt.map((id) => insVideoCard(p, id, k, editavel, "Alternativa")).join("")}
+        ${t.ids.map((id, i) => insVideoCard(p, id, k, editavel, t.ids.length > 1 ? (i ? "Depois" : "Principal") : "", rep)).join("")}
+        ${alt.map((id) => insVideoCard(p, id, k, editavel, "Alternativa", rep)).join("")}
       </div>
-      ${insFeito(p, editavel ? k : hojeKey) ? `<p class="note" style="text-align:center">Treino concluído! 🔥</p>` : ""}
+      ${(atrasado ? !!repostoEm : editavel ? insDiaOk(p, k) : insFeito(p, hojeKey)) ? `<p class="note" style="text-align:center">Treino concluído! 🔥</p>` : ""}
       </div></section>`;
   }
 
@@ -3437,7 +3457,7 @@
     const el = document.querySelector(`.ex.ins[data-ins="${id}"]`);
     if (!el) return render();
     const rot = el.querySelector(".ins-rot")?.textContent || "";
-    el.outerHTML = insVideoCard(p, id, el.dataset.kc || null, el.dataset.ed === "1", rot);
+    el.outerHTML = insVideoCard(p, id, el.dataset.kc || null, el.dataset.ed === "1", rot, el.dataset.rep || "");
   }
   // Sem Max Out: a pessoa foi até o fim do vídeo. Vale o tempo do vídeo inteiro (o melhor Max Out possível) e trava.
   document.addEventListener("click", (e) => {
@@ -3449,7 +3469,7 @@
     if (!b.dataset.conf) { b.dataset.conf = "1"; b.textContent = "Confirmar: fui até o fim sem parar 🔒"; b.classList.add("conf"); toast("Toque de novo para confirmar. 🔒"); return; }
     const antes = insMaxHist(p, id).filter((h) => h.k !== k).map((h) => h.seg);
     l.max[id] = v.min * 60; l.fim = { ...(l.fim || {}), [id]: true };
-    marcarVideo(p, l, id);
+    marcarVideo(p, l, id, b.dataset.rep);
     save(); insRefazer(p, id);
     const primeira = !Object.keys(fimVideos(linhasLocais().filter((r) => r.data !== k))).includes(id);
     toast(primeira ? `🏆 Conquista: ${v.nome} até o fim! +${XP.fimVideo} XP` : antes.length && l.max[id] > Math.max(...antes) ? `Até o fim em ${v.nome}, sem Max Out! Novo recorde 🏆` : `Até o fim, sem Max Out! 🏆`, 3500);
@@ -3467,18 +3487,20 @@
     if (f.dataset.conf !== String(seg)) { f.dataset.conf = String(seg); bt.textContent = `Confirmar ${mmss(seg)} 🔒`; bt.classList.add("conf"); toast("Confira e toque de novo para travar. 🔒"); return; }
     const antes = insMaxHist(p, id).filter((h) => h.k !== k).map((h) => h.seg);
     l.max[id] = seg;
-    marcarVideo(p, l, id);
+    marcarVideo(p, l, id, f.dataset.rep);
     save(); insRefazer(p, id);
     if (antes.length && seg > Math.max(...antes)) toast(`Novo recorde de Max Out em ${INSV[id].nome}: ${mmss(seg)}! 🏆`);
     else toast("Max Out salvo ✓");
     if (insFeito(p, k) !== era) render();
   }
   // Marca o vídeo como feito: no calendário, se ele é do dia; senão, como avulso
-  function marcarVideo(p, l, id) {
-    const t = insDia(p, l.w, l.d), doDia = t && (t.ids.includes(id) || t.ids.some((x) => insAlt(p, l.w, x) === id));
+  function marcarVideo(p, l, id, rep = "") {
+    const t = insDia(p, l.w, l.d), doDia = !rep && t && (t.ids.includes(id) || t.ids.some((x) => insAlt(p, l.w, x) === id));
     const arr = doDia ? l.feitos : (l.avulso = l.avulso || []);
     if (!arr.includes(id)) arr.push(id);
+    insMarcarRep(l, rep);
   }
+  function insMarcarRep(l, rep) { if (/^\d+\|\d+$/.test(rep || "") && !(l.rep = l.rep || []).includes(rep)) l.rep.push(rep); }
   function salvarFitTest(f) {
     const p = f.dataset.p, id = f.dataset.fit, k = f.dataset.k;
     const l = insLogDe(p, k), era = insFeito(p, k);
@@ -3486,7 +3508,7 @@
     if (!fit.some((n) => n !== null)) { delete l.fit; save(); insRefazer(p, id); toast("Fit Test apagado."); return; }
     const ant = fitHist(p).filter((h) => h.k < k).pop();
     l.fit = fit;
-    marcarVideo(p, l, id);
+    marcarVideo(p, l, id, f.dataset.rep);
     save(); insRefazer(p, id);
     const tot = soma(fit.map((n) => n || 0)), dif = ant ? tot - soma(ant.fit.map((n) => n || 0)) : 0;
     toast(ant ? `Fit Test salvo ✓ ${tot} reps (${dif >= 0 ? "+" : ""}${dif} desde o último)` : `Fit Test salvo ✓ ${tot} reps no total`);
@@ -3514,7 +3536,7 @@
       const t = insDia(p, l.w, l.d), av = (l.avulso || []).map((id) => INSV[id]?.nome || id);
       const titulo = t && t.ids.length && l.feitos.length ? t.titulo + (av.length ? ` + ${av.join(" + ")}` : "") : av.length ? av.join(" + ") : t ? t.titulo : VP[p].nome;
       out.push({ data: k, programa: p, titulo: titulo.slice(0, 120), concluido: insFeito(p, k), minutos: Math.min(600, minVideo(l)),
-        detalhes: { w: l.w, d: l.d, feitos: l.feitos, max: l.max || {}, ...(l.avulso?.length ? { avulso: l.avulso } : {}), ...(l.dur ? { dur: l.dur } : {}), ...(l.fit ? { fit: l.fit } : {}), ...(l.fim ? { fim: l.fim } : {}) } });
+        detalhes: { w: l.w, d: l.d, feitos: l.feitos, max: l.max || {}, ...(l.avulso?.length ? { avulso: l.avulso } : {}), ...(l.dur ? { dur: l.dur } : {}), ...(l.fit ? { fit: l.fit } : {}), ...(l.fim ? { fim: l.fim } : {}), ...(l.rep?.length ? { rep: l.rep } : {}) } });
     }
     for (const pk of IAK) for (const [k, l] of Object.entries(S[pk].logs)) {
       const t = iaSessao(pk, l.d, l.w ?? 0);
@@ -3647,6 +3669,8 @@
         const av = (Array.isArray(d.avulso) ? d.avulso : []).filter((x) => INSV[x] && !(l.avulso || []).includes(x));
         if (fe.length || av.length) { l.feitos.push(...fe); if (av.length) l.avulso = [...(l.avulso || []), ...av]; mudou = true; }
         if (!l.dur && Number(d.dur) > 0) { l.dur = Number(d.dur); mudou = true; }
+        const rp = (Array.isArray(d.rep) ? d.rep : []).filter((x) => /^\d+\|\d+$/.test(x) && !(l.rep || []).includes(x));
+        if (rp.length) { l.rep = [...(l.rep || []), ...rp]; mudou = true; }
         if (antes > (d.feitos || []).length + (d.avulso || []).length) localMaior.add(`${r.data}|${r.programa}`);
       }
       if (r.programa === "calistenia" && !S.logs[r.data]) {
@@ -3677,7 +3701,8 @@
       if (VP[r.programa] && !S[r.programa].logs[r.data]) {
         S[r.programa].logs[r.data] = { w: Number(d.w) || 0, d: Number(d.d) || 0, feitos: Array.isArray(d.feitos) ? d.feitos.filter((x) => INSV[x]) : [], max: d.max && typeof d.max === "object" ? d.max : {},
           ...(Array.isArray(d.fit) ? { fit: d.fit.map((n) => (Number.isFinite(n) ? n : null)) } : {}),
-          ...(Array.isArray(d.avulso) ? { avulso: d.avulso.filter((x) => INSV[x]) } : {}), ...(Number(d.dur) > 0 ? { dur: Number(d.dur) } : {}), ...(d.fim && typeof d.fim === "object" ? { fim: d.fim } : {}) }; mudou = true;
+          ...(Array.isArray(d.avulso) ? { avulso: d.avulso.filter((x) => INSV[x]) } : {}), ...(Number(d.dur) > 0 ? { dur: Number(d.dur) } : {}), ...(d.fim && typeof d.fim === "object" ? { fim: d.fim } : {}),
+          ...(Array.isArray(d.rep) ? { rep: d.rep.filter((x) => /^\d+\|\d+$/.test(x)) } : {}) }; mudou = true;
       }
     }
     try {
@@ -4175,7 +4200,8 @@
     const P = VP[p]; if (!P) return { feitas: 0, precisa: 0, total: 0, final: true, ok: false };
     const sessoes = []; P.semanas.forEach((s, w) => s.dias.forEach((t, d) => t.ids.length && sessoes.push([w, d])));
     const feitosWD = new Set();
-    for (const [k, l] of Object.entries(S[p].logs)) if (insFeito(p, k) && Number.isInteger(l.w) && insDia(p, l.w, l.d)?.ids.length) feitosWD.add(`${l.w}|${l.d}`);
+    for (const [k, l] of Object.entries(S[p].logs)) if (insDiaOk(p, k) && Number.isInteger(l.w) && insDia(p, l.w, l.d)?.ids.length) feitosWD.add(`${l.w}|${l.d}`);
+    for (const l of Object.values(S[p].logs)) for (const wd of l.rep || []) if (insRepFeito(p, l, wd)) feitosWD.add(wd);
     const ult = sessoes[sessoes.length - 1], final = !ult || feitosWD.has(ult.join("|"));
     const feitas = sessoes.filter(([w, d]) => feitosWD.has(`${w}|${d}`)).length, precisa = Math.ceil(sessoes.length * 0.8);
     const tf = ult ? insDia(p, ult[0], ult[1]) : null;
@@ -6268,11 +6294,16 @@
     else if (t.hasAttribute("data-ins-play")) abrirVideo(t.dataset.insPlay);
     else if (t.hasAttribute("data-vt-toggle")) vtAlternar(t.closest(".vtimer"));
     else if (t.hasAttribute("data-vt-edit")) vtAjustar(t.closest(".vtimer"));
-    else if (t.dataset.insFeito) {
+    else if (t.dataset.insNoDia) {
+      const key = `${t.dataset.p}|${t.dataset.insNoDia}`;
+      t.dataset.volta ? insNoDia.delete(key) : insNoDia.add(key);
+      render();
+    } else if (t.dataset.insFeito) {
       const p = t.dataset.p, id = t.dataset.insFeito, k = t.dataset.k, l = insLogDe(p, k), era = insFeito(p, k);
       if (l.max?.[id] && (l.feitos.includes(id) || (l.avulso || []).includes(id))) { toast("Esse vídeo já tem Max Out registrado. 🔒"); return; }
       const arr = t.dataset.av === "1" ? (l.avulso = l.avulso || []) : l.feitos, i = arr.indexOf(id);
       i >= 0 ? arr.splice(i, 1) : arr.push(id);
+      if (i < 0) insMarcarRep(l, t.dataset.rep);
       save();
       if (insFeito(p, k) !== era) { render(); if (insFeito(p, k)) { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); }; }
       else insRefazer(p, id);
