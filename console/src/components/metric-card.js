@@ -72,8 +72,8 @@ export function metricCard(id, o) {
   const linha = curvaMonotone(xs.map((x, i) => ({ x, y: ys[i] })));
   const grafico = `<path d="${linha}L${W},${H}L0,${H}Z" fill="url(#mcg-${id})" class="mc-area"/><path d="${linha}" pathLength="1" class="mc-linha" fill="none" stroke="${cor}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;
   const dados = {
-    x: xs.map((x) => +(x / W) * 100).toFixed(2),
-    y: ys.map((v) => +(v / H) * 100).toFixed(2),
+    x: xs.map((x) => +((x / W) * 100).toFixed(2)),
+    y: ys.map((v) => +((v / H) * 100).toFixed(2)),
     v: vals.map((v) => fmt(v)),
     d: pts.map((p) => p.data),
   };

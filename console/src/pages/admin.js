@@ -1,56 +1,75 @@
 import { sb } from "../auth.js";
 import { metricCard, wireMetricCards } from "../components/metric-card.js";
 
-function semanasPlaceholder(base, n = 8) {
-  const hoje = new Date();
-  const pts = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() - i * 7);
-    const rot = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-    const v = Math.round(base * (0.7 + Math.random() * 0.5) + i * (base * 0.02));
-    pts.push({ v, data: rot });
-  }
-  pts[pts.length - 1].v = base;
-  return pts;
+/* Visão geral do admin com dados reais (RPC admin_console_painel): séries semanais, funil de ativação,
+   retenção e uso dos últimos 7 dias. Antes as linhas eram sorteadas; agora vêm do banco. */
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+const rotSemana = (ini) => new Date(`${ini}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+
+export async function carregarPainel() {
+  const { data, error } = await sb.rpc("admin_console_painel");
+  if (error) throw error;
+  return data;
+}
+
+export function painelHtml(p) {
+  // Começa na primeira semana com movimento (as semanas zeradas de antes do lançamento distorcem a tendência)
+  const todas = p.semanas || [], i0 = todas.findIndex((s) => s.cadastros || s.ativos || s.treinos);
+  const S = i0 > 0 ? todas.slice(Math.min(i0, todas.length - 2)) : todas;
+  const desde = S.length ? `desde ${rotSemana(S[0].ini)}` : "em 8 semanas";
+  const serie = (k) => S.map((s) => ({ v: s[k] || 0, data: `semana de ${rotSemana(s.ini)}` }));
+  const atual = (k) => (S.length ? S[S.length - 1][k] || 0 : 0);
+  const F = p.funil || {}, R = p.retencao || {}, U = p.uso_7d || {};
+  const cards = [
+    metricCard("ativos", { titulo: "Pessoas ativas", total: atual("ativos"), totalRot: "nesta semana", pts: serie("ativos"), compRot: desde, rodape: "contra a semana passada" }),
+    metricCard("treinos", { titulo: "Treinos", total: atual("treinos"), totalRot: "nesta semana", pts: serie("treinos"), compRot: desde, rodape: "contra a semana passada" }),
+    metricCard("cad", { titulo: "Cadastros", total: atual("cadastros"), totalRot: "nesta semana", pts: serie("cadastros"), compRot: desde, rodape: "contra a semana passada" }),
+  ];
+  const etapas = [
+    ["Cadastros", F.cadastros],
+    ["Terminaram o quiz", F.quiz_fim],
+    ["Fizeram o 1º treino", F.treino_1],
+    ["1º treino em até 1 dia", F.treino_1_d1],
+    ["Fizeram 3 treinos ou mais", F.treinos_3],
+  ];
+  const topo = Math.max(1, F.cadastros || 0);
+  const funil = etapas.map(([rot, n]) => `<div class="fn-linha"><span class="fn-rot">${esc(rot)}</span>
+      <span class="fn-barra"><i style="width:${Math.round(((n || 0) / topo) * 100)}%"></i></span>
+      <b>${n ?? 0}</b><small>${pct(n || 0, F.cadastros || 0)}</small></div>`).join("");
+  const kpi = (rot, v, sub) => `<div class="kp"><small>${esc(rot)}</small><b>${esc(v)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>`;
+  return `
+    <div class="mc-grid">${cards.join("")}</div>
+    <section class="painel-sec">
+      <h2>Funil de ativação</h2>
+      <p class="painel-sub">Desde o início. O quiz só é registrado a partir de 26/11/2026, por isso pode aparecer menor que o 1º treino.</p>
+      <div class="fn">${funil}</div>
+    </section>
+    <section class="painel-sec">
+      <h2>Últimos 7 dias</h2>
+      <div class="kp-grid">
+        ${kpi("Abriram o app", U.abriram ?? 0)}
+        ${kpi("Treinaram", U.treinaram ?? 0)}
+        ${kpi("Usaram o Sensei", U.coach_pessoas ?? 0)}
+        ${kpi("Fizeram missões", U.missoes_pessoas ?? 0)}
+        ${kpi("Voltaram após 7 dias", pct(R.ret_d7 || 0, R.base_d7 || 0), `${R.ret_d7 ?? 0} de ${R.base_d7 ?? 0} com conta há 7+ dias`)}
+        ${kpi("Solicitações de coach", p.coach_pendentes ?? 0, "pendentes")}
+      </div>
+    </section>`;
 }
 
 export async function renderAdminHome() {
-  let m = { cadastros: 0, cadastros_30d: 0, ativados: 0, segundo_treino: 0, coach_pendentes: 0 };
+  let corpo, dados;
   try {
-    const { data, error } = await sb.rpc("admin_console_metricas");
-    if (!error && data) m = { ...m, ...data };
-  } catch {
-    /* migration ainda não aplicada */
+    dados = await carregarPainel();
+  } catch (e) {
+    corpo = `<div class="placeholder-card"><strong>Não consegui carregar as métricas.</strong><p>Confira se a migration <code>20261206_painel_metricas.sql</code> foi aplicada no Supabase. (${esc(e?.message || e)})</p></div>`;
   }
-  const cards = [
-    metricCard("cad", {
-      titulo: "Cadastros",
-      total: m.cadastros,
-      totalRot: "contas",
-      pts: semanasPlaceholder(m.cadastros_30d || m.cadastros || 10),
-      compRot: "últimas semanas",
-      rodape: "última semana",
-    }),
-    metricCard("ativ", {
-      titulo: "Ativados",
-      total: m.ativados,
-      totalRot: "com 1º treino",
-      pts: semanasPlaceholder(m.ativados || 5),
-      compRot: "tendência",
-    }),
-    metricCard("coach", {
-      titulo: "Solicitações coach",
-      total: m.coach_pendentes,
-      totalRot: "pendentes",
-      pts: semanasPlaceholder(m.coach_pendentes || 0),
-      vazio: "Nenhuma solicitação pendente.",
-      vazioTitulo: m.coach_pendentes ? undefined : "Fila vazia",
-    }),
-  ];
+  if (dados) corpo = painelHtml(dados);
   return `<div class="page">
-    <header class="page-head"><h1>Visão geral</h1><p>Métricas de produto (resumo M0).</p></header>
-    <div class="mc-grid">${cards.join("")}</div>
+    <header class="page-head"><h1>Visão geral</h1><p>Dados reais do app: semanas de segunda a domingo, horário de Brasília.</p></header>
+    ${corpo}
   </div>`;
 }
 
