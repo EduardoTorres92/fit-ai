@@ -1,7 +1,7 @@
 // Coach AI do FIT.AI — rota /api/coach que conversa com o Claude.
 // Dois modos:
 //  - Dono (Eduardo): login com e-mail e senha do app (token próprio) ou com Google; o e-mail precisa ser ALLOWED_EMAIL.
-//    Usa o Claude Opus 5.5, sem limite.
+//    Usa o Claude Sonnet 5.5 (ou FITAI_MODELO_DONO), sem limite.
 //  - Visitante do portfólio: Claude Haiku 5.5, só assuntos de treino, com limite por visitante
 //    e limite geral por dia (contadores no armazenamento em arquivo).
 // A chave da Anthropic fica só no servidor (variável ANTHROPIC_API_KEY), nunca no navegador.
@@ -14,7 +14,8 @@ import { ehEmailDono, donoNaReq } from "../lib/sessao.mjs";
 import { personaSensei, FERRAMENTAS_SENSEI, limparAgenda, agendaParaSistema, usarFerramentaSensei } from "../lib/sensei.mjs";
 
 const MODO = {
-  dono: { model: "claude-opus-5-5", max_tokens: 16000, mensagens: 24, porMensagem: 4000, contexto: 40000, programa: 60000 },
+  // Dono: mesmo modelo dos planos (Sonnet), com mais contexto. Para voltar ao Opus, defina FITAI_MODELO_DONO no servidor.
+  dono: { model: process.env.FITAI_MODELO_DONO || "claude-sonnet-5-5", max_tokens: 4000, mensagens: 24, porMensagem: 4000, contexto: 40000, programa: 60000 },
   membro: { model: "claude-haiku-5-5", max_tokens: 3000, mensagens: 16, porMensagem: 1500, contexto: 16000, programa: 60000 },
   visitante: { model: "claude-haiku-5-5", max_tokens: 2000, mensagens: 10, porMensagem: 800, contexto: 8000, programa: 60000 },
 };
@@ -103,8 +104,8 @@ export default async (req, context) => {
   const params = paramsCoach(modo, { ...corpo, agendaLimpa, hojeK }, historico);
   if (agendaLimpa.length) params.tools = FERRAMENTAS_SENSEI;
   const client = new Anthropic();
-  // Opus 5.5 aceita o fallback do servidor em caso de recusa; o Haiku 5.5 não tem esse recurso.
-  const abrir = (p) => (modo === "dono"
+  // Opus 5.5 aceita o fallback do servidor em caso de recusa; os outros modelos vão pela chamada normal.
+  const abrir = (p) => (/opus/.test(String(p.model || ""))
     ? client.beta.messages.stream({ ...p, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
     : client.messages.stream(p));
 
