@@ -832,7 +832,7 @@
         return `<section class="screen has-toolbar"><div class="list" style="gap:20px">${head}${workoutCard(w, d, { link: false })}
           <p class="note">Os exercícios da <b>Semana ${w + 1} · ${PROGRAMA[w].nome}</b> ainda não foram cadastrados. Envie o PDF dessa semana para montar o treino de ${esc(t.foco.toLowerCase())}.</p></div></section>`;
       }
-      const botao = ehHoje ? `<button class="btn btn-blue" id="iniciar">${timer.ativo ? relogio() : timer.seg ? "Continuar" : "Iniciar Treino"}</button>` : "";
+      const botao = ehHoje ? `<button class="btn btn-blue" id="iniciar">${timer.ativo ? relogio() : timer.seg ? "Continuar" : "Iniciar treino"}</button>` : "";
       const notas = [w !== "E" ? PROGRAMA[w].nota : "", t.obs ? esc(t.obs) : ""].filter(Boolean);
       return `<section class="screen has-toolbar"><div class="list" style="gap:20px">
         ${head}
@@ -842,7 +842,7 @@
         ${ehHoje ? corridaHoje(t) : ""}
         <div class="ex-list">${t.ex.map((e) => exCard(e, ehHoje)).join("")}</div>
         ${ehHoje ? exxHtml("cal") : ""}
-        ${ehHoje ? `<button class="btn btn-outline${feito(hojeKey) ? " done" : ""}" id="concluir">${feito(hojeKey) ? "Treino concluído ✓" : "Marcar como concluído"}</button>` : ""}
+        ${ehHoje ? `<button class="btn btn-outline${feito(hojeKey) ? " done" : ""}" id="concluir">${feito(hojeKey) ? "Treino concluído ✓" : "Concluir treino"}</button>` : ""}
         ${ehHoje && feito(hojeKey) ? `<button class="btn btn-outline btn-strava" id="resumo">Copiar resumo para o Strava</button>` : ""}
         </div></section>`;
     },
@@ -8049,7 +8049,8 @@
         op: Object.entries(TRILHAS).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) }];
     if (r.trilha && r.trilha !== "cross") { const L = Q("local"), ok = LOCAL_DA_TRILHA[r.trilha]; ps.push(ok ? { ...L, op: L.op.filter(([v]) => ok.includes(v)) } : L); }
     if (r.trilha && r.trilha !== "cross" && r.local && r.local !== "academia" && r.local !== "box") ps.push(Q("arsenal"));
-    ps.push(Q("dias"), Q("tempo"), Q("obst"));
+    ps.push(Q("dias"), Q("tempo"));
+    if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
       op: [["hiper", "🏋️", "Academia"], ["c21", "🤸", "Calistenia"]] });
     if (r.trilha && TRILHAS[r.trilha] && etapaAtual(r.trilha).prog === "plano") ps.push({ k: "semana", kicker: "Treino da Fera", q: "Em qual semana do programa você está?", semXp: true,
@@ -8382,7 +8383,27 @@
       <p class="fc-mestre-lema">“${esc(E.lema)}”</p>
     </div>`;
   }
+  /* Fim do quiz de entrada no modo enxuto: o mestre, o plano e um botão para o primeiro treino (a ficha de atributos fica no Herói) */
+  function prontoHtml() {
+    const q = S.quiz || {}, k = principal(), x = progDe(k), T = TRILHAS[trilha()];
+    const botao = IA[k] && !S[k].plano ? "Montar meu plano com o Sensei" : k === "cf" ? "Ir para o CrossFit" : "Ver meu treino de hoje";
+    return `<div class="fc-wrap enx-pronto">
+        <p class="qz-kicker gold">Tudo pronto</p>
+        <h1 class="fc-h1">${esc(primeiroNome())}, seu caminho está traçado</h1>
+        <p class="fc-ganho">⚡ +${xpFicha()} XP para começar</p>
+        ${mestreHtml()}
+        <div class="fc-grid">
+          <div><small>Trilha</small><strong>${T.ic} ${esc(T.nome)}</strong></div>
+          <div><small>Programa</small><strong>${esc(x?.nome || "—")}</strong></div>
+          <div><small>Frequência</small><strong>${q.dias ? `${q.dias}x por semana` : "—"}</strong></div>
+          <div><small>Por treino</small><strong>${q.tempo ? (q.tempo === "60" ? "1 hora+" : `${q.tempo} min`) : "—"}</strong></div>
+        </div>
+        <p class="qz-kicker">Próximo passo</p><p class="fc-prox">${proximoPasso()}</p>
+        <button type="button" class="btn btn-blue fc-btn grande" data-ficha-comecar>${botao}</button>
+      </div>`;
+  }
   function fichaHtml(modo) {
+    if (modo === "onboarding" && ENXUTO) return prontoHtml();
     const q = S.quiz || {}, F = S.ficha, f = fichaAtual(), n = meuNivel(), nova = modo !== "pagina";
     const dias = Math.max(0, Math.min(30, diffDays(parseKey(F.metaIni), hoje))), fim = keyOf(addDays(parseKey(F.metaIni), 30));
     const iMeta = LETRAS.indexOf(F.meta), batida = LETRAS.indexOf(f.rank) >= iMeta, falta = Math.max(0, RANK_MIN[iMeta] - f.media);
