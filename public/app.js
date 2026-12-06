@@ -1244,7 +1244,8 @@
       return;
     }
     const q = p.multi ? `${p.q} Toque numa opção ou escreva os dias (ex.: <b>seg, qua e sex</b>).` : p.num ? `${p.q} É só digitar.` : p.q;
-    addMsg(msgsEl, `<span class="hx-passo">${et + 1}/${I.passos.length}</span> ${q}`, false, chatLog);
+    const vis = I.passos.filter((x) => x === p || !S[pk].pre?.[x.k]); // contador só com as perguntas que de fato aparecem
+    addMsg(msgsEl, `<span class="hx-passo">${vis.indexOf(p) + 1}/${vis.length}</span> ${q}`, false, chatLog);
     setChips(chipsEl, [...iaOpcoes(pk, p), ...(et ? ["Voltar"] : []), "Cancelar"]);
     const inp = $("#chat-input");
     inp.placeholder = p.num ? `Digite em ${p.un}` : "Digite sua resposta";
@@ -8189,6 +8190,21 @@
       const St = S[pk]; if (!IA[pk] || !St || St.plano || (St.etapa || 0) > 0) continue;
       St.pre = {};
       for (const [k, f] of Object.entries(m)) { const v = f(q); if (v) { St.perfil[k] = String(v); St.pre[k] = true; } }
+      if (ENXUTO) coachPadroes(pk, q);
+    }
+  }
+  /* Modo enxuto: a entrevista do Sensei só pergunta o essencial. O que não muda a segurança do treino ganha um padrão
+     (foco equilibrado, dias sem preferência, sem "mais alguma coisa") e o que a pessoa já informou não se repete.
+     Dor e lesão continuam sempre perguntadas. Tudo dá para mudar com "Mudar a última resposta" ou refazendo o plano. */
+  function coachPadroes(pk, q) {
+    const St = S[pk], I = IA[pk], tem = (k) => I.passos.some((p) => p.k === k), nv = NIVEIS.findIndex(([v]) => v === q.nivel);
+    const pad = { diasSemana: [], extra: "Não, pode montar!", foco: { hiper: "Equilibrado", c21: "Corpo todo" }[pk] };
+    if (pk === "hiper" && nv > 0) pad.experiencia = ["", "De 6 meses a 2 anos", "Mais de 2 anos"][nv]; // iniciante: pergunta (nunca treinou ou já começou?)
+    if (pk === "c21" && nv >= 0) pad.nivel = I.passos.find((p) => p.k === "nivel")?.op[nv];
+    for (const k of ["idade", "peso", "altura"]) if (S.perfil?.[k]) pad[k] = String(S.perfil[k]);
+    for (const [k, v] of Object.entries(pad)) {
+      if (v === undefined || v === "" || !tem(k) || St.pre[k]) continue;
+      St.perfil[k] = Array.isArray(v) ? v : String(v); St.pre[k] = true;
     }
   }
   const coachFaltam = (pk) => IA[pk].passos.filter((p) => !S[pk].pre?.[p.k]).length;
