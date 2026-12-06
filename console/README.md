@@ -18,7 +18,7 @@ O Vite sobe na porta **5174** e faz proxy de `/api` para `http://127.0.0.1:3000`
 cd console && npm ci && npm run build
 ```
 
-O `server.mjs` serve os arquivos de `console/dist` em `/console/`. Faça o build antes do deploy (branch `deploy-hostinger`).
+O `server.mjs` serve os arquivos de `console/dist` em `/console/`. A Hostinger não roda esse build no deploy, por isso o `console/dist` fica no git: **depois de mudar o console, rode o build e faça commit do `dist`**.
 
 ## Login
 
