@@ -14,6 +14,7 @@ import { renderSidebar } from "./components/sidebar.js";
 import { renderSignIn, renderCoachRequest, renderPending } from "./pages/sign-in.js";
 import { renderAdminHome, renderAdminPlaceholder, afterAdminPaint } from "./pages/admin.js";
 import { renderCoachHome } from "./pages/coach.js";
+import { renderUsuarios, afterUsuariosPaint } from "./pages/usuarios.js";
 
 const app = document.getElementById("app");
 let signModo = "entrar";
@@ -67,7 +68,8 @@ async function paint() {
   const r = rota();
   let main = "";
   if (modo === "admin") {
-    if (r === "#/admin/coaches" || r === "#/admin/usuarios") main = renderAdminPlaceholder(r.includes("coach") ? "Coaches" : "Usuários");
+    if (r === "#/admin/usuarios") main = await renderUsuarios();
+    else if (r === "#/admin/coaches") main = renderAdminPlaceholder("Coaches");
     else main = await renderAdminHome();
   } else {
     if (r.startsWith("#/coach")) main = await renderCoachHome(user.id);
@@ -75,7 +77,8 @@ async function paint() {
   }
   app.className = "shell";
   app.innerHTML = `${renderSidebar({ modo, user, rota: r })}<main class="main">${main}</main>`;
-  if (modo === "admin" && !r.includes("usuarios") && !r.includes("coaches")) afterAdminPaint();
+  if (modo === "admin" && r === "#/admin/usuarios") afterUsuariosPaint();
+  else if (modo === "admin" && !r.includes("coaches")) afterAdminPaint();
 }
 
 app.addEventListener("click", async (e) => {

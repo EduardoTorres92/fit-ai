@@ -2,9 +2,14 @@
 // Os contadores não são atômicos; numa corrida de requisições pode passar 1 ou 2 do limite, o que é aceitável aqui.
 import { getStore } from "./blobs.mjs";
 import { createHash } from "node:crypto";
+import { rpc as adminRpc } from "./admin.mjs";
 
 export const LIMITE_VISITANTE_DIA = Number(process.env.LIMITE_VISITANTE_DIA) || 10;
 export const LIMITE_MEMBRO_DIA = Number(process.env.LIMITE_MEMBRO_DIA) || 30;
+// Planos: Grátis e Pro (assinaturas no Supabase). Enquanto LIMITE_GRATIS_DIA não for definido no servidor,
+// o Grátis fica com o mesmo limite de antes (beta com tudo liberado). Para ligar o limite: LIMITE_GRATIS_DIA=8, por exemplo.
+export const LIMITE_GRATIS_DIA = Number(process.env.LIMITE_GRATIS_DIA) || LIMITE_MEMBRO_DIA;
+export const LIMITE_PRO_DIA = Number(process.env.LIMITE_PRO_DIA) || Math.max(LIMITE_MEMBRO_DIA, LIMITE_GRATIS_DIA);
 const LIMITE_GERAL_DIA = Number(process.env.LIMITE_GERAL_DIA) || 300;
 const hojeBR = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -18,3 +23,26 @@ export async function cabeNoLimite(quem, limite = LIMITE_VISITANTE_DIA, peso = 1
   await Promise.all([loja.setJSON(`geral/${dia}`, { n: (geral?.n || 0) + peso }), loja.setJSON(`v/${dia}/${id}`, { n: (dele?.n || 0) + peso })]);
   return true;
 }
+
+// Plano da conta: com o token da pessoa (app) ou pelo e-mail (bot do Telegram). Guarda 5 minutos.
+// Se o banco não responder, trata como Pro para não travar ninguém por falha nossa.
+const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
+const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNLgSHj_4B158EyA_tpHm_DmV";
+const cachePlano = new Map();
+export async function planoDaConta({ token, email } = {}) {
+  const chave = String(email || token || "").toLowerCase();
+  const c = cachePlano.get(chave);
+  if (c && c.ate > Date.now()) return c.plano;
+  let plano = "pro";
+  try {
+    if (token && token.split(".").length === 3) {
+      const r = await fetch(`${SB_URL}/rest/v1/rpc/meu_plano`, { method: "POST", headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+      if (r.ok) plano = (await r.json())?.plano === "pro" ? "pro" : "gratis";
+    } else if (email) {
+      plano = (await adminRpc("admin_plano_email", { p_email: email })) === "pro" ? "pro" : "gratis";
+    }
+  } catch (e) { console.error("plano indisponível", e?.message); }
+  cachePlano.set(chave, { plano, ate: Date.now() + 5 * 60 * 1000 });
+  return plano;
+}
+export const limiteMembro = async (opts) => ((await planoDaConta(opts)) === "pro" ? LIMITE_PRO_DIA : LIMITE_GRATIS_DIA);

@@ -56,7 +56,17 @@ export function painelHtml(p) {
         ${kpi("Voltaram após 7 dias", pct(R.ret_d7 || 0, R.base_d7 || 0), `${R.ret_d7 ?? 0} de ${R.base_d7 ?? 0} com conta há 7+ dias`)}
         ${kpi("Solicitações de coach", p.coach_pendentes ?? 0, "pendentes")}
       </div>
-    </section>`;
+    </section>
+    ${p.pro ? `<section class="painel-sec">
+      <h2>FIT.AI Pro</h2>
+      <p class="painel-sub">Ainda sem cobrança: mede o interesse. O Pro é liberado à mão em Usuários.</p>
+      <div class="kp-grid">
+        ${kpi("Viram a tela do Pro", p.pro.viram ?? 0)}
+        ${kpi("Entraram na lista", p.pro.querem ?? 0, pct(p.pro.querem || 0, p.pro.viram || 0) + " de quem viu")}
+        ${kpi("Bateram o limite", p.pro.limite_7d ?? 0, "nos últimos 7 dias")}
+        ${kpi("Pro ativos", p.pro.assinantes ?? 0)}
+      </div>
+    </section>` : ""}`;
 }
 
 export async function renderAdminHome() {

@@ -1,8 +1,8 @@
-/* Treino da Fera (Arbon): o programa de calistenia do FIT.AI, nível avançado do caminho
-   MAX:30 → Insanity → Treino da Fera. Se este arquivo não existir, o app usa o programa
+/* Caminho do Monge (Arbon): o programa de calistenia do FIT.AI, nível avançado do caminho
+   MAX:30 → Insanity → Caminho do Monge. Se este arquivo não existir, o app usa o programa
    de exemplo que está no app.js. */
 window.FITAI_PROGRAMA = (E, D) => {
-  const DESAFIO = D("Fullbody", "Desafio da Fera", [E("flexao", "Flexões", 1, 100), E("abdominal", "Abdominais", 1, 100), E("agachamento", "Agachamentos", 1, 100)], "Acordar e mandar: divida em quantas séries precisar.");
+  const DESAFIO = D("Fullbody", "Desafio do Monge", [E("flexao", "Flexões", 1, 100), E("abdominal", "Abdominais", 1, 100), E("agachamento", "Agachamentos", 1, 100)], "Acordar e mandar: divida em quantas séries precisar.");
   const SUPERIOR = D("Superior", "Superior · Supersérie", [
     E("flexao-comum", "Flexão tradicional", 3, "15–25", { obs: "Supersérie A · direto para a barra" }),
     E("barra-pronada", "Barra fixa pronada", 3, "5–12", { obs: "Supersérie A · sem barra? use elástico" }),
@@ -80,7 +80,7 @@ window.FITAI_PROGRAMA = (E, D) => {
   const EMERGENCIA = D("Emergência", "Emergência · 15 min", [E("flexao", "Flexões", 1, 100), E("agachamento", "Agachamentos", 1, 100), E("abdominal", "Abdominais", 1, 100)],
     "Cronômetro de 15 min. Avance no seu ritmo; quando o tempo acabar, missão cumprida.");
   return {
-    nome: "Treino da Fera",
+    nome: "Caminho do Monge",
     ciclo: "Depois da semana 4 o ciclo recomeça na semana 1 (Mapa dos 90 dias: repetir e ficar melhor). Se ficar mais de 7 dias parado: protocolo de retomada (voltar dentro da capacidade atual).",
     programa: PROGRAMA,
     emergencia: EMERGENCIA,

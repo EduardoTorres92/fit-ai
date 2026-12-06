@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { paramsCoach } from "../functions/coach.mjs";
-import { cabeNoLimite, LIMITE_MEMBRO_DIA } from "./limite.mjs";
+import { cabeNoLimite, limiteMembro } from "./limite.mjs";
 import { ehEmailDono } from "./sessao.mjs";
 import { rpc } from "./admin.mjs";
 import { avisoTodos } from "./agua.mjs";
@@ -147,7 +147,7 @@ const LINK_VIDEO = /https:\/\/(?:www\.|m\.|vm\.)?(?:instagram\.com\/(?:reel|reel
 const MEDIDA_TXT = { feito: "só cumprir", reps: "repetições (mais é melhor)", tempo: "tempo para completar (menor é melhor)", duracao: "tempo aguentando (mais é melhor)" };
 async function desafioPeloLink(c, chat, email, link, nota, dono) {
   if (!dono) {
-    const cabe = await cabeNoLimite(`conta:${email}`, LIMITE_MEMBRO_DIA, 2).catch(() => false);
+    const cabe = await cabeNoLimite(`conta:${email}`, await limiteMembro({ email }), 2).catch(() => false);
     if (!cabe) { await enviar(chat, { text: "Você chegou ao limite de hoje do Coach. Amanhã eu monto esse desafio. 💪" }); return; }
   }
   await api("sendChatAction", { chat_id: chat, action: "typing" }).catch(() => {});
@@ -502,7 +502,7 @@ async function responderCoach(c, chat, msg, email, dono) {
   if (!process.env.ANTHROPIC_API_KEY) { await enviar(chat, { text: "O Coach está sem a chave da IA no servidor agora." }); return; }
   if (!dono) {
     // Quem não é o dono divide o limite diário de perguntas com o Coach do app (foto pesa 2)
-    const cabe = await cabeNoLimite(`conta:${email}`, LIMITE_MEMBRO_DIA, msg.photo ? 2 : 1).catch(() => false);
+    const cabe = await cabeNoLimite(`conta:${email}`, await limiteMembro({ email }), msg.photo ? 2 : 1).catch(() => false);
     if (!cabe) { await enviar(chat, { text: "Você chegou no limite de perguntas ao Coach por hoje. Amanhã tem mais! 💪" }); return; }
   }
   const digitando = () => api("sendChatAction", { chat_id: chat, action: "typing" }).catch(() => {});

@@ -40,7 +40,12 @@ begin
         'treinaram', (select count(distinct usuario_id) from dias_treino where d >= s.ini and d < s.ini + 7),
         'treinos', (select count(*) from dias_treino where d >= s.ini and d < s.ini + 7)
       ) order by s.ini) from semanas s),
-    'coach_pendentes', (select count(*) from public.coach_solicitacoes where status = 'pending')
+    'coach_pendentes', (select count(*) from public.coach_solicitacoes where status = 'pending'),
+    'pro', case when to_regclass('public.assinaturas') is null then null else jsonb_build_object(
+      'assinantes', (select count(*) from public.perfis p where privado.plano_de(p.id) = 'pro'),
+      'viram', (select count(distinct usuario_id) from public.eventos where nome = 'pro_tela'),
+      'querem', (select count(distinct usuario_id) from public.eventos where nome = 'pro_quero'),
+      'limite_7d', (select count(distinct usuario_id) from public.eventos where nome = 'pro_limite' and dia > hoje - 7)) end
   ) into r;
   return r;
 end $$;

@@ -15,7 +15,7 @@
     return { id, nome, s, r, un: o.un || "reps", lado: !!o.lado, obs: o.obs || "", meta: o.un === "tiro" ? s : s * min };
   };
   const D = (foco, titulo, ex, obs = "") => ({ foco, titulo, ex, obs });
-  // Programa de EXEMPLO. Se existir public/programa-pessoal.js (Treino da Fera), ele substitui este.
+  // Programa de EXEMPLO. Se existir public/programa-pessoal.js (Caminho do Monge), ele substitui este.
   const EXEMPLO = (E, D) => {
     const BASE = D("Fullbody", "Circuito Base", [E("flexao", "Flexões", 3, "10–15"), E("agachamento", "Agachamentos", 3, "15–20"), E("abdominal", "Abdominais", 3, "15–20")], "60 s de descanso entre as séries.");
     const LIVRE = D("Opcional", "Descanso ativo", [E("caminhada", "Caminhada leve", 1, 20, { un: "min" }), E("alongamento", "Alongamento geral", 1, 10, { un: "min" })], "Dia leve: movimente o corpo sem cansar.");
@@ -578,7 +578,7 @@
     }).join("");
   }
 
-  /* Músculos trabalhados por exercício de calistenia (Treino da Fera e programa de exemplo)
+  /* Músculos trabalhados por exercício de calistenia (Caminho do Monge e programa de exemplo)
      e o mapa da imagem (assets/musculos/<mapa>.webp) */
   const MUSC_EX = {
     flexao: ["empurrar", "Peitoral, tríceps e ombros (frente), com o core firme"],
@@ -898,6 +898,7 @@
       return `<section class="screen has-toolbar">
         <header class="header"><span class="logo-txt dark">Fit.ai</span></header>
         ${ENXUTO ? enxHeroiSeg("perfil") : ""}
+        ${ENXUTO && uid ? proCardHtml() : ""}
         <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
           <div class="profile">
             <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(meuNivel().slug)}" alt="" aria-hidden="true"></button>
@@ -1298,6 +1299,7 @@
       const r = await fetch("/api/hiper", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(Array.isArray(S.inventario) ? { ...corpo, inventario: S.inventario } : corpo) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.plano) return d;
+      if (d.erro === "limite" && uid && !ehPro()) { evento("pro_limite"); toast("Você usou o Sensei grátis de hoje. Com o Pro ele não tem limite. Toque em Herói › FIT.AI Pro.", 5500); return null; }
       toast(d.erro === "limite" ? "Você chegou ao limite do Coach por hoje. Tente amanhã. 💪" : d.erro === "ocupado" ? "O Coach está com muita gente agora. Tente de novo em 1 minuto." : "Não consegui falar com o Coach agora. Tente de novo.", 4500);
     } catch { toast("Sem conexão com o Coach. Confira a internet e tente de novo."); }
     return null;
@@ -3372,7 +3374,7 @@
       const r = await fetch("/api/videos", { headers: { authorization: `Bearer ${token}` } });
       if (!r.ok) {
         const e = await r.json().catch(() => ({}));
-        if (interativo) toast(r.status === 401 ? "Entre de novo na sua conta para ver os vídeos." : e.variaveis ? `Configuração dos vídeos com erro: ${e.variaveis.join(", ")}` : `Não consegui carregar os vídeos agora (erro ${r.status}).`);
+        if (interativo) toast(r.status === 401 ? "Entre de novo na sua conta para ver os vídeos." : r.status === 403 ? "Os vídeos do Insanity são de um grupo fechado." : e.variaveis ? `Configuração dos vídeos com erro: ${e.variaveis.join(", ")}` : `Não consegui carregar os vídeos agora (erro ${r.status}).`);
         return false;
       }
       const dados = await r.json();
@@ -4115,7 +4117,7 @@
     else if (r.programa === "corrida") xp += Math.min(XP.ativMax, soma((Array.isArray(d.itens) ? d.itens : []).map(xpAtiv)));
     return xp;
   }
-  // Recordes nas linhas (em ordem de data): Max Out, carga na academia/calistenia do Coach e repetições no Treino da Fera
+  // Recordes nas linhas (em ordem de data): Max Out, carga na academia/calistenia do Coach e repetições no Caminho do Monge
   // Travas contra XP fácil: Max Out só vale até a duração do vídeo; nos outros, o salto tem que ser plausível
   // (até +50% ou +5 reps / +15 s / +10 kg, o que for maior) e cada exercício rende recorde no máximo 1 vez por semana.
   // Um salto fora disso (erro de digitação ou trapaça) não vira recorde nem sobe a marca.
@@ -4224,17 +4226,25 @@
 
   /* ==========================================================
      Trilhas: cada pessoa escolhe como treina; cada trilha tem etapas com formatura (80% das sessões + um teste de saída).
-     O XP é um só (troca de trilha mantém o XP e as formaturas). O Treino da Fera ("plano") fica sempre liberado como apoio.
+     O XP é um só (troca de trilha mantém o XP e as formaturas). O Caminho do Monge ("plano") fica sempre liberado como apoio.
      ========================================================== */
   const TRILHAS = {
     insanos: { nome: "Insanos", ic: "🔥", desc: "MAX:30 e depois o Insanity: treinos em vídeo, em casa (com halteres e barra fixa, também o xTreme Workout)" },
     academia: { nome: "Academia", ic: "🏋️", desc: "Hipertrofia: o Coach monta a ficha (adaptação e depois hipertrofia)" },
-    calistenia: { nome: "Calistenia", ic: "🤸", desc: "Calistenia 21 dias no seu nível e depois o Treino da Fera" },
+    calistenia: { nome: "Calistenia", ic: "🤸", desc: "Calistenia 21 dias no seu nível e depois o Caminho do Monge" },
     cross: { nome: "Cross", ic: "⏱️", desc: "O WOD do seu box: tire uma foto do quadro e eu lanço o treino" },
     hibrido: { nome: "Híbridos", ic: "⚡", desc: "Vídeos do Insanos + academia ou calistenia (3 + 2 dias)" },
     ...(RUNC.length ? { corrida: { nome: "Corrida", ic: "🏃", desc: "Corrida ou treino híbrido: o Coach mistura corrida com força (academia ou peso do corpo)" } } : {}),
   };
-  const trilha = () => (TRILHAS[S.trilha] ? S.trilha : "insanos");
+  // Insanity (vídeos com direitos de terceiros): só para o grupo fechado, liberado pelo admin no console.
+  // Sem acesso, as trilhas de vídeo (Insanos e Híbridos) somem e o caminho padrão vira a Calistenia.
+  // Enquanto o app não perguntou ao banco (S.insanity indefinido), quem já tem treinos do Insanity continua com acesso
+  const temInsanity = () => S.insanity === true || donoAtivo()
+    || (S.insanity === undefined && ["insanity", "insanity60"].some((k) => Object.keys(S[k]?.logs || {}).length > 0));
+  const TRILHAS_VIDEO = new Set(["insanos", "hibrido"]);
+  const trilhaOk = (k) => !!TRILHAS[k] && (!TRILHAS_VIDEO.has(k) || temInsanity());
+  const trilhasVisiveis = () => Object.entries(TRILHAS).filter(([k]) => trilhaOk(k));
+  const trilha = () => (trilhaOk(S.trilha) ? S.trilha : temInsanity() ? "insanos" : "calistenia");
   const forcaHibrido = () => (S.forca === "c21" && IA.c21 ? "c21" : "hiper");
   const formaturas = () => { const f = { ...(S.formaturas || {}) }; if (S.graduadoMax30 && !f.max30) f.max30 = S.graduadoMax30; return f; };
   // Programa de vídeo: 80% das sessões do calendário + a última sessão (MAX:30: Cardio Challenge final; Insanity: Fit Test final)
@@ -4276,8 +4286,8 @@
     const max30 = { k: "max30", prog: "insanity", nome: "MAX:30", p: () => progVideo("insanity") };
     const ins = VP.insanity60 ? [{ k: "insanity", prog: "insanity60", nome: "Insanity", p: () => progVideo("insanity60") }] : [];
     if (t === "academia") return [{ k: "adaptacao", prog: "hiper", nome: "Adaptação", p: () => progIA("hiper", 4) }, { k: "hipertrofia", prog: "hiper", nome: "Hipertrofia", p: null }];
-    if (t === "calistenia" && IA.c21) return [{ k: "c21", prog: "c21", nome: "Calistenia 21 dias", p: () => progIA("c21", 3) }, { k: "fera", prog: "plano", nome: "Treino da Fera", p: null }];
-    if (t === "calistenia") return [{ k: "fera", prog: "plano", nome: "Treino da Fera", p: null }];
+    if (t === "calistenia" && IA.c21) return [{ k: "c21", prog: "c21", nome: "Calistenia 21 dias", p: () => progIA("c21", 3) }, { k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
+    if (t === "calistenia") return [{ k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "cross") return [{ k: "box", prog: "cf", nome: "WOD do box", p: null }];
     if (t === "corrida" && IA.run) return [{ k: "base-corrida", prog: "run", nome: "Base de corrida", p: () => progIA("run", 4) }, { k: "performance", prog: "run", nome: "Performance", p: null }]; // o WOD vem do box: sem etapas, XP por sessão
     return [max30, ...ins, { k: "ciclos", prog: VP.insanity60 ? "insanity60" : "insanity", nome: "Novos ciclos", p: null }]; // insanos e híbridos
@@ -4308,6 +4318,7 @@
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
   function liberado(k) {
     if (k === "plano" || donoAtivo()) return true;
+    if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
     if (k === "xt") return xtLiberado();
     const es = etapasDe(), at = etapaAtual();
     if (es.slice(0, at.i + 1).some((e) => e.prog === k)) return true;
@@ -4432,7 +4443,7 @@
   function trilhaHtml() {
     const t = trilha();
     return `<div class="field"><span class="field-lbl">Sua trilha · dá para trocar quando quiser, o XP continua</span>
-      <div class="trilhas">${Object.entries(TRILHAS).map(([k, x]) => `<button class="trilha-opt${t === k ? " on" : ""}" data-trilha="${k}"><span class="tr-ic">${x.ic}</span><span class="tr-txt"><strong>${esc(x.nome)}</strong><small>${esc(x.desc)}</small></span>${t === k ? "<b>✓</b>" : ""}</button>`).join("")}</div>
+      <div class="trilhas">${trilhasVisiveis().map(([k, x]) => `<button class="trilha-opt${t === k ? " on" : ""}" data-trilha="${k}"><span class="tr-ic">${x.ic}</span><span class="tr-txt"><strong>${esc(x.nome)}</strong><small>${esc(x.desc)}</small></span>${t === k ? "<b>✓</b>" : ""}</button>`).join("")}</div>
       ${t === "hibrido" ? `<div class="seg" style="margin-top:8px"><button class="${forcaHibrido() === "hiper" ? "on" : ""}" data-forca="hiper">Força na academia</button>${IA.c21 ? `<button class="${forcaHibrido() === "c21" ? "on" : ""}" data-forca="c21">Força na calistenia</button>` : ""}</div>` : ""}</div>`;
   }
   // Card do nível no perfil
@@ -4451,7 +4462,7 @@
         <ol class="etapas">${etapas.map((e, i) => `<li class="${f[e.k] ? "ok" : i === at.i ? "on" : ""}">${f[e.k] ? "✓ " : ""}${esc(e.nome)}</li>`).join("")}</ol>
         ${g ? `<span class="xp-bar"><i style="width:${Math.min(100, Math.round((g.feitas / Math.max(1, g.precisa)) * 100))}%"></i></span>
         <p class="note small">${g.semPlano ? `Monte seu treino com o Coach (tela inicial) para começar a contar. ` : ""}Formatura: ${g.precisa ? `${g.precisa} de ${g.total} sessões` : "80% das sessões"} e <b>${esc(g.teste)}</b>${g.final ? " ✓" : ""}. Vale +${XP.formatura} XP${etapas[at.i + 1] ? ` e libera <b>${esc(etapas[at.i + 1].nome)}</b>` : ""}.</p>` : `<p class="note small">Etapa contínua: o Coach renova o plano em ciclos. Bata a meta da semana e os seus recordes para subir de nível.</p>`}
-        <p class="note small">O Treino da Fera fica sempre liberado como apoio para as barras.</p></div>`}
+        <p class="note small">O Caminho do Monge fica sempre liberado como apoio para as barras.</p></div>`}
       <details class="xp-regras"><summary>Como ganhar XP</summary><ul class="note small">
         <li>Vídeo principal: ${XP.video} · Pulse: ${XP.pulse} · Abdômen: ${XP.abs}</li>
         <li>Treino concluído (academia, calistenia): ${XP.sessao} + até ${XP.volumeMax} pelo volume · WOD do Cross: ${XP.cf}</li>
@@ -5969,6 +5980,7 @@
     S.contaId = u.id;
     uid = u.id;
     evento("abriu");
+    carregarPlano();
     if (pushOk() && Notification.permission === "granted" && (!S.avisosPush || S.pushUid !== uid)) setTimeout(() => avisosLigar(false), 3500);
     setTimeout(() => carregarGrupos(), 2500); // traz os convites de dupla para o pop-up
     // Aparelho com notificação ligada: liga ao id da conta, para receber avisos da dupla
@@ -6315,7 +6327,7 @@
       if (S.verComoMembro) { S.principalDono = principal(); aplicarTrava(); }
       else if (S.principalDono) { escolherPrograma(S.principalDono); S.principalDono = null; }
       save(); render();
-      toast(S.verComoMembro ? "Visão de usuário comum: só MAX:30 e Treino da Fera. 👁️" : "De volta à visão de dono: tudo liberado.", 3500);
+      toast(S.verComoMembro ? "Visão de usuário comum: sem os extras do dono. 👁️" : "De volta à visão de dono: tudo liberado.", 3500);
     }
     else if (t.dataset.principal) {
       const x = progDe(t.dataset.principal);
@@ -6928,6 +6940,7 @@
       stop();
       const e = await r.json().catch(() => ({}));
       iaOff = true;
+      if (e.erro === "limite" && uid && !ehPro()) { evento("pro_limite"); addMsg(msgsEl, `Você usou as perguntas grátis do Sensei hoje. Amanhã elas voltam. Com o <b>FIT.AI Pro</b> o Sensei não tem limite. <a href="#/pro" class="lnk-pro">Conhecer o Pro ›</a>`, false, chatLog); return false; }
       toast(e.erro === "limite" ? "Você chegou ao limite de perguntas de hoje. Seguimos com respostas prontas. 💪" : "Sensei offline. Usando respostas prontas.");
       return false;
     }
@@ -7001,8 +7014,8 @@
 
   /* ---------- Onboarding ---------- */
   /* ==========================================================
-     Insígnias de calistenia: cada dia do Treino da Fera vira um benchmark. Conta sozinho quando os treinos de um mesmo dia
-     (Calistenia do Coach, Treino da Fera ou programa de exemplo) somam o que o dia pede. Bronze = valendo versões mais fáceis,
+     Insígnias de calistenia: cada dia do Caminho do Monge vira um benchmark. Conta sozinho quando os treinos de um mesmo dia
+     (Calistenia do Coach, Caminho do Monge ou programa de exemplo) somam o que o dia pede. Bronze = valendo versões mais fáceis,
      prata = versões completas, ouro = completas em até o número de séries do programa. A Fera (chefe) cai com as 16.
      ========================================================== */
   // Categorias de movimento pelo nome do exercício. facil = versão mais fácil (vale bronze); seg = medido em segundos; conta = cada série vale 1
@@ -7031,7 +7044,7 @@
   const FERA = [
     { k: "f100", nv: 1, nome: "100 Flexões", dia: "100 Flexões", r: [["flexao", 100, 5]] },
     { k: "b50", nv: 1, nome: "50 Barras", dia: "50 Barras", r: [["barra", 50, 5]] },
-    { k: "desafio", nv: 1, nome: "Desafio da Fera", dia: "Desafio da Fera", r: [["flexao", 100, 5], ["abdominal", 100, 5], ["agachamento", 100, 5]] },
+    { k: "desafio", nv: 1, nome: "Desafio do Monge", dia: "Desafio do Monge", r: [["flexao", 100, 5], ["abdominal", 100, 5], ["agachamento", 100, 5]] },
     { k: "core", nv: 1, nome: "Core de Ferro", dia: "Treino de Core", r: [["abdPend", 100, 5]] },
     { k: "p100", nv: 1, nome: "100 Pulos", dia: "100 Pulos", r: [["pulos", 100, 2]] },
     { k: "empurrar", nv: 2, nome: "Empurrar em Volume", dia: "Treino de Empurrar", r: [["flexao", 180, 12], ["pike", 45, 3], ["diamante", 45, 3]] },
@@ -7099,7 +7112,7 @@
       return { ...ins, tier: melhor, feito: melhor > 0, em };
     });
   }
-  // Dia do Treino da Fera para "Tentar insígnia" (só quando o programa instalado é o Treino da Fera)
+  // Dia do Caminho do Monge para "Tentar insígnia" (só quando o programa instalado é o Caminho do Monge)
   function feraDiaWD(titulo) {
     if (!/fera/i.test(NOME_PROG)) return null;
     for (let w = 0; w < PROGRAMA.length; w++) { const d = PROGRAMA[w].dias.findIndex((x) => x && x.titulo === titulo); if (d >= 0) return [w, d]; }
@@ -7113,15 +7126,15 @@
         <span class="ins-med">🦁</span><b>${esc(x.nome)}</b><small>${x.feito ? `${TIERS[x.tier][0].toUpperCase() + TIERS[x.tier].slice(1)} · ${ddmm(x.em)}` : esc(x.r.map(([c, t]) => `${t}${FCAT[c].seg ? " s" : ""} ${({ flexao: "flexões", barra: "barras", agachamento: "agach.", abdominal: "abdominais", abdPend: "abd. pendurado", pulos: "pulos", pike: "pike", diamante: "diamante", pistol: "pistols", afundo: "afundos", remada: "remadas", hspu: "HSPU", unilateral: "flexões 1 mão", pseudo: "pseudo planche", canivete: "canivetes", lsit: "L-sit", dragon: "dragon flag", hollow: "hollow", prancha: "prancha", ponte: "pontes", panturrilha: "panturrilhas", tiro: "tiros" })[c]}`).join(" · "))}</small>
         ${wd ? `<a class="ins-try" href="#/treino/${wd[0]}/${wd[1]}">Tentar</a>` : ""}</div>`; };
     return `<div class="ins-box fera-box">
-      <div class="fera-capa"><img src="assets/chefes/fera.webp" alt=""><div><span class="ch-bn-k">Insígnias de calistenia</span><b>Treino da Fera</b><small>${n} de ${FERA.length} conquistadas</small></div></div>
+      <div class="fera-capa"><img src="assets/chefes/fera.webp" alt=""><div><span class="ch-bn-k">Insígnias de calistenia</span><b>Caminho do Monge</b><small>${n} de ${FERA.length} conquistadas</small></div></div>
       ${[1, 2, 3, 4].map((nv) => `<div class="sec-head" style="margin-top:12px"><h2>Nível ${nv} · ${FERA_NV[nv]}</h2><span>${ins.filter((x) => x.nv === nv && x.feito).length}/${ins.filter((x) => x.nv === nv).length}</span></div>
         <div class="ins-grid">${ins.filter((x) => x.nv === nv).map(tile).join("")}</div>`).join("")}
-      ${eu ? `<p class="note small">Cada dia do Treino da Fera vira uma insígnia. Ela vem sozinha quando os seus treinos de calistenia de um mesmo dia somam o que o dia pede: <b>bronze</b> valendo versões mais fáceis (flexão de joelhos, barra australiana ou negativa, pistol com apoio), <b>prata</b> com as versões completas e <b>ouro</b> completas em até o número de séries do programa.</p>` : ""}</div>`;
+      ${eu ? `<p class="note small">Cada dia do Caminho do Monge vira uma insígnia. Ela vem sozinha quando os seus treinos de calistenia de um mesmo dia somam o que o dia pede: <b>bronze</b> valendo versões mais fáceis (flexão de joelhos, barra australiana ou negativa, pistol com apoio), <b>prata</b> com as versões completas e <b>ouro</b> completas em até o número de séries do programa.</p>` : ""}</div>`;
   }
 
   /* ==========================================================
      Ligas: cada modalidade tem insígnias (bronze, prata, ouro) e um chefe que cai quando todas são conquistadas.
-     Cross = Lobo (benchmarks), Calistenia = Fera (dias do Treino da Fera + recordes), Corrida = Pantera,
+     Cross = Lobo (benchmarks), Calistenia = Fera (dias do Caminho do Monge + recordes), Corrida = Pantera,
      Híbrido = Jacaré, Hipertrofia = Gorila, Insanity = Canguru. Tudo sai das linhas de treino, então vale para o perfil dos membros.
      ========================================================== */
   const tierPor = (v, lim, menor = false) => (menor ? (v > 0 && v < lim[2] ? 3 : v > 0 && v < lim[1] ? 2 : v > 0 && v < lim[0] ? 1 : 0) : v >= lim[2] ? 3 : v >= lim[1] ? 2 : v >= lim[0] ? 1 : 0);
@@ -8043,7 +8056,7 @@
     if ((r.objetivo === "correr" || r.local === "rua") && tem("corrida")) return "corrida";
     if (r.local === "academia" || r.local === "halteres" || r.objetivo === "massa") return "academia";
     if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
-    return "insanos";
+    return temInsanity() ? "insanos" : "calistenia";
   }
   // Onde dá para treinar em cada caminho (o Cross é sempre no box)
   const LOCAL_DA_TRILHA = { academia: ["academia", "halteres"], calistenia: ["casa", "barra", "rua"], insanos: ["casa", "rua", "academia"], corrida: ["rua", "casa", "barra", "halteres", "academia"], hibrido: ["casa", "barra", "halteres", "academia", "rua"] };
@@ -8054,14 +8067,14 @@
     const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
     const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("objetivo"), Q("nivel"),
       { k: "trilha", kicker: "Escolha seu caminho", q: "Quem vai te treinar?", sub: `Cada mestre conduz um caminho. Pelas suas respostas, ${TRILHAS[sug].nome} combina com você. Dá para trocar depois no Perfil, sem perder o XP.`, semXp: true, mestres: true, sug,
-        op: Object.entries(TRILHAS).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) }];
+        op: trilhasVisiveis().sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) }];
     if (r.trilha && r.trilha !== "cross") { const L = Q("local"), ok = LOCAL_DA_TRILHA[r.trilha]; ps.push(ok ? { ...L, op: L.op.filter(([v]) => ok.includes(v)) } : L); }
     if (r.trilha && r.trilha !== "cross" && r.local && r.local !== "academia" && r.local !== "box") ps.push(Q("arsenal"));
     ps.push(Q("dias"), Q("tempo"));
     if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
       op: [["hiper", "🏋️", "Academia"], ["c21", "🤸", "Calistenia"]] });
-    if (r.trilha && TRILHAS[r.trilha] && etapaAtual(r.trilha).prog === "plano") ps.push({ k: "semana", kicker: "Treino da Fera", q: "Em qual semana do programa você está?", semXp: true,
+    if (r.trilha && TRILHAS[r.trilha] && etapaAtual(r.trilha).prog === "plano") ps.push({ k: "semana", kicker: "Caminho do Monge", q: "Em qual semana do programa você está?", semXp: true,
       op: PROGRAMA.map((s, i) => [String(i + 1), "📆", `Semana ${i + 1}`, s.nome]) });
     return ps;
   }
@@ -8470,6 +8483,57 @@
      link de afiliado, Taverna = grupos, Arena = desafios, Dojo = técnica, Praça = álbum de cartas.
      O inventário (S.inventario) vai no config do perfil e o Sensei só usa exercícios que dá para fazer com ele.
      ========================================================== */
+  /* ---------- FIT.AI Pro: plano pago (sem cobrança ainda). O plano vem do Supabase (meu_plano);
+     a tela mede o interesse ("Quero ser Pro") antes de existir preço. ---------- */
+  const ehPro = () => S.plano === "pro" || donoAtivo();
+  async function carregarPlano() {
+    if (!sb || !uid) return;
+    try {
+      const { data, error } = await sb.rpc("meu_plano");
+      if (error) return; // banco sem a função ainda: mantém como estava
+      if (data?.plano) {
+        const mudou = S.plano !== data.plano || !!S.insanity !== !!data.insanity;
+        S.plano = data.plano; S.planoAte = data.ate || null; S.insanity = !!data.insanity; save();
+        if (mudou) { if (!liberado(principal())) escolherPrograma(etapaAtual().prog); render(); }
+      }
+    } catch {}
+  }
+  const PRO_BENEF = [
+    ["🥋", "Sensei sem limite", "Pergunte quanto quiser, todo dia. No grátis, as perguntas acabam no meio do dia."],
+    ["📈", "Plano que evolui com você", "Toda semana o Sensei olha os seus treinos e ajusta séries, cargas e exercícios."],
+    ["📸", "Prints e fotos sem limite", "Corrida pelo print do Strava ou do relógio, WOD pela foto do quadro e evolução por foto."],
+  ];
+  const PRO_GRATIS = ["Treinos e plano inicial", "XP, níveis, classes e cartas", "Guilda, ranking e desafios", "Sensei com limite diário"];
+  function proCardHtml() {
+    if (ehPro()) return `<a class="pro-card on" href="#/pro"><span class="pro-ic">⭐</span><span><b>Você é FIT.AI Pro</b><small>${S.planoAte ? `Até ${ddmm(S.planoAte)}` : "Sensei sem limite"}</small></span></a>`;
+    return `<a class="pro-card" href="#/pro"><span class="pro-ic">⭐</span><span><b>FIT.AI Pro</b><small>Sensei sem limite e plano que se ajusta toda semana</small></span><em>Conhecer</em></a>`;
+  }
+  telas.pro = () => {
+    setToolbar("perfil");
+    if (uid && !S.proViu) { S.proViu = hojeKey; save(); evento("pro_tela"); }
+    const pro = ehPro(), quer = !!S.proQuero;
+    return `<section class="screen has-toolbar pro-tela">
+      <header class="pro-topo"><a class="pro-voltar" href="#/perfil" aria-label="Voltar">‹</a>
+        <p class="pro-k">FIT.AI Pro</p>
+        <h1>${pro ? "Você é Pro ⭐" : "Treine com o Sensei sem limite"}</h1>
+        <p class="pro-sub">${pro ? (S.planoAte ? `Seu Pro vale até ${ddmm(S.planoAte)}.` : "Obrigado por apoiar o FIT.AI.") : "O grátis continua completo para treinar. O Pro é para quem quer o Sensei acompanhando de perto."}</p>
+      </header>
+      <div class="pro-lista">${PRO_BENEF.map(([ic, t, d]) => `<div class="pro-item"><span>${ic}</span><p><b>${t}</b><small>${d}</small></p></div>`).join("")}</div>
+      ${pro ? "" : `<div class="pro-gratis"><p class="pro-k2">Continua grátis</p><ul>${PRO_GRATIS.map((x) => `<li>✓ ${x}</li>`).join("")}</ul></div>
+      <div class="pro-acao">
+        <p class="pro-preco">Preço em breve</p>
+        ${uid ? `<button type="button" class="btn btn-blue pro-btn${quer ? " feito" : ""}" data-pro-quero ${quer ? "disabled" : ""}>${quer ? "✓ Você está na lista" : "Quero ser Pro"}</button>
+        <small>${quer ? "Você vai saber antes de todo mundo quando o Pro abrir." : "Sem cobrança agora: entre na lista e seja avisado quando abrir."}</small>`
+        : `<button type="button" class="btn btn-blue pro-btn" id="ir-login">Entrar para entrar na lista</button>`}
+      </div>`}
+    </section>`;
+  };
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-pro-quero]") || S.proQuero) return;
+    S.proQuero = hojeKey; save(); evento("pro_quero"); render();
+    toast("Anotado! Você vai saber antes de todo mundo. ⭐", 3500);
+  });
+
   const INV = window.FITAI_INVENTARIO || { ITENS: [], CATS: [], icone: () => "", liberados: () => 0 };
   const INV_DO_LOCAL = { barra: ["barra"], halteres: ["halteres"], academia: ["passe"] };
   // Sem inventário salvo, parte do "onde você treina" do quiz (quem já usava o app não perde nada)
