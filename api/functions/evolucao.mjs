@@ -95,7 +95,7 @@ export default async (req) => {
 
   const client = new Anthropic(), enc = new TextEncoder();
   const stream = client.messages.stream({
-    model: souDono ? "claude-opus-5-5" : "claude-sonnet-5-5", max_tokens: 3000,
+    model: souDono && process.env.FITAI_MODELO_DONO ? process.env.FITAI_MODELO_DONO : "claude-sonnet-5-5", max_tokens: 3000,
     system: SISTEMA, messages: [{ role: "user", content }],
   });
   const body = new ReadableStream({

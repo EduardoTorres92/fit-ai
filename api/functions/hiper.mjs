@@ -286,7 +286,7 @@ export default async (req, context) => {
       let saida;
       try {
         const r = await client.messages.create({
-          model: dono ? "claude-opus-5-5" : "claude-sonnet-5-5", max_tokens: P.semanas ? 16000 : 8000,
+          model: dono && process.env.FITAI_MODELO_DONO ? process.env.FITAI_MODELO_DONO : "claude-sonnet-5-5", max_tokens: P.semanas ? 16000 : 8000,
           system: P.sistema, tools: [FERRAMENTA], tool_choice: { type: "auto" }, // o Opus 5.5 não aceita forçar a ferramenta; o sistema pede para chamá-la
           messages: [{ role: "user", content: partes.join("\n\n") }],
         });

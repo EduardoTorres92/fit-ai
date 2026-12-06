@@ -120,7 +120,7 @@ export default async (req, context) => {
       let saida;
       try {
         const r = await client.messages.create({
-          model: dono ? "claude-opus-5-5" : "claude-sonnet-5-5", max_tokens: 4000,
+          model: dono && process.env.FITAI_MODELO_DONO ? process.env.FITAI_MODELO_DONO : "claude-sonnet-5-5", max_tokens: 4000,
           system: foto ? SIS_FOTO : SIS_GERAR, tools: [FERRAMENTA], tool_choice: { type: "auto" },
           messages: [{ role: "user", content }],
         });
