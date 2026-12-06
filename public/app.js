@@ -225,6 +225,11 @@
   // Ligas (insígnias por modalidade) e chefes ficam escondidos por enquanto. O XP já ganho com eles continua valendo
   // (ninguém perde nível); para trazer de volta, é só ligar aqui.
   const LIGAS_CHEFES = false;
+  // FIT.AI 2.0 (modo enxuto): 4 abas (Hoje, Treinar, Guilda, Herói), Home com uma missão só e os recursos extras escondidos.
+  // Nada foi apagado: com localStorage "fitai-enxuto" = "0" o app volta a ser o completo (para comparar e testar).
+  const ENXUTO = (() => { try { return localStorage.getItem("fitai-enxuto") !== "0"; } catch { return true; } })();
+  // Telas escondidas no modo enxuto -> para onde a rota vai
+  const ENX_ESCONDIDAS = { vilarejo: "perfil", arena: "home", mercado: "home", cla: "grupo", chefes: "home", nutricao: "home" };
   let excluindo = false; // conta sendo excluída: nada mais é gravado neste aparelho
   function save() { if (excluindo) return; CACHE_CHEFES = null; CACHE_ARENA = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (typeof agendarSync === "function") agendarSync(); }
 
@@ -495,7 +500,32 @@
     { name: "Perfil", icon: "user", href: "#/perfil", tab: "perfil" },
   ];
   let tabAtual = "home", menuNav = null;
+  // Modo enxuto: barra de baixo com 4 abas fixas + o Sensei ao lado (no computador, a mesma lista na barra lateral)
+  const ENX_ABAS = () => [
+    { k: "hoje", nome: "Hoje", icon: "house", href: "#/home" },
+    { k: "treinar", nome: "Treinar", icon: "dumbbell", href: `#/${principal()}` },
+    { k: "guilda", nome: "Guilda", icon: "users", href: "#/grupo" },
+    { k: "heroi", nome: "Herói", icon: "user", href: "#/perfil" },
+  ];
+  const enxAba = (tab) => tab === "home" ? "hoje"
+    : ["perfil", "ficha", "album", "recruta", "vilarejo"].includes(tab) ? "heroi"
+    : tab === "evolucao" ? (location.hash.startsWith("#/grupo") ? "guilda" : "heroi")
+    : ["grupo", "cla"].includes(tab) ? "guilda" : "treinar";
+  function setToolbarEnxuto(tab) {
+    const tb = $("#toolbar"), sb = $("#sidebar");
+    tb.hidden = !tab; sb.hidden = !tab;
+    document.body.classList.toggle("com-menu", !!tab);
+    document.body.classList.add("enxuto");
+    if (!tab) return;
+    tabAtual = tab;
+    const on = enxAba(tab), ic = (n, c) => (window.CircularNav ? window.CircularNav.icone(n, c) : "");
+    const links = (cls, icCls) => ENX_ABAS().map((x) => `<a href="${x.href}" class="${cls}${x.k === on ? " on" : ""}"${x.k === on ? ' aria-current="page"' : ""}>${ic(x.icon, icCls)}<span>${x.nome}</span></a>`).join("");
+    tb.innerHTML = `<div class="enx-abas">${links("enx-aba", "enx-ic")}</div>
+      <button type="button" class="tb-ai enx-sensei" data-open-chat aria-label="Falar com o Sensei"><img src="assets/sparkles-white.svg" width="24" height="24" alt=""></button>`;
+    $("#sb-links").innerHTML = links("sb-link", "sb-ic");
+  }
   function setToolbar(tab) {
+    if (ENXUTO) return setToolbarEnxuto(tab);
     const tb = $("#toolbar"), sb = $("#sidebar");
     tb.hidden = !tab; sb.hidden = !tab;
     document.body.classList.toggle("com-menu", !!tab); // no tablet e no computador, o menu vira barra lateral
@@ -745,6 +775,7 @@
 
     home() {
       setToolbar("home");
+      if (ENXUTO) return homeEnxuta();
       const { w, d } = ativoHoje();
       const ult = ultimoTreino();
       const parado = ult && diffDays(parseKey(ult), hoje) > 7 && !parcial(hojeKey);
@@ -866,6 +897,7 @@
       const P = S.perfil;
       return `<section class="screen has-toolbar">
         <header class="header"><span class="logo-txt dark">Fit.ai</span></header>
+        ${ENXUTO ? enxHeroiSeg("perfil") : ""}
         <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
           <div class="profile">
             <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(meuNivel().slug)}" alt="" aria-hidden="true"></button>
@@ -883,6 +915,7 @@
           </div>
           ${evolucaoCorpoHtml()}
           ${trilhaHtml()}
+          ${ENXUTO ? `<a class="enx-link" href="#/arsenal"><span>🎒</span><b>Meus equipamentos</b><small>O Sensei monta os treinos com o que você tem</small></a>` : ""}
           <div class="field">
             <span class="field-lbl">Aparência</span>
             <div class="tema-seg" role="group" aria-label="Tema">${[["claro", "☀️ Claro"], ["escuro", "🌙 Escuro"], ["auto", "Automático"]].map(([v, l]) => `<button type="button" data-tema="${v}" aria-pressed="${temaEscolhido() === v}">${l}</button>`).join("")}</div>
@@ -2840,6 +2873,7 @@
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-st-bebi]")) { document.getElementById("gami-dlg")?.close(); aguaAdd(300); const f = staminaPend; staminaPend = null; if (f) setTimeout(f, 60); return; }
+    if (ENXUTO) return; // modo enxuto: a água é só uma missão, não trava o treino
     if (aguaHoje() >= STAMINA_TREINO) return;
     const ini = e.target.closest("#iniciar, [data-vt-toggle], a[data-stamina]");
     if (!ini) return;
@@ -4775,7 +4809,10 @@
       <p class="note small">A stamina cai ao longo do dia e sobe quando a pessoa bebe. Antes de treinar, 300 ml.</p>
     </div>`;
   }
-  const evoSwitch = (on) => `<nav class="seg prog" aria-label="Evolução">
+  // Aba Herói do modo enxuto: perfil, evolução e álbum lado a lado
+  const enxHeroiSeg = (on) => `<nav class="seg prog enx-seg" aria-label="Herói" style="grid-template-columns:repeat(3,1fr)">
+      ${[["perfil", "Herói"], ["evolucao", "Evolução"], ["album", "Álbum"]].map(([r, n]) => `<a href="#/${r}" class="${on === r ? "on" : ""}"${on === r ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`;
+  const evoSwitch = (on) => ENXUTO ? (on === "eu" ? enxHeroiSeg("evolucao") : "") : `<nav class="seg prog" aria-label="Evolução">
       <a href="#/evolucao" class="${on === "eu" ? "on" : ""}">Minha evolução</a>
       <a href="#/grupo" class="${on === "grupo" ? "on" : ""}">Guilda</a></nav>`;
   function telaGrupo(p1, p2) {
@@ -5740,6 +5777,8 @@
     if (!S.logado) rota = "login";
     else if (!S.onboarded && rota !== "login") rota = "onboarding";
     else if (!telas[rota] || rota === "login" || rota === "onboarding") rota = "home";
+    if (ENXUTO && ENX_ESCONDIDAS[rota]) { rota = ENX_ESCONDIDAS[rota]; p1 = p2 = undefined; }
+    if (ENXUTO && rota === "dojo" && !(p1 && DOJO_MOV[p1])) { rota = telas[principal()] || VP[principal()] || IA[principal()] ? principal() : "plano"; p1 = p2 = undefined; }
     if ((VP[rota] || IA[rota]) && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
     if (rota === "treino" && (p2 === undefined || !treino(p1 === "E" ? "E" : Number(p1), Number(p2)))) rota = "home";
     let alvo = `#/${rota}`;
@@ -7983,7 +8022,7 @@
     { k: "objetivo", kicker: "Objetivo", q: "O que você quer conquistar?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"]] },
     { k: "nivel", kicker: "Condicionamento", q: "Como está o seu condicionamento hoje?", op: NIVEIS.map(([v, t], i) => [v, ["🌱", "⚡", "🦾"][i], v, t]) },
     { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["barra", "🤸", "Em casa, com barra fixa"], ["halteres", "🏋️", "Em casa, com halteres"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"]] },
-    { k: "arsenal", kicker: "Seu arsenal", q: "O que você tem para treinar?", sub: "Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois no Salão do Herói, no Vilarejo.", semXp: true, multi: true,
+    { k: "arsenal", kicker: "Seu arsenal", q: "O que você tem para treinar?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
       op: [...(window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]), ["nada", "🙌", "Nada disso, só o corpo"]] },
     { k: "dias", kicker: "Frequência", q: "Quantos dias por semana dá para treinar?", op: ["2", "3", "4", "5", "6"].map((n) => [n, "📅", `${n} dias por semana`]) },
     { k: "tempo", kicker: "Tempo", q: "Quanto tempo você tem por treino?", op: [["20", "⏱️", "Até 20 min"], ["30", "⏱️", "30 min"], ["45", "⏱️", "45 min"], ["60", "⏱️", "1 hora ou mais"]] },
@@ -9144,6 +9183,56 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   /* ---------- Home "acampamento": quem você é, como está o dia, o próximo passo e o progresso ---------- */
   const saudacao = () => { const h = new Date().getHours(); return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
   const feitosSemana = () => [...Array(7)].map((_, i) => keyOf(addDays(mondayOf(hoje), i))).filter((k) => k <= hojeKey && feito(k)).length;
+  /* ---------- Home do modo enxuto: responde "o que preciso fazer hoje?" ----------
+     Herói e nível numa faixa, a missão principal com um botão só, o progresso da semana e as missões recolhidas. */
+  let enxMsAberto = false;
+  document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("enx-missoes")) enxMsAberto = e.target.open; }, true);
+  function homeEnxuta() {
+    const { w, d } = ativoHoje(), n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = Math.min(feitosSemana(), meta);
+    const a = (() => { try { return tgDia(hoje); } catch { return null; } })(), pk = principal(), feitoHoje = feito(hojeKey), pend = desafioPendente(hojeKey);
+    const ult = ultimoTreino(), parado = ult && diffDays(parseKey(ult), hoje) > 7 && !parcial(hojeKey);
+    const temProx = n.ci < CLASSES.length - 1, prox = CLASSES[Math.min(CLASSES.length - 1, n.ci + 1)][1], nvProx = (n.ci + 1) * 5 + 1;
+    let titulo, sub, href, botao, iniciar = false;
+    if (feitoHoje) { titulo = "Treino de hoje concluído ✓"; sub = pend ? "Falta o desafio da semana da guilda." : "Hidrate, alongue e volte amanhã."; href = pend ? "#/grupo/missoes" : `#/${pk}`; botao = pend ? "Ver desafio" : "Ver plano"; }
+    else if (a?.descanso) { titulo = "Dia de descanso"; sub = "Recuperar também é treino. O descanso não zera a sequência."; href = `#/${pk}`; botao = "Ver plano"; }
+    else {
+      const qt = a?.itens?.length || 0;
+      titulo = a?.titulo || "Treino de hoje";
+      sub = [a?.prog, qt ? (VP[pk] ? `${qt} ${qt === 1 ? "vídeo" : "vídeos"}` : `${qt} ${qt === 1 ? "exercício" : "exercícios"}`) : ""].filter(Boolean).join(" · ") || "O treino do seu caminho";
+      href = linkBora(w, d); botao = "Iniciar treino"; iniciar = true;
+    }
+    const ms = missoesDe(hojeKey), okM = ms.filter((m) => m.ok).length;
+    const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim;
+    return `<section class="screen has-toolbar acamp enx-home">
+      <div class="enx-banner"><img class="enx-cena" src="${A("banner-home-cena.jpg")}" alt="">${sp ? `<img class="enx-sprite" src="${sp}" alt="${esc(n.classe)} animado">` : `<img class="enx-sprite enx-av" src="${avatarClasse(n.slug)}" alt="">`}</div>
+      <div class="enx-card">
+        <div class="enx-oi"><h1>Olá, ${esc(primeiroNome())}!</h1><span class="enx-seq${seq ? "" : " zero"}">🔥 ${seq} ${seq === 1 ? "dia" : "dias"} de sequência</span></div>
+        <a class="enx-nivel" href="#/perfil" aria-label="Ver meu herói">
+          <div class="enx-lv-box"><b class="enx-lv">LV ${n.nivel}</b><small>${esc(n.classe)} · ${n.xp.toLocaleString("pt-BR")} / ${n.fim.toLocaleString("pt-BR")} XP</small></div>
+          <div class="enx-lv-barra"><span><i style="width:${n.pct}%"></i></span><small>${temProx ? `Próxima classe: ${esc(prox)} no nível ${nvProx}` : "Classe máxima"}</small></div>
+        </a>
+        <hr>
+        <p class="enx-k">Sua missão de hoje</p>
+        <h2 class="enx-titulo">${esc(titulo)}</h2>
+        <p class="enx-sub">${esc(sub)}</p>
+        <a class="enx-iniciar${iniciar ? "" : " sec"}" href="${href}">${iniciar ? "⚔️ " : ""}${botao}</a>
+        ${!feitoHoje && w !== "E" ? `<a class="enx-mini" href="#/treino/E/0">Sem tempo? Treino de emergência de 15 min ›</a>` : ""}
+        <hr>
+        <div class="enx-row"><b>Progresso semanal</b><span>${fs} de ${meta} treinos</span></div>
+        <div class="enx-semana" style="--n:${meta}">${[...Array(meta)].map((_, i) => `<i class="${i < fs ? "on" : ""}"></i>`).join("")}</div>
+        <details class="enx-missoes"${enxMsAberto ? " open" : ""}>
+          <summary><b>Missões</b><span>${okM} de ${ms.length} concluídas</span></summary>
+          <div class="enx-ms">${ms.map((m) => `<div class="enx-m${m.ok ? " ok" : ""}"><span class="enx-m-ic">${m.ok ? "✓" : m.ic}</span><p>${esc(m.t)}<small>${esc(m.ok ? `+${XP.missao} XP` : m.fmt(m.valor, m.alvoV))}</small></p></div>`).join("")}</div>
+          <p class="enx-bonus">${okM >= ms.length ? `Todas cumpridas: +${XP.missoesTodas} XP de bônus` : `Cumpra todas e ganhe +${XP.missoesTodas} XP de bônus`}</p>
+          <div class="enx-agua"><span>💧 ${fmtL(aguaHoje())} de ${fmtL(nutriMetas().agua)}</span><button type="button" class="btn btn-outline" data-agua="200">+200 ml</button><button type="button" class="btn btn-blue" data-agua="300">+300 ml</button></div>
+          ${pesagemPendente() ? `<div class="enx-pesagem"><b>Pesagem da semana · +${XP.pesagem} XP</b>${pesagemForm(true)}</div>` : ""}
+        </details>
+      </div>
+      ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
+      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
+        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>` : ""}
+    </section>`;
+  }
   function acampTopo() {
     const n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = feitosSemana();
     return `<div class="ac-topo">

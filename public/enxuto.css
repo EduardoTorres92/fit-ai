@@ -1,0 +1,92 @@
+/* FIT.AI 2.0 · modo enxuto: barra com 4 abas, Home de uma missão só e a aba Herói.
+   Só vale quando o app.js liga o ENXUTO (classe "enxuto" no body). */
+
+/* ---------- Barra de baixo: 4 abas + Sensei ---------- */
+body.enxuto .toolbar { left: 12px; right: 12px; translate: none; gap: 8px; padding: 6px; border-radius: 28px; justify-content: space-between; }
+body.enxuto .enx-abas { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+body.enxuto .enx-aba {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 52px; border-radius: 22px; font-size: 11px; font-weight: 600; color: var(--muted);
+  transition: background-color .2s, color .2s, scale 160ms var(--ease-out);
+}
+body.enxuto .enx-aba:active { scale: .94; }
+body.enxuto .enx-aba .enx-ic { width: 22px; height: 22px; }
+body.enxuto .enx-aba.on { background: var(--blue); color: #fff; }
+body.enxuto .enx-sensei { width: 52px; height: 52px; flex: none; }
+body.enxuto .enx-aba:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 255, .62); }
+
+/* ---------- Home ---------- */
+.enx-home { --ouro: #e0b04f; --enx-card: #16151f; --enx-linha: rgba(255, 255, 255, .08); --enx-txt: #f4f1ff; --enx-sub: #a9a6bd; background: #0b0b0d; }
+.enx-home .enx-banner { position: relative; height: 210px; margin: 14px 16px 0; border-radius: 24px 24px 0 0; overflow: hidden; }
+.enx-home .enx-cena { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.7) saturate(1.05); }
+.enx-home .enx-sprite { position: absolute; right: 8%; bottom: -6px; height: 92%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.enx-home .enx-sprite.enx-av { height: 70%; bottom: 12px; border-radius: 16px; image-rendering: auto; }
+.enx-home .enx-card { margin: 0 16px; padding: 18px 18px 6px; background: var(--enx-card); border: 1px solid var(--enx-linha); border-top: 0; border-radius: 0 0 24px 24px; color: var(--enx-txt); }
+.enx-home hr { border: 0; height: 1px; background: var(--enx-linha); margin: 18px 0; }
+
+.enx-home .enx-oi { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.enx-home .enx-oi h1 { font-size: 20px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enx-home .enx-seq { flex: none; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 99px; background: rgba(52, 199, 89, .14); color: #5fd982; }
+.enx-home .enx-seq.zero { background: rgba(255, 255, 255, .06); color: var(--enx-sub); }
+
+.enx-home .enx-nivel { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; margin-top: 14px; color: inherit; text-decoration: none; }
+.enx-home .enx-lv { display: block; font-family: var(--display); font-size: 40px; line-height: 1; color: var(--ouro); letter-spacing: .01em; }
+.enx-home .enx-lv-box small { display: block; margin-top: 6px; font-size: 13px; color: var(--enx-sub); white-space: nowrap; }
+.enx-home .enx-lv-barra span { display: block; height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.enx-home .enx-lv-barra i { display: block; height: 100%; border-radius: inherit; background: var(--ouro); min-width: 6px; }
+.enx-home .enx-lv-barra small { display: block; margin-top: 8px; font-size: 12px; color: var(--enx-sub); text-align: right; }
+
+.enx-home .enx-k { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--enx-sub); }
+.enx-home .enx-titulo { margin-top: 6px; font-size: 26px; font-weight: 700; line-height: 1.15; }
+.enx-home .enx-sub { margin-top: 6px; font-size: 14px; color: var(--enx-sub); }
+.enx-home .enx-iniciar {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; height: 56px; border-radius: 18px;
+  background: var(--blue); color: #fff; font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
+  box-shadow: 0 8px 24px rgba(43, 84, 255, .35); transition: transform 160ms var(--ease-out);
+}
+.enx-home .enx-iniciar:active { transform: scale(.98); }
+.enx-home .enx-iniciar.sec { background: rgba(255, 255, 255, .08); box-shadow: none; letter-spacing: .02em; text-transform: none; font-weight: 700; }
+.enx-home .enx-mini { display: block; margin-top: 12px; text-align: center; font-size: 13px; color: var(--enx-sub); text-decoration: none; }
+
+.enx-home .enx-row, .enx-home .enx-missoes summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.enx-home .enx-row b, .enx-home .enx-missoes summary b { font-size: 17px; font-weight: 700; }
+.enx-home .enx-row span, .enx-home .enx-missoes summary span { font-size: 13px; color: var(--enx-sub); }
+.enx-home .enx-semana { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; margin-top: 12px; }
+.enx-home .enx-semana i { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.enx-home .enx-semana i.on { background: var(--ouro); }
+
+.enx-home .enx-missoes { margin: 20px 0 12px; }
+.enx-home .enx-missoes summary { list-style: none; cursor: pointer; padding: 4px 0; }
+.enx-home .enx-missoes summary::-webkit-details-marker { display: none; }
+.enx-home .enx-missoes summary span::after { content: " ▾"; }
+.enx-home .enx-missoes[open] summary span::after { content: " ▴"; }
+.enx-home .enx-ms { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.enx-home .enx-m { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .04); }
+.enx-home .enx-m-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, .06); font-size: 15px; }
+.enx-home .enx-m.ok .enx-m-ic { background: var(--ouro); color: #1a1405; font-weight: 800; }
+.enx-home .enx-m p { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.enx-home .enx-m small { display: block; font-size: 12px; font-weight: 500; color: var(--enx-sub); }
+.enx-home .enx-bonus { margin-top: 10px; font-size: 12px; color: var(--ouro); }
+.enx-home .enx-agua { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+.enx-home .enx-agua .btn { width: auto; padding: 10px 12px; }
+.enx-home .enx-agua .btn-outline { color: var(--enx-txt); border-color: var(--enx-linha); }
+.enx-home .enx-pesagem { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.enx-home .enx-nota { margin: 14px 16px 0; }
+
+/* Links simples (Recruta na Home, equipamentos no Herói) */
+.enx-link { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); text-decoration: none; color: inherit; }
+.enx-link > span { grid-row: 1 / 3; font-size: 22px; }
+.enx-link b { font-size: 15px; font-weight: 700; }
+.enx-link small { grid-column: 2; font-size: 13px; color: var(--muted); }
+.enx-link::after { content: "›"; grid-column: 3; grid-row: 1 / 3; font-size: 22px; color: var(--muted); }
+.enx-home .enx-link.enx-fora { margin: 14px 16px 0; background: var(--enx-card); border-color: var(--enx-linha); color: var(--enx-txt); }
+.enx-home .enx-link.enx-fora small, .enx-home .enx-link.enx-fora::after { color: var(--enx-sub); }
+
+/* Aba Herói: seletor Herói · Evolução · Álbum */
+.enx-seg { margin: 4px 20px 0; }
+
+@media (min-width: 900px) {
+  .enx-home .enx-banner, .enx-home .enx-card, .enx-home .enx-link.enx-fora, .enx-home .enx-nota { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .enx-home .enx-banner { height: 260px; }
+}
