@@ -84,17 +84,17 @@ app.addEventListener("click", async (e) => {
   if (t.id === "btn-google") {
     const { error } = await signInGoogle();
     if (error) signErro = escMsg(error);
-    await paint();
+    agendarPaint();
   }
   if (t.id === "btn-sair") {
     await signOut();
     location.hash = "#/";
-    await paint();
+    agendarPaint();
   }
   if (t.dataset.modo) {
     signModo = t.dataset.modo;
     signErro = "";
-    await paint();
+    agendarPaint();
   }
 });
 
@@ -109,7 +109,7 @@ app.addEventListener("submit", async (e) => {
       const nome = fd.get("nome");
       if (!String(nome || "").trim()) {
         signErro = "Digite seu nome.";
-        await paint();
+        agendarPaint();
         return;
       }
       const { data, error } = await signUp(email, senha, nome);
@@ -122,7 +122,7 @@ app.addEventListener("submit", async (e) => {
       const { error } = await signInPassword(email, senha);
       if (error) signErro = escMsg(error);
     }
-    await paint();
+    agendarPaint();
   }
   if (e.target.id === "form-coach-req") {
     e.preventDefault();
@@ -131,14 +131,31 @@ app.addEventListener("submit", async (e) => {
     try {
       await solicitarCoach(String(nome || ""));
       location.hash = "#/";
-      await paint();
+      agendarPaint();
     } catch (err) {
       coachErro = escMsg(err);
-      await paint();
+      agendarPaint();
     }
   }
 });
 
-window.addEventListener("hashchange", () => paint());
-onAuthChange(() => paint());
-paint();
+/* Uma pintura por vez e nunca dentro do onAuthStateChange: chamar o Supabase lá dentro trava o cliente
+   (a tela ficava em branco para quem já entrava logado). Se algo falhar, mostra o erro em vez da tela vazia. */
+let pintando = null;
+let denovo = false;
+function agendarPaint() {
+  if (pintando) { denovo = true; return; }
+  pintando = paint()
+    .catch((err) => {
+      console.error(err);
+      app.className = "auth-only";
+      app.innerHTML = `<div class="placeholder-card"><strong>Não consegui abrir o console.</strong><p>${escMsg(err).replace(/</g, "&lt;")}</p><button type="button" id="btn-sair">Sair e entrar de novo</button></div>`;
+    })
+    .finally(() => {
+      pintando = null;
+      if (denovo) { denovo = false; agendarPaint(); }
+    });
+}
+window.addEventListener("hashchange", agendarPaint);
+onAuthChange(() => setTimeout(agendarPaint, 0));
+agendarPaint();
