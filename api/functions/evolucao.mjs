@@ -6,7 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { emailDoToken } from "../lib/dono.mjs";
 import { ehEmailDono, donoNaReq } from "../lib/sessao.mjs";
-import { cabeNoLimite, LIMITE_MEMBRO_DIA } from "../lib/limite.mjs";
+import { cabeNoLimite, limiteMembro } from "../lib/limite.mjs";
 
 const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
 const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNLgSHj_4B158EyA_tpHm_DmV";
@@ -71,7 +71,7 @@ export default async (req) => {
   const souDono = donoNaReq(email, req);
   if (!souDono) {
     try {
-      if (!(await cabeNoLimite(`conta:${email}`, LIMITE_MEMBRO_DIA, 3))) return json(429, { erro: "limite" });
+      if (!(await cabeNoLimite(`conta:${email}`, await limiteMembro({ token, email }), 3))) return json(429, { erro: "limite" });
     } catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
   }
 

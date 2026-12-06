@@ -34,6 +34,15 @@ export default async (req) => {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const email = await emailDoToken(token).catch(() => null);
   if (!email) return json(401, { erro: "login" });
+  // Insanity é do grupo fechado: o dono sempre vê; os outros precisam do acesso liberado no console (meu_plano.insanity).
+  // Se o banco ainda não tiver a função (404), mantém o comportamento antigo para não cortar ninguém.
+  if (!ehEmailDono(email)) {
+    const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
+    const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNLgSHj_4B158EyA_tpHm_DmV";
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/meu_plano`, { method: "POST", headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" }).catch(() => null);
+    if (r && r.ok) { const p = await r.json().catch(() => ({})); if (!p?.insanity) return json(403, { erro: "grupo_fechado" }); }
+    else if (!r || r.status !== 404) return json(503, { erro: "acesso_indisponivel" });
+  }
   // FITAI_INSANITY_VIDEOS (MAX:30) + qualquer FITAI_VIDEOS_<PROGRAMA> (ex.: FITAI_VIDEOS_INSANITY), todas em JSON.
   // Valor: "<id no Drive>" ou "<id no Drive>|<resourcekey>" (arquivos antigos do Drive exigem a resourcekey).
   let videos = {};

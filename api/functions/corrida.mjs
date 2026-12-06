@@ -5,7 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { emailDoToken } from "../lib/dono.mjs";
 import { donoNaReq } from "../lib/sessao.mjs";
-import { cabeNoLimite, LIMITE_MEMBRO_DIA, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
+import { cabeNoLimite, limiteMembro, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -64,7 +64,7 @@ export default async (req, context) => {
   if (!donoNaReq(email, req)) {
     try {
       const quem = email ? `conta:${email}` : context?.ip || "sem-ip";
-      if (!(await cabeNoLimite(quem, email ? LIMITE_MEMBRO_DIA : LIMITE_VISITANTE_DIA, 1))) return json(429, { erro: "limite" });
+      if (!(await cabeNoLimite(quem, email ? await limiteMembro({ token, email }) : LIMITE_VISITANTE_DIA, 1))) return json(429, { erro: "limite" });
     } catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
   }
 
