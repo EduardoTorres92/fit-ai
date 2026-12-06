@@ -9,4 +9,4 @@ videos-insanity-*.json
 landing/node_modules/
 landing/dist/
 console/node_modules/
-console/dist/
+# console/dist entra no git: a Hostinger não roda o build do console no deploy
