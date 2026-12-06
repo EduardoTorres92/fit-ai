@@ -1257,10 +1257,17 @@
     if (layer.hidden || chatPapel !== "coach") openChat();
     iaChat = pk;
     if (refazer) { S[pk].etapa = 0; S[pk].pre = {}; }
+    // Modo enxuto: vale também para quem já tinha conta ou está refazendo o plano (não só logo depois do quiz)
+    if (ENXUTO && !(S[pk].etapa > 0)) {
+      const St = S[pk], m = QZ_COACH[pk], q = S.quiz || {};
+      St.pre = St.pre || {};
+      if (m) for (const [k, f] of Object.entries(m)) { const v = f(q); if (v && !St.pre[k]) { St.perfil[k] = String(v); St.pre[k] = true; } }
+      coachPadroes(pk, q); save();
+    }
     const I = IA[pk], et = S[pk].etapa || 0, ja = I.passos.length - coachFaltam(pk);
     const stop = typing(msgsEl); await wait(500); stop();
     addMsg(msgsEl, et && et < I.passos.length ? `Vamos continuar a montar seu <b>${esc(I.nome)}</b> de onde paramos. 💪`
-      : `${refazer ? `Vamos montar um <b>${esc(I.nome)}</b> novo!` : `${esc(I.intro)}, ${esc(primeiroNome())}! 💪`} ${ja ? `Já usei ${ja} respostas do seu quiz: faltam só ${I.passos.length - ja} perguntas` : `São ${I.passos.length} perguntas rápidas`} e depois eu monto ${esc(I.oQue)}.`, false, chatLog);
+      : `${refazer ? `Vamos montar um <b>${esc(I.nome)}</b> novo!` : `${esc(I.intro)}, ${esc(primeiroNome())}! 💪`} ${ja ? `Já tenho ${ja} respostas: ${I.passos.length - ja === 1 ? "falta só 1 pergunta" : `faltam só ${I.passos.length - ja} perguntas`}` : `São ${I.passos.length} perguntas rápidas`} e depois eu monto ${esc(I.oQue)}.`, false, chatLog);
     iaPergunta(pk, 600);
   }
   function iaSairChat(msg) {
