@@ -3,9 +3,9 @@
 Cada exercício ganha dois quadros do Mestre Ronin: **início** e **fim** do movimento.
 
 ## Como incluir um exercício
-1. Gere a arte de 2 painéis (início em cima, fim embaixo) com o prompt-base abaixo.
-2. Salve os dois quadros, sem a seta, em `public/assets/mestre/<id>-1.webp` e `<id>-2.webp` (480 px de largura, horizontal).
-3. Ponha o id em `PX_XT` no `public/app.js`. Pronto: o card troca a animação 3D pelos dois quadros.
+1. Gere a arte de 2 painéis (início em cima, fim embaixo, vertical 2:3) com o prompt do painel "Mestre Ronin · Demonstrações".
+2. Rode `python tools/mestre-ronin.py <imagem> <id>` (aceita vários pares). O script recorta os quadros sem a seta,
+   salva `public/assets/mestre/<id>-1.webp` e `-2.webp`, inclui o id em `PX_XT` no `public/app.js` e gera uma prévia.
 
 ## Prompt-base
 > Pixel art 16-bit, estilo arcade de luta. O mesmo personagem da imagem de referência: guerreiro ronin jovem, cabelo castanho espetado, faixa vermelha na testa com pontas longas ao vento, regata preta de artes marciais, faixa vermelha na cintura, calça preta, canelas enfaixadas em azul-escuro, punhos com bandagem branca, descalço. Cenário fixo: varanda de madeira de um dojo à noite, lanterna laranja à esquerda, bandeira com shuriken, cidade e pagode ao fundo, lua cheia, folhas vermelhas. Vista lateral, corpo inteiro visível, mesma câmera nos dois painéis. Painel de cima: **início do movimento de {EXERCÍCIO}** ({DESCRIÇÃO DO INÍCIO}). Painel de baixo: **fim do movimento** ({DESCRIÇÃO DO FIM}). Execução tecnicamente correta: {PONTOS DE TÉCNICA}. Sem texto, sem logotipo.
