@@ -641,6 +641,11 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 .hx-video .lnk-btn { align-self: flex-start; }
 .hx-frame { border-radius: 12px; overflow: hidden; }
 .hx-anim { position: relative; display: block; width: fit-content; max-width: 100%; margin: 4px auto 10px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #1c2128; cursor: pointer; }
+/* Treino do Mestre Ronin: os dois quadros em pixel art (início e fim) */
+.hx-px { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }
+.hx-px figure { margin: 0; position: relative; border-radius: 12px; overflow: hidden; background: #1c2128; }
+.hx-px img { display: block; width: 100%; aspect-ratio: 480 / 298; object-fit: cover; }
+.hx-px figcaption { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 11px; font-weight: 700; }
 .hx-anim img { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; }
 .hx-anim-tag { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
 .hx-anim-video { display: block; max-width: 100%; max-height: 70vh; margin: 4px auto 10px; border-radius: 14px; background: #1c2128; object-fit: contain; }
@@ -1483,7 +1488,7 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 /* ---------- Temporada (Grupo, tela inicial) ---------- */
 .tp-box { padding-top: 6px; }
 .tp-head { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 18px; background: linear-gradient(90deg, #16245e, #0a1130); color: #f4f6ff; border: 1px solid #8a6d22; }
-.tp-head img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; image-rendering: pixelated; }
+.tp-head img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; }
 .tp-head b { display: block; font-size: 18px; }
 .tp-head small { color: #a9b4e0; font-size: 12.5px; }
 .tp-k { color: #ffd76a; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
@@ -1497,7 +1502,7 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 .tp-nome small { color: var(--muted); font-size: 11.5px; }
 .tp-rank strong { font-size: 18px; }
 .tp-home { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 18px; background: linear-gradient(90deg, #16245e, #0a1130); color: #f4f6ff; border: 1px solid #8a6d22; text-decoration: none; }
-.tp-home img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; image-rendering: pixelated; }
+.tp-home img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
 .tp-home span { flex: 1; min-width: 0; }
 .tp-home b { display: block; font-size: 14px; }
 .tp-home small { color: #a9b4e0; font-size: 12px; }

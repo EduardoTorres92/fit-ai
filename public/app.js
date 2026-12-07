@@ -166,7 +166,7 @@
     sobre: "Corrida do primeiro trote à meia maratona, ou treino híbrido: o Coach AI mistura corrida (rodagem, tiros, longão) com força na academia ou com o peso do corpo, no seu nível e nos seus dias." };
   const CF = { k: "cf", nome: "CrossFit", curto: "CrossFit", nivel: "Box ou garagem", ordem: 97, extra: true,
     sobre: "O WOD do dia do seu box: tire uma foto do quadro e a IA lança o treino (blocos, formato, movimentos e cargas); cronômetro de For Time, AMRAP, EMOM e Tabata, resultado RX/Scaled e recordes nos WODs repetidos. Sem box, o Coach monta um WOD." };
-  const XT = { k: "xt", nome: "Treino do Mestre", curto: "Mestre", nivel: "As 21 fichas do mestre", ordem: 95, extra: true,
+  const XT = { k: "xt", nome: "Treino do Mestre Ronin", curto: "Mestre Ronin", nivel: "As 21 fichas do Mestre Ronin", ordem: 95, extra: true,
     sobre: "As 21 fichas do treinador, na ordem dele: 3 treinos por semana durante 7 semanas, em ciclos repetidos em voltas, máximos e HIIT de 20 s, com halteres leves e barra fixa (caixa e tapete dá para improvisar). Sem entrevista: escolha o nível e os dias e comece. Aparece em todas as trilhas." };
   const CATALOGO = [...VPROGS, CALI, ...(window.FITAI_CAL21 ? [C21] : []), ...(window.FITAI_XTREME ? [XT] : []), ...(window.FITAI_ACADEMIA ? [HIPER] : []), ...(window.FITAI_CORRIDA ? [RUNP] : []), CF].sort((a, b) => (a.ordem || 9) - (b.ordem || 9));
   const TRILHA = CATALOGO.filter((x) => !x.extra); // caminho natural de níveis
@@ -1007,14 +1007,14 @@
       { k: "extra", q: "Quer me contar mais alguma coisa? Se não, é só tocar no botão.", op: ["Não, pode montar!"], livre: true },
     ],
   };
-  // Treino do Mestre (antigo xTreme Workout): as 21 fichas do treinador (mestre.js) com os exercícios de xtreme.js.
+  // Treino do Mestre Ronin (antigo xTreme Workout): as 21 fichas do treinador (mestre.js) com os exercícios de xtreme.js.
   // Plano fixo, montado no app sem IA (mestrePlano): 3 treinos por semana, 7 semanas. Os passos abaixo não são mais usados.
   const XTC = window.FITAI_XTREME || [];
   if (XTC.length && window.FITAI_MESTRE) IA.xt = {
-    k: "xt", nome: "Treino do Mestre", rotulo: "Mestre", cat: XTC, banner: "cards/cross-1.jpg", semanas: 7, carga: false, fixo: true,
+    k: "xt", nome: "Treino do Mestre Ronin", rotulo: "Mestre Ronin", cat: XTC, banner: "cards/cross-1.jpg", semanas: 7, carga: false, fixo: true,
     cargaEx: (c) => c?.equip === "halter", // anota a carga só nos exercícios com halter (leves, até 3 kg no material)
-    convite: "Treino do Mestre: as 21 fichas do treinador", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, dias, tempo…) e monta a sua semana com base nas 21 fichas do treinador: ciclos repetidos em voltas, máximos e HIIT de 20 s, com halteres leves e barra fixa. Sem caixa ou paralelas, ele troca pelo equivalente. Você marca cada volta e o descanso começa sozinho.",
-    intro: "Bora montar seu Treino do Mestre", oQue: "sua semana de ciclos e HIIT com halteres e barra",
+    convite: "Treino do Mestre Ronin: as 21 fichas do treinador", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, dias, tempo…) e monta a sua semana com base nas 21 fichas do treinador: ciclos repetidos em voltas, máximos e HIIT de 20 s, com halteres leves e barra fixa. Sem caixa ou paralelas, ele troca pelo equivalente. Você marca cada volta e o descanso começa sozinho.",
+    intro: "Bora montar seu Treino do Mestre Ronin", oQue: "sua semana de ciclos e HIIT com halteres e barra",
     passos: [
       { k: "nivel", q: "Como está o seu condicionamento hoje?", op: ["Iniciante: estou começando ou voltando", "Intermediário: treino com regularidade", "Avançado: aguento HIIT puxado e faço algumas barras"] },
       { k: "objetivo", q: "Qual é o seu objetivo?", op: ["Perder gordura", "Definir e ganhar resistência", "Ganhar força", "Condicionamento e saúde"] },
@@ -1083,6 +1083,10 @@
     "run-elevacao-pelvica-unilateral": "corr-ponte-unilateral", "run-stiff-unilateral": "corr-stiff-unilateral", "run-panturrilha-excentrica": "corr-panturrilha-uma-perna",
     "run-afundo-caminhando": "corr-afundo-caminhando", "run-bike": "bike", "run-esteira-inclinada": "esteira" };
   const animDe = (pk, id) => ANIM[pk]?.[id] || null;
+  /* Treino do Mestre Ronin: demonstração em pixel art (início e fim do movimento), em assets/mestre/<id>-1.webp e -2.webp.
+     Quem tem pixel art mostra os dois quadros no lugar da animação 3D. Para incluir um exercício, é só pôr o id aqui. */
+  const PX_XT = new Set(["xt-apoio-caixa"]);
+  const pxDe = (pk, id) => (pk === "xt" && PX_XT.has(id) ? id : null);
   const fmtKg = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
   const faixa = (r) => { const n = String(r).match(/\d+/g) || []; const a = +n[0] || 0; return [a, +(n[1] || a)]; };
   const ehMax = (r) => /m[aá]x/i.test(String(r));
@@ -1202,7 +1206,7 @@
         <button class="btn btn-blue" data-ia-chat="${pk}" ${iaGerando ? "disabled" : ""}>${iaGerando ? "Montando seu treino…" : et ? `Continuar com o Coach (${et}/${n})` : "Montar meu treino com o Coach"}</button>
       </div></div></section>`;
   }
-  /* ---------- Treino do Mestre: plano fixo das 21 fichas (sem IA) ----------
+  /* ---------- Treino do Mestre Ronin: plano fixo das 21 fichas (sem IA) ----------
      Nível: iniciante = até 3 voltas e metade das repetições; avançado = uma volta a mais (até 5).
      O que a pessoa não tem: caixa vira banco ou cadeira firme (o salto e a passada no banco trocam pelo equivalente);
      sem paralelas, tríceps na cadeira; sem barra fixa, a variação com halteres ou no chão; sem halteres, garrafas de água. */
@@ -1242,14 +1246,14 @@
       return { semana: Math.floor(i / 3), dia: dias[i % 3], titulo: `Ficha ${String(f.n).padStart(2, "0")} · ${f.titulo}`.slice(0, 60), foco: f.titulo.split(/[,·]| e /)[0].trim().slice(0, 20), ciclos, exercicios };
     });
     const nv = MESTRE_NIVEIS.find((x) => x[0] === nivel) || MESTRE_NIVEIS[1];
-    return { nome: `Treino do Mestre · ${nv[1]}`, divisao: "21 fichas", nivel, diasK, semanas: 7,
+    return { nome: `Treino do Mestre Ronin · ${nv[1]}`, divisao: "21 fichas", nivel, diasK, semanas: 7,
       resumo: "As fichas do mestre na ordem: faça cada ciclo nas voltas indicadas, com o descanso no fim de cada volta, e passe ao próximo.",
       progressao: "Halteres leves (até 3 kg): o foco é o ritmo. Quando terminar as 21 fichas, recomece um nível acima.", dias: out };
   }
   function mestreComecar() {
     const pl = mestrePlano(mestreNivel || "int", mestreDias || "seg");
-    iaNovoPlano("xt", pl); iaMsg("xt", `Seu Treino do Mestre começa na segunda, ${ddmm(S.xt.inicio)}: 21 fichas, 3 por semana (${MESTRE_DIAS[pl.diasK].map((d) => DIAS[d].slice(0, 3)).join(", ")}). Bom treino! 🥋`, "plano");
-    save(); toast("Treino do Mestre montado! 🥋", 3000); render(); scrollTo(0, 0);
+    iaNovoPlano("xt", pl); iaMsg("xt", `Seu Treino do Mestre Ronin começa na segunda, ${ddmm(S.xt.inicio)}: 21 fichas, 3 por semana (${MESTRE_DIAS[pl.diasK].map((d) => DIAS[d].slice(0, 3)).join(", ")}). Bom treino! 🥋`, "plano");
+    save(); toast("Treino do Mestre Ronin montado! 🥋", 3000); render(); scrollTo(0, 0);
   }
   function telaMestreComecar() {
     const nv = mestreNivel || "int", dk = mestreDias || "seg";
@@ -1257,7 +1261,7 @@
       return `<div class="ms-eq${ok ? " ok" : ""}">${it?.img ? `<img src="${it.img}" alt="">` : ""}<div><b>${esc(it?.nome || id)}</b>${essencial ? `<span class="ms-tag">essencial</span>` : `<span class="ms-tag leve">dá para improvisar</span>`}<small>${esc(dica)}</small></div>
         <div class="ms-eq-acoes">${ok ? `<span class="ms-ok">✓ Tenho</span>` : `${it?.link ? `<button type="button" class="btn btn-blue ms-btn" data-mc-oferta="${id}">Ver oferta</button>` : ""}<button type="button" class="lnk-btn" data-mestre-tenho="${id}">Já tenho</button>`}</div></div>`; };
     return `<section class="screen has-toolbar">
-      ${iaBanner("xt", "Treino do Mestre", "21 fichas")}
+      ${iaBanner("xt", "Treino do Mestre Ronin", "21 fichas")}
       ${progSwitch("xt")}
       <div class="section ms-intro"><p><b>As 21 fichas do treinador, na ordem dele.</b> 3 treinos por semana durante 7 semanas: ciclos repetidos em voltas, máximos e HIIT de 20 segundos. Sem entrevista: escolha o nível e os dias e comece.</p></div>
       <div class="section"><div class="sec-head"><h2>Seu equipamento</h2></div>
@@ -1272,7 +1276,7 @@
         <div class="ms-opts">${MESTRE_NIVEIS.map(([k, n, d]) => `<button type="button" class="ms-opt${k === nv ? " on" : ""}" data-mestre-nivel="${k}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>
         <div class="sec-head" style="margin-top:14px"><h2>Seus dias</h2></div>
         <div class="ms-opts ms-dias">${[["seg", "Seg, qua e sex", "como o mestre"], ["ter", "Ter, qui e sáb", ""]].map(([k, n, d]) => `<button type="button" class="ms-opt${k === dk ? " on" : ""}" data-mestre-dias="${k}"><b>${n}</b>${d ? `<small>${d}</small>` : ""}</button>`).join("")}</div>
-        <button class="btn btn-blue ms-comecar" data-mestre-comecar>🥋 Começar o Treino do Mestre</button>
+        <button class="btn btn-blue ms-comecar" data-mestre-comecar>🥋 Começar o Treino do Mestre Ronin</button>
         <p class="note small">Começa na próxima segunda (ou nesta, até quinta). Dá para mudar o nível e os dias depois.</p>
       </div></section>`;
   }
@@ -1282,7 +1286,7 @@
     const t = e.target.closest?.("[data-mestre-tenho]"); if (t) { if (!invTem(t.dataset.mestreTenho)) invTrocar(t.dataset.mestreTenho); render(); return; }
     if (e.target.closest?.("[data-mestre-comecar]")) { mestreComecar(); return; }
     if (e.target.closest?.("[data-mestre-recomecar]")) {
-      if (!confirm("Recomeçar o Treino do Mestre da ficha 1? Os treinos já feitos continuam no histórico.")) return;
+      if (!confirm("Recomeçar o Treino do Mestre Ronin da ficha 1? Os treinos já feitos continuam no histórico.")) return;
       mestreNivel = S.xt.plano?.nivel || null; mestreDias = S.xt.plano?.diasK || null;
       if (iaAcabou("xt") && mestreNivel !== "ava") mestreNivel = mestreNivel === "ini" ? "int" : "ava";
       S.xt.anterior = S.xt.plano; S.xt.plano = null; save(); render(); scrollTo(0, 0);
@@ -1494,7 +1498,7 @@
         ${barras(iaPorSemana(pk), { fmt: (v) => String(v).replace(".", ","), aria: I.carga ? "Volume de treino por semana" : "Repetições por semana" })}
         ${pesoSerie.length > 1 ? `<p class="note hx-graf">Peso corporal nos check-ins (kg)</p>${barras(pesoSerie, { fmt: (v) => fmtKg(v), aria: "Peso nos check-ins" })}` : ""}
         <div class="hx-acoes">
-          ${I.fixo ? (acabou ? `<button class="btn btn-blue" data-mestre-recomecar>Recomeçar o Treino do Mestre</button>` : "") : `<button class="btn btn-blue" data-ia-revisar="${pk}" ${iaRevisando ? "disabled" : ""}>${iaRevisando ? "Coach analisando seus treinos…" : acabou ? "Montar o próximo ciclo com o Coach" : "Revisar meu treino com o Coach"}</button>`}
+          ${I.fixo ? (acabou ? `<button class="btn btn-blue" data-mestre-recomecar>Recomeçar o Treino do Mestre Ronin</button>` : "") : `<button class="btn btn-blue" data-ia-revisar="${pk}" ${iaRevisando ? "disabled" : ""}>${iaRevisando ? "Coach analisando seus treinos…" : acabou ? "Montar o próximo ciclo com o Coach" : "Revisar meu treino com o Coach"}</button>`}
           <button class="btn btn-outline" data-ia-checkin="${pk}">Check-in de peso</button>
           <button class="btn btn-outline" data-ia-perguntar="${pk}">Perguntar ao Coach</button>
           ${I.fixo ? `<button class="lnk-btn" data-mestre-recomecar>Mudar o nível ou os dias (recomeça da ficha 1)</button>` : `<button class="lnk-btn" data-ia-refazer="${pk}">Refazer a entrevista e montar outro treino</button>`}
@@ -1582,7 +1586,10 @@
       ${meta && editavel ? `<p class="hx-meta">🎯 ${esc(meta.txt)}</p>` : ""}
       ${ex.obs ? `<p class="ex-obs">${esc(ex.obs)}</p>` : ""}
       ${mercadoCta(equipDoEx(`${ex.id} ${c.nome}`, origemEx(pk, ex.id), c))}
-      ${animDe(pk, ex.id) ? `<button class="hx-anim" data-ia-anim="${animDe(pk, ex.id)}" aria-label="Ver a animação de ${esc(c.nome)}">
+      ${pxDe(pk, ex.id) ? `<div class="hx-px" aria-label="Mestre Ronin mostrando ${esc(c.nome)}">
+        <figure><img src="assets/mestre/${ex.id}-1.webp" alt="Início do movimento" loading="lazy"><figcaption>1 · Início</figcaption></figure>
+        <figure><img src="assets/mestre/${ex.id}-2.webp" alt="Fim do movimento" loading="lazy"><figcaption>2 · Fim</figcaption></figure></div>`
+      : animDe(pk, ex.id) ? `<button class="hx-anim" data-ia-anim="${animDe(pk, ex.id)}" aria-label="Ver a animação de ${esc(c.nome)}">
         <img src="assets/anim/${animDe(pk, ex.id)}.jpg" alt="" loading="lazy"><span class="hx-anim-tag">${/^(cal-|corr-|mesa-flexora|cadeira-flexora|cadeira-adutora|panturrilha-sentado|esteira|bike|prancha|abdominal-infra)/.test(animDe(pk, ex.id)) ? "▶ Ver o movimento" : "▶ Certo × errado"}</span></button>` : ""}
       <div class="hx-video">${c.yt ? `<button class="btn btn-outline hx-play" data-ia-play="${ex.id}" data-pk="${pk}">▶ Ver como fazer</button>` : ""}
         <a class="lnk-btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">${c.yt ? "Mais vídeos no YouTube" : "▶ Ver vídeos de execução no YouTube"}</a></div>
@@ -1825,7 +1832,7 @@
   }
   function iaProgramaTexto(pk) {
     const I = IA[pk], St = S[pk], pl = St.plano;
-    if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre" : "Calistenia → Calistenia 21 dias"}.`;
+    if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Calistenia 21 dias"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
       ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
       `Entrevista: ${I.passos.map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
@@ -4606,7 +4613,7 @@
     if (k === "plano" || donoAtivo()) return true;
     if (VP[k]?.aberto) return true; // Caminho do Ninja: sem direitos de terceiros, liberado para todos
     if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
-    if (k === "xt") return !!IA.xt; // Treino do Mestre: aparece em todas as trilhas
+    if (k === "xt") return !!IA.xt; // Treino do Mestre Ronin: aparece em todas as trilhas
     const es = etapasDe(), at = etapaAtual();
     if (es.slice(0, at.i + 1).some((e) => e.prog === k)) return true;
     return trilha() === "hibrido" && k === forcaHibrido();
@@ -6787,7 +6794,7 @@
   /* ---------- Chat (Coach AI) ---------- */
   const layer = $("#chat-layer"), msgsEl = $("#chat-msgs"), chipsEl = $("#chat-chips");
   const CHIPS_PADRAO = ["Treino livre", "Anotar meu treino", "Treino de hoje", "Minha evolução", "Evolução por foto", "Como funciona o programa?"];
-  const CHIPS_HOJE = ["Insanity", ...(window.FITAI_MESTRE ? ["Treino do Mestre"] : []), "Calistenia", "Hipertrofia", ...(window.FITAI_CORRIDA ? ["Corrida"] : []), "CrossFit", "Minha evolução", "Evolução por foto"];
+  const CHIPS_HOJE = ["Insanity", ...(window.FITAI_MESTRE ? ["Treino do Mestre Ronin"] : []), "Calistenia", "Hipertrofia", ...(window.FITAI_CORRIDA ? ["Corrida"] : []), "CrossFit", "Minha evolução", "Evolução por foto"];
   const CHIPS_NUTRI = ["O que comer antes do treino?", "O que comer depois do treino?", "Monte um cardápio para hoje", "Quanto de proteína eu preciso?"];
   let chatLog = [], chatPapel = "coach"; // "coach" ou "nutri" (Nutri AI): cada papel tem a sua conversa
   const chatLogs = { coach: chatLog, nutri: [] };
@@ -6958,7 +6965,7 @@
     if (t === "nutricao") { if (NUTRI_AI) openChat(null, "nutri"); else { closeChat(); location.hash = "#/nutricao"; } return true; }
     if (t === "abrir a guilda") { closeChat(); location.hash = "#/grupo"; return true; }
     if (t === "evolucao por foto" || t === "ver ultima analise" || t === "apagar minhas fotos") { evoChip(t, texto); return true; }
-    if (!["insanity", "calistenia", "hipertrofia", "academia", "crossfit", "ver meu treino", "calistenia 21 dias", "corrida", "corrida e hibrido", "xtreme", "xtreme workout", "treino do mestre", "mestre", fera].includes(t)) return false;
+    if (!["insanity", "calistenia", "hipertrofia", "academia", "crossfit", "ver meu treino", "calistenia 21 dias", "corrida", "corrida e hibrido", "xtreme", "xtreme workout", "treino do mestre", "treino do mestre ronin", "mestre ronin", "mestre", fera].includes(t)) return false;
     addMsg(msgsEl, esc(texto), true, chatLog);
     const ir = async (msg, hash) => {
       const stop = typing(msgsEl); await wait(450); stop();
@@ -6992,7 +6999,7 @@
     } else if (t === "crossfit") {
       const l = cfLog();
       ir(l?.wod ? `Bora de <b>CrossFit</b>! Hoje é <b>${esc(l.wod.titulo)}</b>. Abrindo… 🔥` : `Bora de <b>CrossFit</b>! Tire uma foto do quadro do box e eu lanço o WOD para você. 📷`, "#/cf");
-    } else if (["xtreme", "xtreme workout", "treino do mestre", "mestre"].includes(t) && IA.xt) {
+    } else if (["xtreme", "xtreme workout", "treino do mestre", "treino do mestre ronin", "mestre ronin", "mestre"].includes(t) && IA.xt) {
       irIA("xt");
     } else if ((t === "corrida" || t === "corrida e hibrido") && IA.run) irIA("run");
     else if (t === "ver meu treino") irIA(iaUltimo || "hiper");

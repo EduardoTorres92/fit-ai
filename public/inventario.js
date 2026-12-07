@@ -24,7 +24,7 @@
     { id: "roda", img: "assets/itens/roda.webp", nome: "Roda abdominal", curto: "Roda abs", cat: "armas", eq: true, txt: "Abdômen mais forte: combina com a missão do vídeo de abdômen.", link: "https://meli.la/2DH1qj8" },
     { id: "argolas", img: "assets/itens/argolas.webp", nome: "Argolas de ginástica", curto: "Argolas", cat: "armas", eq: true, txt: "Calistenia avançada: remada, mergulho e muscle-up nas argolas.", link: "https://meli.la/226kqZs" },
     { id: "miniband", img: "assets/itens/miniband.webp", nome: "Mini band", curto: "Mini band", cat: "armas", eq: true, txt: "Faixa curta para glúteos e aquecimento.", link: "https://meli.la/2k5mezm" },
-    { id: "caixa", img: "assets/itens/caixa.webp", nome: "Caixa de salto", curto: "Caixa", cat: "armas", eq: true, txt: "Box jump e step-up do CrossFit, e os exercícios na caixa do Treino do Mestre.", link: "https://meli.la/2ww1qZj" },
+    { id: "caixa", img: "assets/itens/caixa.webp", nome: "Caixa de salto", curto: "Caixa", cat: "armas", eq: true, txt: "Box jump e step-up do CrossFit, e os exercícios na caixa do Treino do Mestre Ronin.", link: "https://meli.la/2ww1qZj" },
     { id: "slamball", img: "assets/itens/slamball.webp", nome: "Slam ball", curto: "Slam ball", cat: "armas", eq: true, txt: "Slam e wall ball do CrossFit.", link: "https://meli.la/2U4T2zk" },
     { id: "colete", img: "assets/itens/colete.webp", nome: "Colete de peso", curto: "Colete", cat: "armaduras", eq: true, txt: "Carga extra na calistenia e na corrida.", link: "https://meli.la/2fGnivQ" },
     { id: "luva", img: "assets/itens/luva.webp", nome: "Luva de treino", curto: "Luva", cat: "armaduras", eq: false, txt: "Pegada firme na barra e no kettlebell. Não muda o treino.", link: "https://meli.la/1iaJsoR" },

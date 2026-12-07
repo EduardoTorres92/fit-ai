@@ -191,7 +191,7 @@ html[data-tema="escuro"] body.enxuto .toolbar { background: rgba(22, 21, 31, .97
 @keyframes cg-holo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .cg-holo::after { animation: none; } }
 
-/* Treino do Mestre: tela de começar */
+/* Treino do Mestre Ronin: tela de começar */
 .ms-intro p { line-height: 1.5; }
 .ms-eqs { display: flex; flex-direction: column; gap: 10px; }
 .ms-eq { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 14px; background: var(--card, rgba(255,255,255,.03)); }
