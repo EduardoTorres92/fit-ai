@@ -2148,8 +2148,8 @@ button.alb-it:active { transform: scale(0.96); }
   .acamp .ac-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* Plano e evolução: mais colunas em telas largas (conteúdo usa a largura entre as margens) */
-@media (min-width: 1200px) {
+/* Plano e evolução: mais colunas em telas largas (conteúdo usa a largura entre as margens). A partir do tablet: 2 colunas */
+@media (min-width: 768px) {
   .screen:not(.acamp):not(.quiz):not(.login):not(.vila):not(.lj) .list:has(.wcard) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2682,3 +2682,7 @@ button.alb-it:active { transform: scale(0.96); }
 .exx-wrap { display: flex; flex-direction: column; gap: 8px; }
 .exx-res { margin: 0; font-size: 12.5px; opacity: .8; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .exx-res .lnk-btn { padding: 0 2px; font-size: 12px; }
+/* Computador: 3 colunas de cards de treino */
+@media (min-width: 1440px) {
+  .screen:not(.acamp):not(.quiz):not(.login):not(.vila):not(.lj) .list:has(.wcard) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -86,10 +86,37 @@ html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 2
 /* Aba Herói: seletor Herói · Evolução · Álbum */
 .enx-seg { margin: 4px 20px 0; }
 
-@media (min-width: 900px) {
-  .enx-home .enx-banner, .enx-home .enx-card, .enx-home .enx-link.enx-fora, .enx-home .enx-nota { max-width: 640px; margin-left: auto; margin-right: auto; }
-  .enx-home .enx-banner { height: 260px; }
+/* Celular: os dois cartões da Home (missão e progresso) se juntam e parecem um só */
+.enx-home .enx-a .enx-card { border-radius: 0; padding-bottom: 0; }
+.enx-home .enx-card-b { border-top: 0; border-radius: 0 0 24px 24px; padding-top: 0; }
+.enx-home hr.enx-junta { margin-top: 18px; }
+
+/* Tablet (768 a 1023 px): a coluna do celular, centralizada e um pouco maior */
+@media (min-width: 768px) {
+  .screen.acamp.enx-home { display: block; padding: 0 var(--pagina-x) 40px; }
+  .enx-home .enx-grid { max-width: 620px; margin: 24px auto 0; }
+  .enx-home .enx-banner, .enx-home .enx-card { margin-left: 0; margin-right: 0; }
+  .enx-home .enx-banner { height: 280px; }
+  .enx-home .enx-link.enx-fora, .enx-home .enx-nota { margin-left: 0; margin-right: 0; }
 }
+/* Computador (≥ 1024 px): herói e missão à esquerda; progresso, missões e atalhos à direita */
+@media (min-width: 1024px) {
+  .enx-home .enx-grid { max-width: 1160px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 28px; }
+  .enx-home .enx-banner { height: clamp(260px, 32vh, 340px); }
+  .enx-home .enx-a .enx-card { border-radius: 0 0 24px 24px; padding-bottom: 22px; }
+  .enx-home .enx-card-b { border-top: 1px solid var(--enx-linha); border-radius: 24px; padding: 20px 20px 8px; }
+  .enx-home hr.enx-junta { display: none; }
+  .enx-home .enx-missoes { margin-top: 22px; }
+  .enx-home .enx-titulo { font-size: 30px; }
+  .enx-home .enx-iniciar { height: 60px; }
+  .enx-home .enx-b > .enx-link.enx-fora, .enx-home .enx-b > .enx-nota { margin: 14px 0 0; }
+  .enx-home .enx-link.enx-fora { transition: border-color .15s; }
+}
+@media (hover: hover) and (min-width: 1024px) {
+  .enx-home .enx-link.enx-fora:hover { border-color: rgba(224, 176, 79, .5); }
+  .enx-home .enx-iniciar:hover { filter: brightness(1.08); }
+}
+@media (min-width: 1440px) { .enx-home .enx-grid { max-width: 1240px; gap: 28px; } }
 
 /* ---------- FIT.AI Pro ---------- */
 .pro-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: #f4f1ff;
