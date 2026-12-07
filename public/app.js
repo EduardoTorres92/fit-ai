@@ -4823,22 +4823,35 @@
   const aguaDe = (id) => (id === uid ? aguaLinhas().map((r) => ({ ...r, usuario_id: uid })) : (G.membros.includes(id) ? G.agua : CL.agua).filter((r) => r.usuario_id === id));
   const aguaGrupo = () => G.membros.flatMap(aguaDe);
   const mlNoPeriodo = (lista, ini, fim = hojeKey) => soma(lista.filter((r) => r.data >= ini && r.data <= fim).map((r) => r.ml));
+  // Plano grátis: até 2 guildas (criadas ou de outros). O banco também barra (gatilho membros_limite).
+  const LIMITE_GUILDAS_GRATIS = 2;
+  function guildaLimite() {
+    evento("pro_limite");
+    dlgGami(`<div class="hp-dlg"><p class="gami-k">Plano grátis</p><h2>🏰 ${LIMITE_GUILDAS_GRATIS} guildas</h2>
+      <p class="note">No grátis você participa de até ${LIMITE_GUILDAS_GRATIS} guildas. Com o <b>FIT.AI Pro</b>, as guildas são ilimitadas. Para entrar em outra agora, saia de uma das suas.</p>
+      <a class="gami-tag" href="#/pro" data-gami-ok>⭐ Conhecer o Pro ›</a></div>`, "Entendi");
+  }
+  const guildaCheia = () => uid && !ehPro() && (G.grupos || []).length >= LIMITE_GUILDAS_GRATIS;
   async function entrarComCodigo(codigo) {
     codigo = String(codigo || "").trim().toUpperCase();
     if (!codigo) return;
     if (!uid) { S.convite = codigo; S.logado = false; save(); toast("Entre com sua conta para participar da guilda."); location.hash = "#/login"; return; }
+    if (guildaCheia() && !(G.grupos || []).some((g) => g.codigo === codigo)) { S.convite = null; save(); guildaLimite(); return; }
     const { data, error } = await sb.rpc("entrar_grupo", { p_codigo: codigo });
     S.convite = null; save();
+    if (error && /limite_grupos_gratis/.test(error.message)) { guildaLimite(); return; }
     if (error) { toast(/codigo_invalido/.test(error.message) ? "Código não encontrado. Confira com quem te convidou." : /muitos_grupos/.test(error.message) ? "Você já está em guildas demais." : "Não consegui entrar na guilda agora."); return; }
     G.sel = data.id; await carregarGrupos(true); verificarConquistas();
     toast(`Você entrou na guilda ${data.nome}! 🤝`);
     location.hash = "#/grupo";
   }
   async function criarGrupo() {
+    if (guildaCheia()) { guildaLimite(); return; }
     const nome = (prompt("Nome da guilda (ex.: Amigos do treino):") || "").trim().slice(0, 40);
     if (!nome) return;
     const meta = parseInt(prompt("Meta de treinos da guilda por semana (somando todo mundo):", "12"), 10);
     const { data, error } = await sb.rpc("criar_grupo", { p_nome: nome, p_meta: meta > 0 && meta <= 500 ? meta : 12 });
+    if (error && /limite_grupos_gratis/.test(error.message)) { guildaLimite(); return; }
     if (error) { toast(/muitos_grupos/.test(error.message) ? "Você já criou guildas demais." : "Não consegui criar a guilda agora."); return; }
     G.sel = data.id; await carregarGrupos(true); verificarConquistas();
     toast("Guilda criada! Agora convide a galera. 🔥");
@@ -8620,8 +8633,9 @@
     ["🥋", "Sensei sem limite", "Pergunte quanto quiser, todo dia. No grátis, as perguntas acabam no meio do dia."],
     ["📈", "Plano que evolui com você", "Toda semana o Sensei olha os seus treinos e ajusta séries, cargas e exercícios."],
     ["📸", "Prints e fotos sem limite", "Corrida pelo print do Strava ou do relógio, WOD pela foto do quadro e evolução por foto."],
+    ["🏰", "Guildas ilimitadas", "Treine com a família, o trabalho e os amigos ao mesmo tempo. No grátis, são até 2 guildas."],
   ];
-  const PRO_GRATIS = ["Treinos e plano inicial", "XP, níveis, classes e cartas", "Guilda, ranking e desafios", "Sensei com limite diário"];
+  const PRO_GRATIS = ["Treinos e plano inicial", "XP, níveis, classes e cartas", "Até 2 guildas, com ranking e desafios", "Sensei com limite diário"];
   function proCardHtml() {
     if (ehPro()) return `<a class="pro-card on" href="#/pro"><span class="pro-ic">⭐</span><span><b>Você é FIT.AI Pro</b><small>${S.planoAte ? `Até ${ddmm(S.planoAte)}` : "Sensei sem limite"}</small></span></a>`;
     return `<a class="pro-card" href="#/pro"><span class="pro-ic">⭐</span><span><b>FIT.AI Pro</b><small>Sensei sem limite e plano que se ajusta toda semana</small></span><em>Conhecer</em></a>`;
