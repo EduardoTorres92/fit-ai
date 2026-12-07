@@ -291,7 +291,10 @@
     const ks = dias.filter(tem).sort();
     if (!ks.length) return { atual: 0, melhor: 0 };
     let run = 0, folga = 0, semFolga = "", melhor = 0;
-    for (let d = parseKey(ks[0]); d < hoje; d = addDays(d, 1)) {
+    // Só os dias que já passaram: "hoje" tem hora, então comparar com ele incluía o dia de hoje no laço
+    // (contava hoje duas vezes ou gastava a folga da semana antes de a pessoa treinar)
+    const hojeZero = parseKey(hojeKey);
+    for (let d = parseKey(ks[0]); d < hojeZero; d = addDays(d, 1)) {
       const k = keyOf(d), sem = keyOf(mondayOf(d));
       if (tem(k)) { run += 1; folga = 0; }
       else if (run && !folga && semFolga !== sem) { folga = 1; semFolga = sem; }
