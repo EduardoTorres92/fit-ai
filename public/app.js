@@ -145,10 +145,11 @@
   window.addEventListener("focus", conferirDia);
   setInterval(conferirDia, 60000);
 
-  /* ---------- Programas em vídeo (public/insanity.js = MAX:30, public/insanity60.js = Insanity) ----------
+  /* ---------- Programas em vídeo (public/insanity.js = MAX:30, public/insanity60.js = Insanity, public/ninja.js = Caminho do Ninja) ----------
+     O Caminho do Ninja não tem vídeo: cada sessão é tocada pelo player do app (P.player) e fica aberta para todos (P.aberto).
      Cada um tem uma chave (k) que também é a chave do estado (S[k]), da rota (#/k/semana/dia) e do campo
      "programa" no Supabase. O MAX:30 usa "insanity" para continuar lendo os registros antigos. */
-  const VPROGS = [window.FITAI_INSANITY, window.FITAI_INSANITY60].filter((p) => p && p.semanas && p.semanas.length);
+  const VPROGS = [window.FITAI_INSANITY, window.FITAI_INSANITY60, window.FITAI_NINJA].filter((p) => p && p.semanas && p.semanas.length);
   VPROGS.forEach((p) => { p.k = p.k || "insanity"; p.trocas = p.trocas || {}; p.trocaAte = p.trocaAte ?? 0; p.curto = p.curto || p.nome; });
   const VP = Object.fromEntries(VPROGS.map((p) => [p.k, p]));
   const VKEYS = VPROGS.map((p) => p.k);
@@ -290,7 +291,10 @@
     const ks = dias.filter(tem).sort();
     if (!ks.length) return { atual: 0, melhor: 0 };
     let run = 0, folga = 0, semFolga = "", melhor = 0;
-    for (let d = parseKey(ks[0]); d < hoje; d = addDays(d, 1)) {
+    // Só os dias que já passaram: "hoje" tem hora, então comparar com ele incluía o dia de hoje no laço
+    // (contava hoje duas vezes ou gastava a folga da semana antes de a pessoa treinar)
+    const hojeZero = parseKey(hojeKey);
+    for (let d = parseKey(ks[0]); d < hojeZero; d = addDays(d, 1)) {
       const k = keyOf(d), sem = keyOf(mondayOf(d));
       if (tem(k)) { run += 1; folga = 0; }
       else if (run && !folga && semFolga !== sem) { folga = 1; semFolga = sem; }
@@ -328,12 +332,13 @@
   };
   const insLink = (id) => driveUrl(id, "view");
   // Estrutura dos vídeos do MAX:30 (exercícios, rodadas e tempos aproximados), de insanity-estrutura.js
-  const EST = window.FITAI_MAX30_ESTRUTURA || {};
+  const EST = { ...(window.FITAI_MAX30_ESTRUTURA || {}), ...(window.FITAI_NINJA?.estrutura || {}) };
+  const EST_NINJA = window.FITAI_NINJA?.estrutura || {};
   const estHtml = (id) => { const e = EST[id]; if (!e) return "";
     return `<details class="ins-est"><summary>Ver exercícios e tempos</summary>
       <p class="ex-obs">${esc(e.formato)}${e.obs ? ` ${esc(e.obs)}` : ""}</p>
       <ol class="est-lista">${e.blocos.map(([t, b]) => `<li>${t ? `<span class="est-t">${esc(t)}</span>` : ""}<span>${esc(b)}</span></li>`).join("")}</ol>
-      <p class="ex-obs">Tempos com "~" são aproximados.</p></details>`; };
+      ${EST_NINJA[id] ? "" : `<p class="ex-obs">Tempos com "~" são aproximados.</p>`}</details>`; };
   const estTexto = (P) => { const vs = P.videos.filter((v) => EST[v.id]); if (!vs.length) return "";
     return [`## Estrutura dos vídeos do ${P.nome} (tempos aproximados desde o início do vídeo; use para saber em que exercício a pessoa estava no Max Out)`,
       ...vs.map((v) => { const e = EST[v.id]; return `### ${v.nome} (${e.duracao})\n${e.formato}${e.obs ? ` ${e.obs}` : ""}\n${e.blocos.map(([t, b]) => `- ${t ? `${t} ` : ""}${b}`).join("\n")}`; })].join("\n"); };
@@ -701,7 +706,8 @@
     const min = soma(t.ids.map((id) => INSV[id].min || 0));
     const k = S[p].inicio ? insData(p, w, d) : null;
     const ok = k && (insDiaOk(p, k) || !!insRepostoEm(p, w, d));
-    const meta = t.ids.length ? `<span>${icon("timer.svg")}${min ? `${min} min` : "vídeo"}</span><span>${icon("zap.svg")}${t.ids.length} ${t.ids.length > 1 ? "vídeos" : "vídeo"}</span>` : `<span>${t.fim ? "Programa concluído" : "Recupere o corpo"}</span>`;
+    const un = P.player ? ["treino", "treinos"] : ["vídeo", "vídeos"];
+    const meta = t.ids.length ? `<span>${icon("timer.svg")}${min ? `${min} min` : un[0]}</span><span>${icon("zap.svg")}${t.ids.length} ${t.ids.length > 1 ? un[1] : un[0]}</span>` : `<span>${t.fim ? "Programa concluído" : "Recupere o corpo"}</span>`;
     return `<${tag} class="wcard${t.ids.length ? "" : " pending"}" ${link && t.ids.length ? `href="#/${p}/${w}/${d}"` : ""} aria-label="${esc(P.nome)}, semana ${w + 1}, ${DIAS[d]}: ${esc(t.titulo)}">
       <img class="cover" src="${A(C(t.ids.length ? (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"])[(Math.floor(d / 2) + w) % (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"]).length] : "recuperacao-1"))}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${DIAS[d]} · ${t.ids.length ? esc(INSV[t.ids[0]].tipo) : "Descanso"}${ok ? " · ✓" : ""}</span>
@@ -731,7 +737,8 @@
       <p class="ex-obs">${esc(v.desc)}</p>
       ${muscHtml(v.musculos, v.mapa, v.nome)}
       ${estHtml(id)}
-      ${link ? `<button class="btn btn-blue ins-play" data-ins-play="${id}">▶ Assistir</button>`
+      ${v.player ? `<button class="btn btn-blue ins-play" data-nj-play="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">▶ Começar treino</button>`
+        : link ? `<button class="btn btn-blue ins-play" data-ins-play="${id}">▶ Assistir</button>`
         : uid ? `<button class="btn btn-blue ins-play" data-ins-carregar>▶ Carregar vídeos</button>` : `<p class="ex-obs">Entre com sua conta para assistir aos vídeos.</p>`}
       ${fit ? `<form class="fit-test" data-fit="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">
         <div class="fit-grid">${P.fitTest.map((m, i) => `<label><span>${esc(m)}</span><input type="number" inputmode="numeric" min="0" max="999" name="m${i}" value="${l.fit?.[i] ?? ""}" placeholder="${fitAnt?.fit[i] ?? "reps"}" aria-label="Repetições de ${esc(m)}"></label>`).join("")}</div>
@@ -3531,6 +3538,191 @@
     videoManterTela();
   }
 
+  /* ---------- Player do Caminho do Ninja ----------
+     Toca uma sessão (public/ninja.js) sem vídeo: cronômetro por exercício, a animação de execução troca sozinha,
+     bip nos 3 últimos segundos, vibração na virada, pausas para água e o botão de Max Out (o tempo da sessão em que a
+     pessoa precisou parar pela primeira vez). O tempo corre por relógio (Date.now), então bloquear a tela não atrasa.
+     O andamento fica em S.njPlayer para retomar se o app recarregar; ao salvar, entra no log como os vídeos. */
+  const NJ = window.FITAI_NINJA || null;
+  function njPassos(id) {
+    const s = NJ?.sessoes[id]; if (!s) return [];
+    const out = [];
+    s.blocos.forEach((b, bi) => {
+      for (let r = 1; r <= b.r; r++) b.ex.forEach((x, j) => {
+        out.push({ tipo: "ex", x, t: b.t, bloco: b.nome, bi, r, R: b.r });
+        const ultimo = r === b.r && j === b.ex.length - 1;
+        if (b.d && !ultimo) out.push({ tipo: "desc", t: b.d, bloco: b.nome, bi, r, R: b.r });
+      });
+      if (b.p) out.push({ tipo: "agua", t: b.p, bloco: b.nome, bi });
+    });
+    let ini = 0; out.forEach((p) => { p.ini = ini; ini += p.t; });
+    return out;
+  }
+  const njMov = (x) => { const m = NJ?.movimentos[x] || [x, null, ""]; return { nome: m[0], anim: m[1], dica: m[2] }; };
+  let njSt = null, njTick = null, njAc = null, njWake = null, njUltBip = 0;
+  const njPos = () => (njSt ? njSt.acum + (njSt.desde ? (Date.now() - njSt.desde) / 1000 : 0) : 0);
+  const njReal = () => (njSt ? njSt.real + (njSt.desde ? (Date.now() - njSt.desde) / 1000 : 0) : 0); // tempo treinado de verdade (pular não soma)
+  function njBip(f = 880, d = 0.12) {
+    if (S.njMudo) return;
+    try { njAc = njAc || new (window.AudioContext || window.webkitAudioContext)(); const o = njAc.createOscillator(), g = njAc.createGain(); o.frequency.value = f; g.gain.value = 0.18; o.connect(g); g.connect(njAc.destination); o.start(); o.stop(njAc.currentTime + d); } catch {}
+  }
+  const njVib = (p) => { try { navigator.vibrate?.(p); } catch {} };
+  async function njManterTela() {
+    if (njWake || document.visibilityState !== "visible" || !document.getElementById("nj-dlg")?.open) return;
+    try { njWake = await navigator.wakeLock?.request("screen"); njWake?.addEventListener("release", () => { njWake = null; }); } catch { njWake = null; }
+  }
+  document.addEventListener("visibilitychange", () => { njManterTela(); if (njSt) njDesenhar(true); });
+  function njGuardar() { if (!njSt) return; S.njPlayer = { p: njSt.p, id: njSt.id, k: njSt.k, rep: njSt.rep, acum: njPos(), real: njReal(), max: njSt.max, em: Date.now() }; save(); }
+  function njAbrir(p, id, k, rep = "") {
+    const v = INSV[id]; if (!v || !NJ?.sessoes[id]) return;
+    const passos = njPassos(id), total = passos.length ? passos[passos.length - 1].ini + passos[passos.length - 1].t : 0;
+    const salvo = S.njPlayer && S.njPlayer.id === id && S.njPlayer.k === k && Date.now() - S.njPlayer.em < 3 * 3600 * 1000 ? S.njPlayer : null;
+    njSt = { p, id, k, rep, passos, total, acum: salvo ? Math.min(salvo.acum, total) : 0, real: salvo?.real || 0, desde: 0, max: salvo?.max ?? null, i: -1, fim: false };
+    let dlg = document.getElementById("nj-dlg");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "nj-dlg"; dlg.className = "nj-dlg";
+      dlg.addEventListener("close", () => { clearInterval(njTick); njTick = null; if (njSt && !njSt.fim) { njSt.acum = njPos(); njSt.real = njReal(); njSt.desde = 0; njGuardar(); } njSt = null; dlg.innerHTML = ""; njWake?.release().catch(() => {}); njWake = null; });
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); njSair(); });
+      dlg.addEventListener("click", njClique);
+      $(".device").appendChild(dlg);
+    }
+    dlg.setAttribute("aria-label", v.nome);
+    dlg.innerHTML = `<div class="nj">
+      <div class="nj-top"><button class="nj-x" data-nj="sair" aria-label="Sair do treino">✕</button><div class="nj-tit"><strong>${esc(v.nome)}</strong><small id="nj-bloco"></small></div>
+        <button class="nj-som" data-nj="som" aria-pressed="${!S.njMudo}">${S.njMudo ? "🔇" : "🔊"}</button></div>
+      <div class="nj-segs">${NJ.sessoes[id].blocos.map((b, bi) => `<i data-bi="${bi}" class="${b.nome === "Desaquecimento" ? "dq" : ""}" style="flex:${passos.filter((x) => x.bi === bi).reduce((a, x) => a + x.t, 0)}"><b></b></i>`).join("")}</div>
+      <div class="nj-meta"><span id="nj-pos">0:00</span><span id="nj-falta"></span></div>
+      <div class="nj-palco">
+        <video id="nj-vid" muted loop playsinline autoplay></video>
+        <div class="nj-sem" id="nj-sem" hidden><span>🥷</span><p>Animação deste movimento chegando em breve.<br>Siga a dica abaixo.</p></div>
+        <div class="nj-agua" id="nj-agua" hidden><div><strong>ÁGUA</strong><p>Respira. Próximo bloco já já.</p></div></div>
+        <span class="nj-tag" id="nj-tag"></span>
+        <div class="nj-anel" id="nj-anel"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="fundo"/><circle id="nj-arco" cx="60" cy="60" r="52" class="arco" stroke-dasharray="326.7"/></svg><b id="nj-num"></b></div>
+      </div>
+      <div class="nj-ex"><h2 id="nj-nome"></h2><p id="nj-dica"></p></div>
+      <div class="nj-ctl">
+        <button data-nj="ant" aria-label="Exercício anterior">⏮</button>
+        <button class="nj-play" data-nj="play" id="nj-play" aria-label="Começar">▶</button>
+        <button data-nj="pul" aria-label="Pular exercício">⏭</button>
+      </div>
+      <button class="nj-max" data-nj="max" id="nj-max">Max Out: precisei parar</button>
+      <div class="nj-prox" id="nj-prox"></div>
+      <div class="nj-fim" id="nj-fim" hidden></div>
+    </div>`;
+    if (!dlg.open) dlg.showModal();
+    njDesenhar(true);
+    njManterTela();
+    if (salvo && salvo.acum > 5) document.getElementById("nj-dica").textContent = `Retomando de onde você parou (${mmss(Math.floor(salvo.acum))}). Toque em ▶ para continuar.`;
+  }
+  function njTocar(on) {
+    if (!njSt || njSt.fim) return;
+    if (on && !njSt.desde) { njSt.desde = Date.now(); njBip(1040, 0.2); clearInterval(njTick); njTick = setInterval(() => njDesenhar(), 250); }
+    if (!on && njSt.desde) { njSt.acum = njPos(); njSt.real = njReal(); njSt.desde = 0; clearInterval(njTick); njTick = null; njGuardar(); }
+    njDesenhar(true);
+  }
+  function njIr(i) { // pula para o começo do passo i (sem passar do fim)
+    const P = njSt.passos; i = Math.max(0, Math.min(P.length - 1, i));
+    if (njSt.desde) { njSt.real = njReal(); njSt.desde = Date.now(); }
+    njSt.acum = P[i].ini;
+    njSt.i = -1; njDesenhar(true); njGuardar();
+  }
+  function njDesenhar(forcar = false) {
+    const st = njSt; if (!st) return;
+    const P = st.passos, pos = njPos();
+    if (pos >= st.total) { st.real = njReal(); st.acum = st.total; st.desde = 0; clearInterval(njTick); njTick = null; return njFim(); }
+    let i = P.findIndex((x) => pos < x.ini + x.t); if (i < 0) i = P.length - 1;
+    const p = P[i], rest = Math.max(0, p.ini + p.t - pos), q = (s) => document.getElementById(s);
+    if (i !== st.i) { // virou o passo
+      if (st.i >= 0 && st.desde) { njBip(p.tipo === "ex" ? 1040 : 520, 0.25); njVib([120, 60, 120]); }
+      st.i = i; njUltBip = 0;
+      const ex = p.tipo === "ex" ? njMov(p.x) : null, vid = q("nj-vid");
+      q("nj-agua").hidden = p.tipo !== "agua";
+      if (ex?.anim) { q("nj-sem").hidden = true; vid.hidden = false; if (!vid.src.endsWith(`/${ex.anim}.mp4`)) { vid.poster = `assets/anim/${ex.anim}.jpg`; vid.src = `assets/anim/${ex.anim}.mp4`; vid.play().catch(() => {}); } }
+      else if (ex) { vid.hidden = true; vid.removeAttribute("src"); q("nj-sem").hidden = false; }
+      q("nj-nome").textContent = p.tipo === "ex" ? ex.nome : p.tipo === "agua" ? "Pausa para água" : "Descanso";
+      const prox = P.slice(i + 1).find((x) => x.tipo === "ex");
+      q("nj-dica").textContent = p.tipo === "ex" ? ex.dica : prox ? `Prepare-se: ${njMov(prox.x).nome}` : "Última parte. Bora!";
+      q("nj-bloco").textContent = p.bloco + (p.R > 1 ? ` · rodada ${p.r}/${p.R}` : "");
+      const tag = q("nj-tag"); tag.textContent = p.tipo === "agua" ? "Pausa" : p.tipo === "desc" ? "Descanso" : p.R > 1 ? `Rodada ${p.r}/${p.R}` : p.bloco; tag.className = `nj-tag t-${p.tipo}`;
+      const n = P[i + 1], nx = n ? (n.tipo === "ex" ? njMov(n.x) : null) : null;
+      q("nj-prox").innerHTML = !n ? `<span class="nb">FIM</span><div><small>Depois deste</small><b>Fim do treino</b></div>`
+        : n.tipo !== "ex" ? `<span class="nb agua">${n.tipo === "agua" ? "ÁGUA" : "PAUSA"}</span><div><small>Próximo</small><b>${n.tipo === "agua" ? "Pausa para água" : "Descanso"} · ${n.t} s</b></div>`
+        : `${nx.anim ? `<img src="assets/anim/${nx.anim}.jpg" alt="">` : `<span class="nb">🥷</span>`}<div><small>Próximo${n.bloco !== p.bloco ? ` · ${esc(n.bloco)}` : ""}</small><b>${esc(nx.nome)}</b></div>`;
+      if (forcar !== true) njGuardar();
+    }
+    const s = Math.ceil(rest);
+    if (st.desde && s <= 3 && s > 0 && s !== njUltBip) { njUltBip = s; njBip(660); }
+    q("nj-num").textContent = s;
+    q("nj-arco").style.strokeDashoffset = 326.7 * (1 - rest / p.t);
+    q("nj-anel").className = `nj-anel t-${p.tipo}${p.tipo === "ex" && s <= 3 ? " ult" : ""}`;
+    q("nj-pos").textContent = mmss(Math.floor(pos));
+    q("nj-falta").textContent = `faltam ${mmss(Math.ceil(st.total - pos))}`;
+    document.querySelectorAll("#nj-dlg .nj-segs i").forEach((el) => {
+      const bi = +el.dataset.bi, ps = P.filter((x) => x.bi === bi), a = ps[0].ini, b = ps[ps.length - 1].ini + ps[ps.length - 1].t;
+      el.firstChild.style.width = `${Math.max(0, Math.min(100, ((pos - a) / (b - a)) * 100))}%`;
+    });
+    const play = q("nj-play"); play.textContent = st.desde ? "❚❚" : "▶"; play.setAttribute("aria-label", st.desde ? "Pausar" : pos > 0 ? "Continuar" : "Começar");
+    const mx = q("nj-max"); mx.disabled = st.max !== null || pos < 1; mx.textContent = st.max !== null ? `Max Out marcado em ${mmss(st.max)} · siga no seu ritmo` : "Max Out: precisei parar";
+  }
+  function njFim() {
+    const st = njSt; if (!st || st.fim) return;
+    st.fim = true; njBip(1040, 0.4); njVib([300, 120, 300]);
+    const v = INSV[st.id], l = S[st.p].logs[st.k], ja = !!l?.max?.[st.id];
+    document.querySelectorAll("#nj-dlg .nj-segs i b").forEach((b) => (b.style.width = "100%"));
+    const q = (s) => document.getElementById(s);
+    document.querySelector("#nj-dlg .nj-ctl").hidden = true; q("nj-anel").hidden = true; q("nj-tag").hidden = true;
+    ["nj-max", "nj-prox"].forEach((s) => (q(s).hidden = true));
+    q("nj-fim").hidden = false;
+    q("nj-fim").innerHTML = `<h3>Treino concluído 🥷</h3>
+      <p>${ja ? `O Max Out deste dia já estava registrado (${l.fim?.[st.id] ? "até o fim" : mmss(l.max[st.id])}).` : st.max !== null ? `Max Out em <b>${mmss(st.max)}</b>.` : "Você não marcou Max Out: foi até o fim sem parar?"}</p>
+      ${ja || st.max !== null ? `<button class="btn btn-blue" data-nj="salvar">Salvar treino</button>`
+        : `<button class="btn btn-blue" data-nj="salvar" data-fim="1">🏆 Fui até o fim sem parar</button>
+           <form class="nj-max-form" data-nj-form><input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss" aria-label="Tempo do Max Out (minutos:segundos)"><button type="submit" class="btn btn-outline">Parei em…</button></form>`}`;
+    S.njPlayer = null; save();
+  }
+  function njSalvar(maxSeg, fim) {
+    const st = njSt; if (!st) return;
+    const { p, id, k, rep } = st, v = INSV[id], l = insLogDe(p, k), era = insFeito(p, k);
+    const antes = insMaxHist(p, id).filter((h) => h.k !== k).map((h) => h.seg);
+    if (!l.max?.[id]) {
+      l.max = l.max || {};
+      if (fim) { l.max[id] = v.min * 60; l.fim = { ...(l.fim || {}), [id]: true }; } else l.max[id] = maxSeg;
+    }
+    marcarVideo(p, l, id, rep);
+    l.dur = (l.dur || 0) + Math.round(st.real); // só o tempo treinado de verdade (o que foi pulado não conta)
+    save();
+    const seg = l.max[id];
+    document.getElementById("nj-dlg")?.close();
+    toast(fim ? "Até o fim, sem Max Out! 🏆 Treino salvo ✓" : antes.length && seg > Math.max(...antes) ? `Novo recorde de Max Out: ${mmss(seg)}! 🏆` : "Treino salvo ✓", 3500);
+    if (insFeito(p, k) !== era) render(); else insRefazer(p, id);
+  }
+  function njSair() {
+    if (!njSt) return;
+    if (njSt.fim) { if (confirm("Sair sem salvar o treino?")) document.getElementById("nj-dlg").close(); return; }
+    const tocando = !!njSt.desde; njTocar(false);
+    if (njPos() < 5 || confirm("Sair do treino? Dá para continuar de onde parou depois.")) document.getElementById("nj-dlg").close();
+    else if (tocando) njTocar(true);
+  }
+  function njClique(e) {
+    const b = e.target.closest("[data-nj]"); if (!b || !njSt) return;
+    const a = b.dataset.nj;
+    if (a === "play") njTocar(!njSt.desde);
+    else if (a === "pul") { const i = Math.max(njSt.i, 0) + 1; if (i < njSt.passos.length) njIr(i); else { njSt.real = njReal(); njSt.acum = njSt.total; njSt.desde = 0; njDesenhar(true); } }
+    else if (a === "ant") njIr(njPos() - njSt.passos[Math.max(njSt.i, 0)].ini > 3 ? njSt.i : njSt.i - 1);
+    else if (a === "max" && njSt.max === null) { njSt.max = Math.floor(njPos()); njVib(200); njGuardar(); njDesenhar(true); }
+    else if (a === "som") { S.njMudo = !S.njMudo; save(); b.textContent = S.njMudo ? "🔇" : "🔊"; b.setAttribute("aria-pressed", String(!S.njMudo)); }
+    else if (a === "sair") njSair();
+    else if (a === "salvar") njSalvar(njSt.max, b.dataset.fim === "1" && njSt.max === null && !S[njSt.p].logs[njSt.k]?.max?.[njSt.id]);
+  }
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-nj-form]"); if (!f) return;
+    e.preventDefault();
+    const seg = segDe(f.querySelector("input").value);
+    if (seg === null || !njSt || seg > njSt.total) { toast("Digite o tempo como mm:ss (ex.: 12:30)."); return; }
+    njSt.max = seg; njSalvar(seg, false);
+  });
+
   /* ---------- Cronômetro dos treinos em vídeo ----------
      Fica salvo (S.vtimer = { p, k, ini }) para sobreviver a recarregar a página ou bloquear o celular.
      Ao pausar, o tempo soma em log.dur. Esse tempo vai para o Supabase e entra no ranking "Tempo" da guilda. */
@@ -4322,21 +4514,20 @@
      O XP é um só (troca de trilha mantém o XP e as formaturas). O Caminho do Monge ("plano") fica sempre liberado como apoio.
      ========================================================== */
   const TRILHAS = {
-    insanos: { nome: "Insanos", ic: "🔥", desc: "MAX:30 e depois o Insanity: treinos em vídeo, em casa" },
+    insanos: { get nome() { return temInsanity() ? "Insanos" : "Ninja"; }, ic: "🔥", get desc() { return temInsanity() ? "MAX:30 e depois o Insanity: treinos em vídeo, em casa" : "Caminho do Ninja: HIIT em casa, com cronômetro e o movimento na tela"; } },
     academia: { nome: "Academia", ic: "🏋️", desc: "Hipertrofia: o Coach monta a ficha (adaptação e depois hipertrofia)" },
     calistenia: { nome: "Calistenia", ic: "🤸", desc: "Calistenia 21 dias no seu nível e depois o Caminho do Monge" },
     cross: { nome: "Cross", ic: "⏱️", desc: "O WOD do seu box: tire uma foto do quadro e eu lanço o treino" },
-    hibrido: { nome: "Híbridos", ic: "⚡", desc: "Vídeos do Insanos + academia ou calistenia (3 + 2 dias)" },
+    hibrido: { nome: "Híbridos", ic: "⚡", get desc() { return temInsanity() ? "Vídeos do Insanos + academia ou calistenia (3 + 2 dias)" : "HIIT do Ninja + academia ou calistenia (3 + 2 dias)"; } },
     ...(RUNC.length ? { corrida: { nome: "Corrida", ic: "🏃", desc: "Corrida ou treino híbrido: o Coach mistura corrida com força (academia ou peso do corpo)" } } : {}),
   };
   // Insanity (vídeos com direitos de terceiros): só para o grupo fechado, liberado pelo admin no console.
-  // Sem acesso, as trilhas de vídeo (Insanos e Híbridos) somem e o caminho padrão vira a Calistenia.
+  // Sem acesso, as trilhas Insanos e Híbridos seguem com o Caminho do Ninja (HIIT do app, sem vídeo) no lugar do MAX:30 e do Insanity.
   // Enquanto o app não perguntou ao banco (S.acessoInsanity indefinido), quem já tem treinos do Insanity continua com acesso.
   // Atenção: S.insanity é o programa (logs e início), por isso o acesso fica em S.acessoInsanity.
   const temInsanity = () => S.acessoInsanity === true || donoAtivo()
     || (S.acessoInsanity === undefined && ["insanity", "insanity60"].some((k) => Object.keys(S[k]?.logs || {}).length > 0));
-  const TRILHAS_VIDEO = new Set(["insanos", "hibrido"]);
-  const trilhaOk = (k) => !!TRILHAS[k] && (!TRILHAS_VIDEO.has(k) || temInsanity());
+  const trilhaOk = (k) => !!TRILHAS[k];
   const trilhasVisiveis = () => Object.entries(TRILHAS).filter(([k]) => trilhaOk(k));
   const trilha = () => (trilhaOk(S.trilha) ? S.trilha : temInsanity() ? "insanos" : "calistenia");
   const forcaHibrido = () => (S.forca === "c21" && IA.c21 ? "c21" : "hiper");
@@ -4384,6 +4575,7 @@
     if (t === "calistenia") return [{ k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "cross") return [{ k: "box", prog: "cf", nome: "WOD do box", p: null }];
     if (t === "corrida" && IA.run) return [{ k: "base-corrida", prog: "run", nome: "Base de corrida", p: () => progIA("run", 4) }, { k: "performance", prog: "run", nome: "Performance", p: null }]; // o WOD vem do box: sem etapas, XP por sessão
+    if (!temInsanity() && VP.ninja) return [{ k: "ninja", prog: "ninja", nome: "Caminho do Ninja", p: () => progVideo("ninja") }, { k: "ciclos", prog: "ninja", nome: "Novos ciclos", p: null }]; // sem o grupo fechado
     return [max30, ...ins, { k: "ciclos", prog: VP.insanity60 ? "insanity60" : "insanity", nome: "Novos ciclos", p: null }]; // insanos e híbridos
   }
   function etapaAtual(t = trilha()) {
@@ -4412,6 +4604,7 @@
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
   function liberado(k) {
     if (k === "plano" || donoAtivo()) return true;
+    if (VP[k]?.aberto) return true; // Caminho do Ninja: sem direitos de terceiros, liberado para todos
     if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
     if (k === "xt") return !!IA.xt; // Treino do Mestre: aparece em todas as trilhas
     const es = etapasDe(), at = etapaAtual();
@@ -6481,6 +6674,7 @@
     else if (t.id === "iniciar") t.textContent = toggleTimer();
     else if (t.hasAttribute("data-ins-carregar")) { t.disabled = true; carregarVideos(true, t.closest(".ex.ins")?.dataset.ins).then((ok) => { if (ok) toast("Vídeos carregados ✓ Toque em Assistir."); else t.disabled = false; }); }
     else if (t.hasAttribute("data-ins-play")) abrirVideo(t.dataset.insPlay);
+    else if (t.hasAttribute("data-nj-play")) njAbrir(t.dataset.p, t.dataset.njPlay, t.dataset.k, t.dataset.rep || "");
     else if (t.hasAttribute("data-vt-toggle")) vtAlternar(t.closest(".vtimer"));
     else if (t.hasAttribute("data-vt-edit")) vtAjustar(t.closest(".vtimer"));
     else if (t.dataset.insNoDia) {
@@ -6994,7 +7188,7 @@
   function programaTexto() {
     const sem = PROGRAMA.map((s, w) => [`## Semana ${w + 1} · ${s.nome}`, s.nota.replace(/<[^>]+>/g, ""),
       ...s.dias.map((t, d) => `### ${DIAS[d]} · ${t.foco} · ${t.titulo}${t.obs ? ` (${t.obs})` : ""}\n${(t.ex || []).map((e) => "- " + linhaEx(e)).join("\n")}`)].join("\n"));
-    const ins = VPROGS.map((P) => [`# Programa paralelo: ${P.nome} (vídeos, ${P.semanas.length} semanas${P.selo ? `, ${P.selo}` : ""})`,
+    const ins = VPROGS.map((P) => [`# Programa paralelo: ${P.nome} (${P.player ? "HIIT tocado pelo player do app, sem vídeo" : "vídeos"}, ${P.semanas.length} semanas${P.selo ? `, ${P.selo}` : ""})`,
       P.coach || "",
       ...P.semanas.map((s, w) => `## Semana ${w + 1} (${s.nome}): ${s.dias.map((t, d) => `${DIAS[d]}: ${t.titulo}`).join(" | ")}`),
       `Vídeos: ${P.videos.map((v) => `${v.nome}${v.min ? ` (${v.min} min)` : ""} — ${v.desc}${v.musculos ? ` Músculos: ${v.musculos}.` : ""}`).join("; ")}`,
@@ -8187,11 +8381,11 @@
     if ((r.objetivo === "correr" || r.local === "rua") && tem("corrida")) return "corrida";
     if (r.local === "academia" || r.local === "halteres" || r.objetivo === "massa") return "academia";
     if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
-    return temInsanity() ? "insanos" : "calistenia";
+    return temInsanity() || VP.ninja ? "insanos" : "calistenia";
   }
   // Onde dá para treinar em cada caminho (o Cross é sempre no box)
   const LOCAL_DA_TRILHA = { academia: ["academia", "halteres"], calistenia: ["casa", "barra", "rua"], insanos: ["casa", "rua", "academia"], corrida: ["rua", "casa", "barra", "halteres", "academia"], hibrido: ["casa", "barra", "halteres", "academia", "rua"] };
-  const MESTRE_TXT = { insanos: "HIIT e cardio em vídeo", calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
+  const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
   function quizPassos(modo, r) {
     if (modo !== "onboarding") return [...QUIZ];
     // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
