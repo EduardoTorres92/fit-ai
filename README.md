@@ -2,7 +2,7 @@
 
 ![FIT.AI: o mestre Kenji em pixel art na página de entrada](docs/capa.jpg)
 
-App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude, da Anthropic). Você escolhe seu mestre, ganha XP a cada série e evolui de **Recruta a Imortal**. O Coach monta o treino de Insanity, academia, calistenia, corrida, cross ou híbrido e acompanha cada repetição.
+App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude, da Anthropic). Você escolhe seu mestre, ganha XP a cada série e evolui de **Recruta a Imortal**. O Coach monta o treino de academia, calistenia, corrida ou cross e acompanha cada repetição.
 
 **▶ Ver ao vivo:** https://fitai.eduardotorres-dev.com.br
 
@@ -13,7 +13,7 @@ App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude
 ## O jogo
 
 - **Seis mestres, seis estilos.** O app olha o que você treina de verdade e te dá um estilo, cada um com seu mestre e sua mestra:
-  - 🥷 **Ninja** (Kenji e Yuna): vídeos do Insanity.
+  - 🥷 **Ninja** (Kenji e Yuna): HIIT e cardio.
   - 🥋 **Monge** (Tenzin e Mei): calistenia.
   - 🛡️ **Gladiador** (Tito e Lívia): academia.
   - 🏹 **Batedor** (Zion e Kaya): corrida.
@@ -24,7 +24,7 @@ App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude
 - **Missões do dia:** treino, água, abdômen e desafio da semana, com bônus para quem cumpre todas.
 - **Desafio do Recruta:** 7 dias sem academia, em três fases (Despertar, Dungeon e chefe final). Dá para fazer sozinho ou em dupla, com convite e avisos.
 - **Ficha de atleta:** quiz de entrada com rank e os atributos FOR, AGI, RES e DIS, que passam a ser calculados pelos treinos reais.
-- **Conquistas:** dezenas de selos, do primeiro treino à maratona, passando por Hyrox, subida e treinos do Insanity feitos "até o fim", sem Max Out.
+- **Conquistas:** dezenas de selos, do primeiro treino à maratona, passando por Hyrox e subida.
 
 ## O Coach de IA
 

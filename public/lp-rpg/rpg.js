@@ -4,7 +4,7 @@
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SPR = (e, g, c) => `./assets/estilos/sprites/${e}-${g}-${c}.webp`;
   const ESTILOS = [
-    { k: "ninja", nome: "Ninja", ic: "🥷", m: "Kenji", f: "Yuna", trilha: "Insanos", lema: "Rápidos e explosivos, vivem dos vídeos." },
+    { k: "ninja", nome: "Ninja", ic: "🥷", m: "Kenji", f: "Yuna", trilha: "HIIT e cardio", lema: "Rápidos e explosivos, vivem do cardio." },
     { k: "monge", nome: "Monge", ic: "🥋", m: "Tenzin", f: "Mei", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita." },
     { k: "gladiador", nome: "Gladiador", ic: "🛡️", m: "Tito", f: "Lívia", trilha: "Academia", lema: "Arena, carga e glória." },
     { k: "batedor", nome: "Batedor", ic: "🏹", m: "Zion", f: "Kaya", trilha: "Corrida", lema: "Os primeiros a chegar, os últimos a cansar." },
