@@ -9600,7 +9600,9 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     }
     const ms = missoesDe(hojeKey), okM = ms.filter((m) => m.ok).length;
     const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim;
-    return `<section class="screen has-toolbar acamp enx-home">
+    // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
+    // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
+    return `<section class="screen has-toolbar acamp enx-home"><div class="enx-grid"><div class="enx-a">
       <div class="enx-banner"><img class="enx-cena" src="${A("banner-home-cena.jpg")}" alt="">${sp ? `<img class="enx-sprite" src="${sp}" alt="${esc(n.classe)} animado">` : `<img class="enx-sprite enx-av" src="${avatarClasse(n.slug)}" alt="">`}</div>
       <div class="enx-card">
         <div class="enx-oi"><h1>Olá, ${esc(primeiroNome())}!</h1><span class="enx-seq${seq ? "" : " zero"}">🔥 ${seq} ${seq === 1 ? "dia" : "dias"} de sequência</span></div>
@@ -9614,10 +9616,12 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
         <p class="enx-sub">${esc(sub)}</p>
         <a class="enx-iniciar${iniciar ? "" : " sec"}" href="${href}">${iniciar ? "⚔️ " : ""}${botao}</a>
         ${!feitoHoje && w !== "E" ? `<a class="enx-mini" href="#/treino/E/0">Sem tempo? Treino de emergência de 15 min ›</a>` : ""}
-        <hr>
+      </div></div>
+      <div class="enx-b"><div class="enx-card enx-card-b">
+        <hr class="enx-junta">
         <div class="enx-row"><b>Progresso semanal</b><span>${fs} de ${meta} treinos</span></div>
         <div class="enx-semana" style="--n:${meta}">${[...Array(meta)].map((_, i) => `<i class="${i < fs ? "on" : ""}"></i>`).join("")}</div>
-        <details class="enx-missoes"${enxMsAberto ? " open" : ""}>
+        <details class="enx-missoes"${enxMsAberto || matchMedia("(min-width: 1024px)").matches ? " open" : ""}>
           <summary><b>Missões</b><span>${okM} de ${ms.length} concluídas</span></summary>
           <div class="enx-ms">${ms.map((m) => `<div class="enx-m${m.ok ? " ok" : ""}"><span class="enx-m-ic">${m.ok ? "✓" : m.ic}</span><p>${esc(m.t)}<small>${esc(m.ok ? `+${XP.missao} XP` : m.fmt(m.valor, m.alvoV))}</small></p></div>`).join("")}</div>
           <p class="enx-bonus">${okM >= ms.length ? `Todas cumpridas: +${XP.missoesTodas} XP de bônus` : `Cumpra todas e ganhe +${XP.missoesTodas} XP de bônus`}</p>
@@ -9629,7 +9633,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
         : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>` : ""}
-    </section>`;
+    </div></div></section>`;
   }
   function acampTopo() {
     const n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = feitosSemana();
