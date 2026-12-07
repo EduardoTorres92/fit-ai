@@ -163,3 +163,24 @@ html[data-tema="escuro"] body.enxuto .toolbar { background: rgba(22, 21, 31, .97
   background-size: 250% 250%; animation: cg-holo 3.2s linear infinite; }
 @keyframes cg-holo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .cg-holo::after { animation: none; } }
+
+/* Treino do Mestre: tela de começar */
+.ms-intro p { line-height: 1.5; }
+.ms-eqs { display: flex; flex-direction: column; gap: 10px; }
+.ms-eq { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 14px; background: var(--card, rgba(255,255,255,.03)); }
+.ms-eq > img { width: 52px; height: 52px; object-fit: contain; flex: none; image-rendering: pixelated; }
+.ms-eq > div:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ms-eq small { opacity: .75; font-size: 12.5px; line-height: 1.35; }
+.ms-tag { align-self: flex-start; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #ffd66b; }
+.ms-tag.leve { color: #8fc9ff; }
+.ms-eq-acoes { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.ms-btn { padding: 7px 12px; font-size: 13px; }
+.ms-ok { font-weight: 700; color: #7ee2a8; font-size: 13px; }
+.ms-eq.ok { opacity: .8; }
+.ms-nota { margin-top: 8px; }
+.ms-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ms-opts.ms-dias { grid-template-columns: repeat(2, 1fr); }
+.ms-opt { display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.15)); background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.ms-opt small { opacity: .7; font-size: 11.5px; line-height: 1.3; }
+.ms-opt.on { border-color: #3b6cff; background: rgba(59,108,255,.15); }
+.ms-comecar { width: 100%; margin-top: 16px; }
