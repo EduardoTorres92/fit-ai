@@ -1,4 +1,4 @@
-/* FIT.AI — Treino do Mestre: as 21 fichas do treinador, em ordem (3 por semana, 7 semanas).
+/* FIT.AI — Treino do Mestre Ronin: as 21 fichas do treinador, em ordem (3 por semana, 7 semanas).
    Cada treino tem ciclos ({ voltas, descanso no fim da volta em s, ex }); cada exercício usa um id de public/xtreme.js.
    Um id aparece uma vez por treino (onde o treinador repetia, entrou uma variação parecida). O app monta o plano
    sem IA: nível (voltas e repetições) e troca do que a pessoa não tem (ver mestrePlano em app.js). */
