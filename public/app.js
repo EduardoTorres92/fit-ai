@@ -4367,11 +4367,18 @@
     requestAnimationFrame(() => t.classList.add("on"));
     setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, 2600);
   }
+  const DLG_FILA = [];
   function dlgGami(html, ok = "Bora!") {
     let d = document.getElementById("gami-dlg");
-    if (!d) { d = document.createElement("dialog"); d.id = "gami-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-gami-ok]")) d.close(); }); }
+    if (!d) { d = document.createElement("dialog"); d.id = "gami-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-gami-ok]")) d.close(); });
+      d.addEventListener("close", () => { const prox = DLG_FILA.shift(); if (prox) setTimeout(() => dlgGami(...prox), 250); }); }
+    // Já tem um modal aberto (nível, classe, carta): o novo entra na fila em vez de atropelar
+    // (só entre modais de comemoração; formulários e escolhas continuam trocando o conteúdo na hora)
+    const celebra = (h) => /gami-carta|class="htc|gami-crest|ar-dlg/.test(h);
+    if (d.open && celebra(html) && celebra(d.innerHTML)) { DLG_FILA.push([html, ok]); return; }
     d.innerHTML = `<div class="gami-box">${html}<button class="btn btn-blue" data-gami-ok>${esc(ok)}</button></div>`;
     if (!d.open) d.showModal();
+    requestAnimationFrame(() => { htcInit(); tiltCartas(d); });
   }
   function modalNivel(n, novaClasse, cartaNova = false) {
     dlgGami(`<div class="gami-carta"><img src="${cartaClasse(n.slug)}" alt="Carta da classe ${esc(n.classe)}"></div>
@@ -8910,40 +8917,60 @@
   /* Cartas de incursão: arte bônus (assets/incursoes/<k>.webp) para quem causou dano numa incursão em que o chefe caiu.
      S.incCartas = { <arteKey>: data em que ganhou } (sincroniza em perfis.config.incCartas). */
   const INC_ARTE = INC.filter((x) => x.arte);
-  /* ---------- Cartas de guilda: missão exclusiva de uma guilda ----------
-     Entrar na guilda não dá a carta: depois de entrar, a pessoa precisa cumprir a missão.
-     S.cartasGuilda = { k: data em que ganhou } (sincroniza em perfis.config.cartasGuilda); S.cgEntrou = { k: data em que entrou }. */
+  /* ---------- Cartas de guilda: missões e eventos exclusivos de uma guilda ----------
+     Entrar na guilda não dá a carta: a pessoa precisa cumprir a missão (depois de entrar) ou competir no evento (no dia).
+     S.cartasGuilda = { k: data em que ganhou } (sincroniza em perfis.config.cartasGuilda); S.cgEntrou = { k: data em que entrou };
+     S.cgVou = { k: data } (confirmou que vai ao evento; a lista de quem vai sai dos posts da guilda com treino.evento = k).
+     holo: a carta abre com o foil holográfico (Holo Trading Card), e a textura escurecida fica em <img>-g.webp. */
+  const AGUIA = "1f077fdc-9f72-4c43-9181-5a9523fd5bfc";
   const CARTAS_GUILDA = [
-    { k: "aguia", nome: "O Caminho da Águia", guilda: "Equipe Águia", grupo: "1f077fdc-9f72-4c43-9181-5a9523fd5bfc", ic: "🦅", km: 5,
+    { k: "troia", nome: "Troia Up Race", guilda: "Equipe Águia", grupo: AGUIA, ic: "🏛️", holo: true,
+      img: "assets/guildas/troia-up-race.webp", tex: "assets/guildas/troia-up-race-g.webp", mini: "assets/guildas/mini/troia-up-race.webp",
+      evento: { data: "2027-01-24", ate: "2027-01-31", sub: "Sorocaba 2027", desc: "Corrida de obstáculos" },
+      missao: "Compita na Troia Up Race em 24/01 e registre a sua prova",
+      vale: (a) => a.data === "2027-01-24" && (a.tipo === "obstaculos" || a.prova),
+      post: "🏛️ Competi na Troia Up Race com a Equipe Águia e ganhei a carta holográfica!" },
+    { k: "aguia", nome: "O Caminho da Águia", guilda: "Equipe Águia", grupo: AGUIA, ic: "🦅",
       img: "assets/guildas/caminho-da-aguia.webp", mini: "assets/guildas/mini/caminho-da-aguia.webp",
-      missao: "Corra 5 km de uma vez ou participe de uma prova de corrida", post: "🦅 Cumpri a missão da Equipe Águia e ganhei a carta O Caminho da Águia!" },
+      missao: "Corra 5 km de uma vez ou participe de uma prova de corrida",
+      vale: (a) => a.prova || Number(a.km) >= 5,
+      post: "🦅 Cumpri a missão da Equipe Águia e ganhei a carta O Caminho da Águia!" },
   ];
   const cgMembro = (x) => (G.grupos || []).some((g) => g.id === x.grupo);
   const cgTem = (x) => !!S.cartasGuilda?.[x.k];
-  // A corrida que cumpre a missão (depois de entrar): 5 km ou mais de uma vez, ou uma prova de qualquer distância
+  const cgFase = (x) => (!x.evento ? "missao" : hojeKey < x.evento.data ? "antes" : hojeKey <= x.evento.ate ? "aberto" : "fim");
+  const cgFaltam = (x) => diffDays(hoje, parseKey(x.evento.data));
+  const cgDiaTxt = (k) => `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][parseKey(k).getDay()]}, ${ddmm(k)}`;
+  // A corrida que cumpre: missão = depois de entrar; evento = no dia do evento
   function cgCorridaQueVale(x) {
-    const desde = S.cgEntrou?.[x.k]; if (!desde) return null;
-    const ok = Object.entries(S.corrida.logs || {}).filter(([d]) => d >= desde && d <= hojeKey).sort(([a], [b]) => (a < b ? -1 : 1))
-      .flatMap(([d, l]) => (l.itens || []).map((a) => ({ ...a, data: d }))).filter((a) => ehCorrida(a.tipo) && (a.prova || Number(a.km) >= x.km));
-    return ok[0] || null;
+    const desde = x.evento ? x.evento.data : S.cgEntrou?.[x.k]; if (!desde) return null;
+    return Object.entries(S.corrida.logs || {}).filter(([d]) => d >= desde && d <= hojeKey).sort(([a], [b]) => (a < b ? -1 : 1))
+      .flatMap(([d, l]) => (l.itens || []).map((a) => ({ ...a, data: d }))).find((a) => ehCorrida(a.tipo) && x.vale(a)) || null;
   }
+  const cgKm = (c) => (c.km ? ` de ${String(c.km).replace(".", ",")} km` : "");
+  const cgCartaGrande = (x, on = true) => x.holo && on
+    ? holoCard({ img: x.img, tex: x.tex, back: `<div class="ar-verso"><b>${esc(x.nome)}</b><span>💎 Holográfica</span><small>${esc(x.guilda)}${S.cartasGuilda?.[x.k] ? ` · ${ddmm(S.cartasGuilda[x.k])}` : ""}</small></div>`, label: `carta ${x.nome}` }).replace('class="htc"', 'class="htc cg-htc" data-htc-force="1"')
+    : `<div class="gami-carta alb-grande cg-carta${on ? "" : " cg-off"}"><img src="${x.img}" alt="Carta ${esc(x.nome)}"></div>`;
   let cgChecando = false;
   async function cgChecar() {
     if (!uid || !sb || cgChecando || !G.grupos) return;
-    const pend = CARTAS_GUILDA.filter((x) => cgMembro(x) && !cgTem(x)); if (!pend.length) return;
+    const pend = CARTAS_GUILDA.filter((x) => cgMembro(x) && !cgTem(x) && cgFase(x) !== "antes" && cgFase(x) !== "fim"); if (!pend.length) return;
+    // Outro modal aberto (nível, classe, outra carta): espera ele fechar para a carta não atropelar
+    const dlg = document.getElementById("gami-dlg");
+    if (dlg?.open) { if (!dlg.dataset.cgEspera) { dlg.dataset.cgEspera = "1"; dlg.addEventListener("close", () => { delete dlg.dataset.cgEspera; setTimeout(cgChecar, 500); }, { once: true }); } return; }
     cgChecando = true;
     try {
       for (const x of pend) {
-        if (!S.cgEntrou?.[x.k]) {
+        if (!x.evento && !S.cgEntrou?.[x.k]) {
           const { data } = await sb.from("membros").select("entrou_em").eq("grupo_id", x.grupo).eq("usuario_id", uid).maybeSingle();
           if (!data?.entrou_em) continue;
           S.cgEntrou = { ...(S.cgEntrou || {}), [x.k]: keyOf(new Date(data.entrou_em)) }; save();
         }
         const c = cgCorridaQueVale(x); if (!c) continue;
         S.cartasGuilda = { ...(S.cartasGuilda || {}), [x.k]: c.data }; save();
-        if (S.autoPost !== false) sb.from("posts").insert({ grupo_id: x.grupo, usuario_id: uid, texto: `${x.post} (${c.prova ? "prova" : "corrida"}${c.km ? ` de ${String(c.km).replace(".", ",")} km` : ""})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
-        dlgGami(`<div class="gami-carta alb-grande cg-carta"><img src="${x.img}" alt="Carta ${esc(x.nome)}"></div><p class="gami-k">Carta exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
-          <p class="note">Missão cumprida com a sua ${c.prova ? "prova" : "corrida"}${c.km ? ` de ${String(c.km).replace(".", ",")} km` : ""} em ${ddmm(c.data)}. A carta foi para o seu álbum.</p>`, "Voar alto 🦅");
+        if (S.autoPost !== false) sb.from("posts").insert({ grupo_id: x.grupo, usuario_id: uid, texto: `${x.post} (${c.prova || x.evento ? "prova" : "corrida"}${cgKm(c)})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
+        dlgGami(`${cgCartaGrande(x)}<p class="gami-k">Carta ${x.holo ? "holográfica " : ""}exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
+          <p class="note">${x.evento ? `Você competiu na ${esc(x.nome)} em ${ddmm(c.data)}` : `Missão cumprida com a sua ${c.prova ? "prova" : "corrida"}${cgKm(c)} em ${ddmm(c.data)}`}. A carta foi para o seu álbum.${x.holo ? " Incline ou arraste para ver o brilho." : ""}</p>`, "Voar alto 🦅");
         render(); break;
       }
     } catch (e) { console.error("cartas de guilda", e); }
@@ -8952,12 +8979,43 @@
   function cgAbrirCarta(k) {
     const x = CARTAS_GUILDA.find((c) => c.k === k); if (!x) return;
     const tem = cgTem(x);
-    dlgGami(`<div class="gami-carta alb-grande cg-carta${tem ? "" : " cg-off"}"><img src="${x.img}" alt="Carta ${esc(x.nome)}"></div><p class="gami-k">Carta exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
-      <p class="note">${tem ? `Conquistada em ${ddmm(S.cartasGuilda[x.k])}.` : `Missão: ${esc(x.missao)}. Vale a partir do dia em que você entrou na guilda.`}</p>`, "Fechar");
+    dlgGami(`${cgCartaGrande(x, tem)}<p class="gami-k">Carta ${x.holo ? "holográfica " : ""}exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
+      <p class="note">${tem ? `Conquistada em ${ddmm(S.cartasGuilda[x.k])}.` : x.evento ? `${esc(x.evento.desc)} em ${cgDiaTxt(x.evento.data)}, ${esc(x.evento.sub.replace(/ \d{4}$/, ""))}. Quem competir e registrar a prova leva a carta.` : `Missão: ${esc(x.missao)}. Vale a partir do dia em que você entrou na guilda.`}</p>`, "Fechar");
   }
-  // Card na Taverna, só na guilda dona da carta
-  function cgMissaoHtml(g) {
-    const x = CARTAS_GUILDA.find((c) => c.grupo === g?.id); if (!x) return "";
+  // Quem confirmou presença no evento (posts da guilda marcados com o evento)
+  const CG_VAO = {};
+  function cgCarregarVao(x) {
+    const c = CG_VAO[x.k]; if (!sb || (c && Date.now() - c.em < 60000)) return;
+    CG_VAO[x.k] = { em: Date.now(), ids: c?.ids || null };
+    sb.from("posts").select("usuario_id").eq("grupo_id", x.grupo).eq("treino->>evento", x.k).limit(200).then(({ data, error }) => {
+      if (error) return; CG_VAO[x.k].ids = [...new Set((data || []).map((p) => p.usuario_id))];
+      if (location.hash.startsWith("#/grupo")) render();
+    });
+  }
+  async function cgVou(k) {
+    const x = CARTAS_GUILDA.find((c) => c.k === k); if (!x || !uid || !sb || S.cgVou?.[k]) return;
+    S.cgVou = { ...(S.cgVou || {}), [k]: hojeKey }; save();
+    CG_VAO[k] = { em: Date.now(), ids: [...new Set([...(CG_VAO[k]?.ids || []), uid])] }; render();
+    const { error } = await sb.from("posts").insert({ grupo_id: x.grupo, usuario_id: uid, texto: `${x.ic} Vou competir na ${x.nome} (${x.evento.sub}) em ${ddmm(x.evento.data)}! Quem mais vai?`, foto: null, treino: { auto: true, evento: k } });
+    toast(error ? "Não consegui avisar a guilda agora. Tente de novo." : "Presença confirmada! A guilda foi avisada no mural.");
+    if (error) { delete S.cgVou[k]; save(); CG_VAO[k].em = 0; render(); }
+  }
+  function cgEventoHtml(x) {
+    const f = cgFase(x), tem = cgTem(x); if (f === "fim" && !tem) return "";
+    cgCarregarVao(x);
+    const ids = CG_VAO[x.k]?.ids || [], eu = !!S.cgVou?.[x.k] || ids.includes(uid), n = cgFaltam(x);
+    const nomes = ids.map((id) => (id === uid ? "Você" : String(G.perfis[id]?.nome || "").trim().split(/\s+/)[0])).filter(Boolean);
+    const quando = f === "antes" ? (n === 1 ? "amanhã" : `faltam ${n} dias`) : f === "aberto" && hojeKey === x.evento.data ? "é hoje!" : f === "aberto" ? `registre até ${ddmm(x.evento.ate)}` : "encerrado";
+    return `<div class="ac-card cg-missao cg-evento${tem ? " feita" : ""}">
+      <button type="button" class="cg-poster cg-holo" data-cg-carta="${x.k}" aria-label="Ver a carta ${esc(x.nome)}"><img src="${x.mini}" alt="">${tem ? "" : `<span class="carta-lock">🔒</span>`}</button>
+      <div><p class="ac-k dourado">📅 Próximo evento · ${cgDiaTxt(x.evento.data)} · ${quando}</p><b>${esc(x.nome)} · ${esc(x.evento.sub)}</b>
+        <small>${tem ? `✓ Você competiu. A carta holográfica está no seu álbum.` : `${esc(x.evento.desc)}. Quem competir leva a carta holográfica exclusiva da ${esc(x.guilda)}.`}</small>
+        ${nomes.length ? `<small class="cg-vao">👥 ${nomes.length === 1 ? "Vai" : "Vão"}: ${esc(nomes.slice(0, 6).join(", "))}${nomes.length > 6 ? ` e mais ${nomes.length - 6}` : ""}</small>` : ""}
+        ${tem ? "" : f === "antes" ? (eu ? `<span class="cg-ok">✓ Você confirmou presença</span>` : `<button type="button" class="btn btn-blue cg-btn" data-cg-vou="${x.k}">🏛️ Vou competir</button>`)
+          : `<button type="button" class="btn btn-blue cg-btn" data-cg-prova="${x.k}">🏅 Registrar minha prova</button>`}</div>
+    </div>`;
+  }
+  function cgMissaoCard(x) {
     const tem = cgTem(x);
     return `<div class="ac-card cg-missao${tem ? " feita" : ""}">
       <button type="button" class="cg-poster" data-cg-carta="${x.k}" aria-label="Ver a carta ${esc(x.nome)}"><img src="${x.mini}" alt="">${tem ? "" : `<span class="carta-lock">🔒</span>`}</button>
@@ -8966,22 +9024,28 @@
         ${tem ? "" : `<button type="button" class="btn btn-blue cg-btn" data-cg-registrar>🏃 Registrar corrida ou prova</button>`}</div>
     </div>`;
   }
+  // Cards na Taverna, só na guilda dona da carta: eventos primeiro, depois as missões
+  const cgMissaoHtml = (g) => CARTAS_GUILDA.filter((c) => c.grupo === g?.id).map((x) => (x.evento ? cgEventoHtml(x) : cgMissaoCard(x))).join("");
   function cgHomeLink() {
-    const x = CARTAS_GUILDA.find((c) => cgMembro(c) && !cgTem(c)); if (!x) return "";
+    const ev = CARTAS_GUILDA.find((c) => c.evento && cgMembro(c) && !cgTem(c) && (cgFase(c) === "aberto" || (cgFase(c) === "antes" && cgFaltam(c) <= 14)));
+    if (ev) return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${ev.grupo}"><span>${ev.ic}</span><b>${esc(ev.nome)} · ${cgFase(ev) === "antes" ? (cgFaltam(ev) === 1 ? "amanhã" : `em ${cgFaltam(ev)} dias`) : "registre sua prova"}</b><small>Quem competir leva a carta holográfica da ${esc(ev.guilda)}</small></a>`;
+    const x = CARTAS_GUILDA.find((c) => !c.evento && cgMembro(c) && !cgTem(c)); if (!x) return "";
     return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${x.grupo}"><span>${x.ic}</span><b>Missão da ${esc(x.guilda)}</b><small>${esc(x.missao)} e leve a carta ${esc(x.nome)}</small></a>`;
   }
   // Álbum: aparece para quem tem a carta ou é da guilda
   function cgAlbumHtml() {
     const vis = CARTAS_GUILDA.filter((x) => cgTem(x) || cgMembro(x)); if (!vis.length) return "";
     return `<div class="alb-sec"><div class="alb-h"><span>🏰 Cartas de guilda</span><small>${vis.filter(cgTem).length}/${vis.length}</small></div>
-      <p class="alb-d">Cartas exclusivas de uma guilda: só quem é dela pode conquistar, cumprindo a missão.</p>
+      <p class="alb-d">Cartas exclusivas de uma guilda: só quem é dela pode conquistar, cumprindo a missão ou competindo no evento.</p>
       <div class="alb-grade">${vis.map((x) => cgTem(x)
-        ? `<button type="button" class="alb-it" data-cg-carta="${x.k}" aria-label="Abrir a carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"></button>`
-        : `<button type="button" class="alb-it off" data-cg-carta="${x.k}" aria-label="Ver a missão da carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(x.nome)}</small></button>`).join("")}</div></div>`;
+        ? `<button type="button" class="alb-it${x.holo ? " cg-holo" : ""}" data-cg-carta="${x.k}" aria-label="Abrir a carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"></button>`
+        : `<button type="button" class="alb-it off" data-cg-carta="${x.k}" aria-label="Ver como ganhar a carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(x.nome)}</small></button>`).join("")}</div></div>`;
   }
   document.addEventListener("click", (e) => {
     const c = e.target.closest?.("[data-cg-carta]"); if (c) { e.preventDefault(); cgAbrirCarta(c.dataset.cgCarta); return; }
     if (e.target.closest?.("[data-cg-registrar]")) { ativConfirmar({ tipo: "corrida" }); return; }
+    const v = e.target.closest?.("[data-cg-vou]"); if (v) { cgVou(v.dataset.cgVou); return; }
+    const p = e.target.closest?.("[data-cg-prova]"); if (p) { const x = CARTAS_GUILDA.find((y) => y.k === p.dataset.cgProva); if (x) ativConfirmar({ tipo: "obstaculos", data: x.evento.data, prova: true, titulo: x.nome }); return; }
     const s = e.target.closest?.("[data-cg-sel]"); if (s && G.grupos?.some((g) => g.id === s.dataset.cgSel) && G.sel !== s.dataset.cgSel) { G.sel = s.dataset.cgSel; G.carregadoEm = 0; }
   });
   const incArte = (k) => { const ak = incArteKey(k); return ak ? `assets/incursoes/${ak}.webp` : null; };
@@ -9319,8 +9383,30 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       <div class="htc__face htc__front"><canvas class="htc__canvas" aria-hidden="true"></canvas></div>
       <div class="htc__face htc__back">${back}</div></div></div>`;
   }
-  // Efeito holográfico desligado por enquanto: vai voltar como recompensa rara (missões), para valer mais.
+  // O foil holográfico (WebGL) fica para as cartas raras (data-htc-force: Diamante da Arena, cartas de evento).
+  // As outras cartas mantêm o movimento do card: inclinação pelo dedo ou mouse e o balanço sozinho quando parada.
   const HOLO_ATIVO = false;
+  const htcMov = (reduced) => { let ax = 0, ay = 0; const t0 = performance.now();
+    return (tgt) => { const now = (performance.now() - t0) / 1000;
+      const dx = !reduced && !tgt.active ? Math.sin(now * 0.41) * 14 * 0.34 : 0, dy = !reduced && !tgt.active ? Math.cos(now * 0.27) * 14 * 0.46 : 0;
+      const k = reduced ? 1 : 0.12; ax += ((tgt.active ? tgt.ax : 0) + dx - ax) * k; ay += ((tgt.active ? tgt.ay : 0) + dy - ay) * k; return [ax, ay, now]; }; };
+  const htcAlvo = (el, e, m = 14) => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / Math.max(r.width, 1), y = (e.clientY - r.top) / Math.max(r.height, 1);
+    return { ax: Math.max(-m, Math.min(m, (0.5 - y) * 2 * m)), ay: Math.max(-m, Math.min(m, (x - 0.5) * 2 * m)), active: true }; };
+  // Cartas soltas (modais de classe, álbum, incursão, guilda): o mesmo movimento, com um brilho que acompanha a inclinação
+  function tiltCartas(root = document) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.querySelectorAll(".gami-carta:not([data-tilt])").forEach((c) => {
+      const img = c.querySelector("img"); if (!img) return;
+      c.dataset.tilt = "1"; const mov = htcMov(reduced); let tgt = { active: false };
+      c.addEventListener("pointermove", (e) => (tgt = htcAlvo(c, e)));
+      ["pointerleave", "pointercancel"].forEach((ev) => c.addEventListener(ev, () => (tgt = { active: false })));
+      const f = () => { if (!c.isConnected || c.closest("dialog")?.open === false) { delete c.dataset.tilt; return; }
+        const [ax, ay] = mov(tgt); c.style.setProperty("--rx", `${ax.toFixed(2)}deg`); c.style.setProperty("--ry", `${ay.toFixed(2)}deg`);
+        c.style.setProperty("--gx", `${(50 + ay * 3).toFixed(1)}%`); c.style.setProperty("--gy", `${(50 - ax * 3).toFixed(1)}%`);
+        if (!reduced) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+  }
   function htcInit() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelectorAll(".htc[data-htc]:not([data-htc-on])").forEach((root) => {
@@ -9336,7 +9422,9 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ["pointerleave", "pointercancel"].forEach((ev) => card.addEventListener(ev, () => (tgt = { ax: 0, ay: 0, active: false })));
       const aplicar = () => { card.style.transform = `rotateX(${ax.toFixed(1)}deg) rotateY(${(ay + (flipped ? 180 : 0)).toFixed(1)}deg)`; };
       const gl = HOLO_ATIVO || root.dataset.htcForce ? canvas.getContext("webgl2", { alpha: false, antialias: false }) : null;
-      if (!gl) { canvas.replaceWith(Object.assign(new Image(), { src: root.dataset.htcImg, className: "htc__canvas", alt: "" })); aplicar(); return; }
+      if (!gl) { canvas.replaceWith(Object.assign(new Image(), { src: root.dataset.htcImg, className: "htc__canvas", alt: "" }));
+        const mov = htcMov(reduced), so = () => { if (!root.isConnected) return; [ax, ay] = mov(tgt); aplicar(); if (!reduced) requestAnimationFrame(so); };
+        requestAnimationFrame(so); return; }
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
       const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, HTC_VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, HTC_FRAG)); gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.replaceWith(Object.assign(new Image(), { src: root.dataset.htcImg, className: "htc__canvas", alt: "" })); return; }
