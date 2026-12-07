@@ -4241,9 +4241,10 @@
   };
   // Insanity (vídeos com direitos de terceiros): só para o grupo fechado, liberado pelo admin no console.
   // Sem acesso, as trilhas de vídeo (Insanos e Híbridos) somem e o caminho padrão vira a Calistenia.
-  // Enquanto o app não perguntou ao banco (S.insanity indefinido), quem já tem treinos do Insanity continua com acesso
-  const temInsanity = () => S.insanity === true || donoAtivo()
-    || (S.insanity === undefined && ["insanity", "insanity60"].some((k) => Object.keys(S[k]?.logs || {}).length > 0));
+  // Enquanto o app não perguntou ao banco (S.acessoInsanity indefinido), quem já tem treinos do Insanity continua com acesso.
+  // Atenção: S.insanity é o programa (logs e início), por isso o acesso fica em S.acessoInsanity.
+  const temInsanity = () => S.acessoInsanity === true || donoAtivo()
+    || (S.acessoInsanity === undefined && ["insanity", "insanity60"].some((k) => Object.keys(S[k]?.logs || {}).length > 0));
   const TRILHAS_VIDEO = new Set(["insanos", "hibrido"]);
   const trilhaOk = (k) => !!TRILHAS[k] && (!TRILHAS_VIDEO.has(k) || temInsanity());
   const trilhasVisiveis = () => Object.entries(TRILHAS).filter(([k]) => trilhaOk(k));
@@ -8508,8 +8509,8 @@
       const { data, error } = await sb.rpc("meu_plano");
       if (error) return; // banco sem a função ainda: mantém como estava
       if (data?.plano) {
-        const mudou = S.plano !== data.plano || !!S.insanity !== !!data.insanity;
-        S.plano = data.plano; S.planoAte = data.ate || null; S.insanity = !!data.insanity; save();
+        const mudou = S.plano !== data.plano || S.acessoInsanity !== !!data.insanity;
+        S.plano = data.plano; S.planoAte = data.ate || null; S.acessoInsanity = !!data.insanity; save();
         if (mudou) { if (!liberado(principal())) escolherPrograma(etapaAtual().prog); render(); }
       }
     } catch {}
