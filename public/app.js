@@ -3,7 +3,8 @@
   "use strict";
 
   // ?v= força o navegador a buscar de novo as artes trocadas (assets ficam 7 dias em cache)
-  const A = (f) => `assets/${f}${/^(cards\/|login|banner-)/.test(f) ? "?v=mestres1" : ""}`;
+  // Fotos grandes (cards, banners, login) saem em WebP redimensionado: bem mais leve que o JPG original
+  const A = (f) => (/^(cards\/|login|banner-)/.test(f) ? `assets/${f.replace(/\.jpg$/, ".webp")}?v=mestres2` : `assets/${f}`);
   const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
   const INICIAIS = ["S", "T", "Q", "Q", "S", "S", "D"];
   const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -4197,6 +4198,8 @@
   const ESTILO_DA_TRILHA = { insanos: "ninja", academia: "gladiador", calistenia: "monge", cross: "berserker", corrida: "batedor", hibrido: "ronin" };
   const estiloComNiveis = () => { try { const e = estiloAtual().slug || ESTILO_DA_TRILHA[trilha()]; return NIVEIS_ARTE.has(e) ? e : null; } catch { return null; } };
   const avatarClasse = (slug) => { const e = estiloComNiveis(), g = sexoArte(); return e ? `assets/estilos/niveis/avatar/${e}-${g}-${slug}.webp` : `assets/classes/avatar/${slug}-${g}.webp`; };
+  // Miniatura (200 px) das cartas para galerias e álbum: a carta inteira (600x900) só abre ao tocar
+  const mini = (src) => String(src || "").replace(/^(assets\/(?:estilos\/niveis|classes\/cartas))\/([^/]+\.webp)/, "$1/mini/$2");
   const cartaClasse = (slug, g = sexoArte()) => { const e = estiloComNiveis(); return e ? `assets/estilos/niveis/${e}-${g}-${slug}.webp` : `assets/classes/cartas/${slug}-${g}.webp`; };
   /* ==========================================================
      Álbum de cartas. S.album = { estilo: índice da classe mais alta já alcançada nesse estilo }.
@@ -4219,7 +4222,7 @@
     return CLASSES.slice(antes + 1, n.ci + 1).map((_, i) => [e, antes + 1 + i]);
   }
   function galeriaCartas(n) {
-    return `<div class="carta-gal">${CLASSES.map(([slug, nome], i) => `<div class="carta-it${i === n.ci ? " on" : i > n.ci ? " off" : ""}"><img src="${cartaClasse(slug)}" alt="${esc(nome)}${i > n.ci ? " (bloqueada)" : ""}" loading="lazy">${i > n.ci ? `<span class="carta-lock">🔒</span>` : ""}</div>`).join("")}</div>
+    return `<div class="carta-gal">${CLASSES.map(([slug, nome], i) => `<div class="carta-it${i === n.ci ? " on" : i > n.ci ? " off" : ""}"><img src="${mini(cartaClasse(slug))}" alt="${esc(nome)}${i > n.ci ? " (bloqueada)" : ""}" loading="lazy" decoding="async" width="96" height="144">${i > n.ci ? `<span class="carta-lock">🔒</span>` : ""}</div>`).join("")}</div>
       <a class="alb-link" href="#/album">🃏 Ver álbum de cartas · ${albumQtd()}/${albumTotal()} ›</a>
       <p class="arte-lbl">Gênero do personagem</p><div class="seg arte-seg"><button class="${sexoArte() === "m" ? "on" : ""}" data-arte="m">♂ Masculino</button><button class="${sexoArte() === "f" ? "on" : ""}" data-arte="f">♀ Feminino</button></div>`;
   }
@@ -5822,8 +5825,21 @@
     if (tab) tab.scrollIntoView({ inline: "center", block: "nearest" });
     const aba = document.querySelector(".seg.prog.rolar a.on");
     if (aba) aba.parentElement.scrollLeft = aba.offsetLeft - (aba.parentElement.clientWidth - aba.offsetWidth) / 2;
+    if (!preCarregado) preCarregarAbas();
   }
   window.addEventListener("hashchange", render);
+  // Depois da primeira tela, baixa em segundo plano as imagens das outras abas: a troca de aba fica instantânea
+  let preCarregado = false;
+  function preCarregarAbas() {
+    if (preCarregado || !S.logado || !S.onboarded) return;
+    preCarregado = true;
+    const vai = () => {
+      const n = meuNivel(), pk = principal(), x = progDe(pk);
+      const lista = [A("banner-home-cena.jpg"), A("banner-plano.jpg"), meuSprite(), cartaClasse(n.slug), avatarClasse(n.slug), x?.banner ? A(x.banner) : null];
+      for (const src of new Set(lista.filter(Boolean))) { const i = new Image(); i.decoding = "async"; i.src = src; }
+    };
+    (window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => { try { vai(); } catch {} }, { timeout: 3000 });
+  }
 
   /* ---------- Contas (Supabase Auth): e-mail e senha ou Google ---------- */
   const SB_URL = "https://thckpqzvvjujuseqeusz.supabase.co";
@@ -7771,8 +7787,8 @@
         return `<div class="alb-sec${e === eAt ? " atual" : ""}"><div class="alb-h"><span>${E.ic} ${esc(E.nome)}</span><small>${albumQtdEstilo(e)}/${CLASSES.length}${e === eAt ? " · seu estilo" : ""}</small></div>
           <p class="alb-d">Quem ${esc(E.desc)}</p>
           <div class="alb-grade">${CLASSES.map(([slug, nome], ci) => albumTem(e, ci)
-            ? `<button class="alb-it" data-carta="${e}|${ci}" aria-label="Abrir a carta ${esc(E.nome)} ${esc(nome)}"><img src="${cartaDe(e, slug, g)}" alt="" loading="lazy"></button>`
-            : `<div class="alb-it off" title="Chegue a ${esc(nome)} como ${esc(E.nome)}"><img src="${cartaDe(e, slug, g)}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(nome)}</small></div>`).join("")}</div></div>`; }).join("")}
+            ? `<button class="alb-it" data-carta="${e}|${ci}" aria-label="Abrir a carta ${esc(E.nome)} ${esc(nome)}"><img src="${mini(cartaDe(e, slug, g))}" alt="" loading="lazy"></button>`
+            : `<div class="alb-it off" title="Chegue a ${esc(nome)} como ${esc(E.nome)}"><img src="${mini(cartaDe(e, slug, g))}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(nome)}</small></div>`).join("")}</div></div>`; }).join("")}
       <div class="alb-sec"><div class="alb-h"><span>⚔️ Chefes da Arena</span><small>${arena().filter((c) => c.nivel).length}/${ARENA.length} derrotados</small></div>
         <p class="alb-d">Cada nível vencido muda a cor da carta: Bronze, Prata, Ouro e Diamante holográfico.</p>
         <div class="alb-grade">${arena().map((c) => `<button type="button" class="alb-it ar-alb" data-ar="${c.k}" aria-label="${esc(c.nome)}">${arCartaHtml(c)}</button>`).join("")}</div></div>

@@ -119,3 +119,12 @@ html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 2
 .pro-tela .pro-btn.feito { background: rgba(224, 176, 79, .16); color: var(--ouro); }
 .pro-tela .pro-acao small { font-size: 12px; color: #a9a6bd; max-width: 300px; }
 .lnk-pro { color: #e0b04f; font-weight: 700; }
+
+/* ---------- Troca de tela mais rápida ----------
+   A entrada da tela era um fade de 280 ms a partir de opacidade 0: o celular parecia demorar.
+   Agora é curta e já começa visível. A barra de baixo perde o blur (caro em Android a cada quadro). */
+body.enxuto .screen { animation: enx-entra 140ms var(--ease-out); }
+@keyframes enx-entra { from { opacity: .55; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+body.enxuto .toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
+html[data-tema="escuro"] body.enxuto .toolbar { background: rgba(22, 21, 31, .97); }
+@media (prefers-reduced-motion: reduce) { body.enxuto .screen { animation: none; } }
