@@ -3661,7 +3661,7 @@
         const { error } = await sb.from("agua").upsert(aguaPend.map((r) => ({ usuario_id: uid, data: r.data, ml: Math.min(20000, r.ml), meta: Math.min(10000, Math.max(500, r.meta)), atualizado_em: new Date().toISOString() })));
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -3959,7 +3959,7 @@
     if (!km && !tempo) return null;
     const n = (v, a1, b) => (Number(v) >= a1 && Number(v) <= b ? Math.round(Number(v)) : 0);
     return { tipo: a.tipo, ...(km ? { km } : {}), ...(tempo ? { tempo } : {}), ...(n(a.elev, 1, 10000) ? { elev: n(a.elev, 1, 10000) } : {}), ...(n(a.fc, 40, 230) ? { fc: n(a.fc, 40, 230) } : {}),
-      ...(n(a.kcal, 1, 10000) ? { kcal: n(a.kcal, 1, 10000) } : {}), ...(a.app ? { app: String(a.app).slice(0, 30) } : {}), ...(a.titulo ? { titulo: String(a.titulo).slice(0, 60) } : {}) };
+      ...(n(a.kcal, 1, 10000) ? { kcal: n(a.kcal, 1, 10000) } : {}), ...(a.app ? { app: String(a.app).slice(0, 30) } : {}), ...(a.titulo ? { titulo: String(a.titulo).slice(0, 60) } : {}), ...(a.prova === true ? { prova: true } : {}) };
   }
   function ativTitulo(a) { const t = ATIV[a.tipo] || ATIV.corrida; return `${t.nome}${a.km ? ` ${String(a.km).replace(".", ",")} km` : a.tempo ? ` ${fmtDur(a.tempo)}` : ""}`; }
   const hmsDe = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
@@ -4064,11 +4064,12 @@
       dl.addEventListener("submit", (e) => {
         e.preventDefault();
         const f = e.target, dia = /^\d{4}-\d{2}-\d{2}$/.test(f.data.value) && f.data.value <= hojeKey && f.data.value >= keyOf(addDays(hoje, -7)) ? f.data.value : hojeKey;
-        const it = ativLimpa({ ...JSON.parse(f.dataset.extra || "{}"), tipo: f.tipo.value, km: Number(String(f.km.value).replace(",", ".")), tempo: segAtiv(f.tempo.value), elev: f.elev.value, fc: f.fc.value });
+        const it = ativLimpa({ ...JSON.parse(f.dataset.extra || "{}"), tipo: f.tipo.value, km: Number(String(f.km.value).replace(",", ".")), tempo: segAtiv(f.tempo.value), elev: f.elev.value, fc: f.fc.value, prova: !!f.prova?.checked });
         if (!it) { toast("Preencha a distância ou o tempo."); return; }
         const l = S.corrida.logs[dia] || { itens: [] };
         l.itens = [...(l.itens || []), it].slice(0, 10); S.corrida.logs[dia] = l;
         save(); dl.close(); render(); toast(`${ATIV[it.tipo].ic} ${ativTitulo(it)} registrada · +${xpAtiv(it)} XP`, 3500);
+        setTimeout(() => cgChecar(), 1200);
       });
     }
     const extra = { ...(a.app ? { app: a.app } : {}), ...(a.titulo ? { titulo: a.titulo } : {}), ...(a.kcal ? { kcal: a.kcal } : {}) };
@@ -4084,6 +4085,7 @@
         <label class="field"><span class="field-lbl">Elevação (m)</span><input name="elev" inputmode="numeric" value="${a.elev || ""}" placeholder="opcional"></label>
         <label class="field"><span class="field-lbl">FC média</span><input name="fc" inputmode="numeric" value="${a.fc || ""}" placeholder="opcional"></label>
       </div>
+      <label class="ativ-prova"><input type="checkbox" name="prova"${a.prova ? " checked" : ""}><span><b>🏅 Foi uma prova</b><small>Corrida de rua, trail ou outra prova com largada e número de peito</small></span></label>
       <p class="ativ-prev note"></p>
       <div class="ativ-acoes"><button type="button" class="btn btn-outline" data-ativ-cancelar>Cancelar</button><button class="btn btn-blue">Salvar</button></div></form>`;
     if (!dl.open) dl.showModal();
@@ -4693,7 +4695,7 @@
     } catch (e) { console.error("grupos", e); G.erro = true; G.carregadoEm = Date.now(); if (!G.grupos) G.grupos = []; }
     G.carregando = false;
     if (/^#\/(grupo|home|recruta)/.test(location.hash)) render();
-    if (!G.erro) setTimeout(d7PopupConvite, 700);
+    if (!G.erro) { setTimeout(d7PopupConvite, 700); setTimeout(cgChecar, 1500); }
   }
   async function carregarGrupo(id) {
     const ms = await sb.from("membros").select("usuario_id").eq("grupo_id", id);
@@ -4876,6 +4878,7 @@
         </div>
       </div>
       ${tavMissao(g)}
+      ${cgMissaoHtml(g)}
       ${cfGuildaWodCard()}
       ${rankingSemanaHtml()}
       <div class="section ac-extras tav-extras">
@@ -5055,7 +5058,7 @@
     } catch { return null; }
   }
   // Perfil de outra pessoa: a carta e o álbum saem do que ela sincronizou (perfis.config) e dos treinos dela
-  const membroCfg = (id) => (id === uid ? { xp: meuNivel().xp, arte: sexoArte(), album: S.album, incCartas: S.incCartas, d7Feito: S.d7Feito } : pfDe(id)?.config || {});
+  const membroCfg = (id) => (id === uid ? { xp: meuNivel().xp, arte: sexoArte(), album: S.album, incCartas: S.incCartas, cartasGuilda: S.cartasGuilda, d7Feito: S.d7Feito } : pfDe(id)?.config || {});
   const membroG = (id) => { const c = membroCfg(id); return id === uid ? sexoArte() : c.arte === "f" || (c.arte !== "m" && c.quiz?.sexo === "f") ? "f" : "m"; };
   function membroTitulo(id) { const f = membroCfg(id).d7Feito; return f && D7[f.k] ? `<span class="pf-titulo">🎖️ ${esc(D7[f.k].titulo)}</span>` : ""; }
   function cartaMembroHtml(id, rows) {
@@ -5070,9 +5073,10 @@
     const cfg = membroCfg(id), al = cfg.album || {}, g = membroG(id), incC = cfg.incCartas || {};
     const cartas = ESTILOS_ORDEM.flatMap((e) => CLASSES.slice(0, Math.min(CLASSES.length, (al[e] ?? -1) + 1)).map(([slug, nome]) => ({ e, slug, nome })));
     const incOk = (k) => !!incC[k] || INC_CLA.some((c) => c.img === k && incC[c.k]);
-    const incDesbloq = INC_ARTE.filter((x) => incOk(x.k));
+    const incDesbloq = INC_ARTE.filter((x) => incOk(x.k)), cgDe = CARTAS_GUILDA.filter((x) => cfg.cartasGuilda?.[x.k]);
     return `<div><div class="sec-head"><h2>Álbum de cartas</h2><span>${cartas.length}/${albumTotal()}</span></div>
       ${cartas.length ? `<div class="mb-album">${cartas.map((x) => `<img src="${cartaDe(x.e, x.slug, g)}" alt="${esc(ESTILOS[x.e].nome)} ${esc(x.nome)}" title="${esc(ESTILOS[x.e].nome)} ${esc(x.nome)}" loading="lazy">`).join("")}</div>` : `<p class="note small">Nenhuma carta ainda.</p>`}
+      ${cgDe.length ? `<div class="sec-head mb-sub"><h2>Cartas de guilda</h2><span>${cgDe.length}</span></div><div class="mb-album mb-inc">${cgDe.map((x) => `<img src="${x.img}" alt="${esc(x.nome)}" title="${esc(x.nome)}" loading="lazy">`).join("")}</div>` : ""}
       ${incDesbloq.length ? `<div class="sec-head mb-sub"><h2>Cartas de incursão</h2><span>${incDesbloq.length}</span></div><div class="mb-album mb-inc">${incDesbloq.map((x) => `<img src="${incArte(x.k)}" alt="${esc(x.nome)}" title="${esc(x.nome)}" loading="lazy">`).join("")}</div>` : ""}</div>`;
   }
   function conquistasMembroHtml(id) {
@@ -5993,7 +5997,7 @@
   async function aoLogar(session) {
     const u = session.user, novo = uid !== u.id;
     // Outra conta neste aparelho: não mistura os treinos de uma pessoa com os da outra
-    if (S.contaId && S.contaId !== u.id) { S.logs = {}; VKEYS.forEach((p) => (S[p] = vazioVP())); S.conquistas = {}; S.onboarded = false; S.dono = false; S.graduadoMax30 = null; S.formaturas = {}; S.trilha = null; S.forca = null; S.desafiosN = 0; xpAntes = null; G.grupos = null; }
+    if (S.contaId && S.contaId !== u.id) { S.logs = {}; VKEYS.forEach((p) => (S[p] = vazioVP())); S.conquistas = {}; S.cartasGuilda = null; S.cgEntrou = null; S.onboarded = false; S.dono = false; S.graduadoMax30 = null; S.formaturas = {}; S.trilha = null; S.forca = null; S.desafiosN = 0; xpAntes = null; G.grupos = null; }
     S.contaId = u.id;
     uid = u.id;
     evento("abriu");
@@ -6020,6 +6024,7 @@
       if (perfil.config.nivel && !S.nivel) S.nivel = perfil.config.nivel;
       if (perfil.config.incXp && typeof perfil.config.incXp === "object" && !S.incXp) S.incXp = perfil.config.incXp;
       if (perfil.config.incCartas && typeof perfil.config.incCartas === "object") S.incCartas = { ...perfil.config.incCartas, ...(S.incCartas || {}) };
+      if (perfil.config.cartasGuilda && typeof perfil.config.cartasGuilda === "object") S.cartasGuilda = { ...perfil.config.cartasGuilda, ...(S.cartasGuilda || {}) };
       if (perfil.config.arena && typeof perfil.config.arena === "object" && !S.arena) { S.arena = perfil.config.arena; S.arenaVisto = perfil.config.arenaVisto || S.arenaVisto; }
       if (Array.isArray(perfil.config.inventario) && !Array.isArray(S.inventario)) S.inventario = perfil.config.inventario.filter((x) => typeof x === "string").slice(0, 30);
       if (perfil.config.nutri && !S.nutri) S.nutri = perfil.config.nutri;
@@ -7793,6 +7798,7 @@
       <div class="alb-sec"><div class="alb-h"><span>⚔️ Chefes da Arena</span><small>${arena().filter((c) => c.nivel).length}/${ARENA.length} derrotados</small></div>
         <p class="alb-d">Cada nível vencido muda a cor da carta: Bronze, Prata, Ouro e Diamante holográfico.</p>
         <div class="alb-grade">${arena().map((c) => `<button type="button" class="alb-it ar-alb" data-ar="${c.k}" aria-label="${esc(c.nome)}">${arCartaHtml(c)}</button>`).join("")}</div></div>
+      ${cgAlbumHtml()}
       ${INC_ARTE.length ? `<div class="alb-sec"><div class="alb-h"><span>🛡️ Cartas de incursão</span><small>${INC_ARTE.filter((x) => incCartaTem(x.k)).length}/${INC_ARTE.length}</small></div>
         <p class="alb-d">Ajude a guilda ou o clã a derrubar o chefe de uma incursão e leve a carta dela.</p>
         <div class="alb-grade">${INC_ARTE.map((x) => incCartaTem(x.k)
@@ -8904,6 +8910,80 @@
   /* Cartas de incursão: arte bônus (assets/incursoes/<k>.webp) para quem causou dano numa incursão em que o chefe caiu.
      S.incCartas = { <arteKey>: data em que ganhou } (sincroniza em perfis.config.incCartas). */
   const INC_ARTE = INC.filter((x) => x.arte);
+  /* ---------- Cartas de guilda: missão exclusiva de uma guilda ----------
+     Entrar na guilda não dá a carta: depois de entrar, a pessoa precisa cumprir a missão.
+     S.cartasGuilda = { k: data em que ganhou } (sincroniza em perfis.config.cartasGuilda); S.cgEntrou = { k: data em que entrou }. */
+  const CARTAS_GUILDA = [
+    { k: "aguia", nome: "O Caminho da Águia", guilda: "Equipe Águia", grupo: "1f077fdc-9f72-4c43-9181-5a9523fd5bfc", ic: "🦅", km: 5,
+      img: "assets/guildas/caminho-da-aguia.webp", mini: "assets/guildas/mini/caminho-da-aguia.webp",
+      missao: "Corra 5 km de uma vez ou participe de uma prova de corrida", post: "🦅 Cumpri a missão da Equipe Águia e ganhei a carta O Caminho da Águia!" },
+  ];
+  const cgMembro = (x) => (G.grupos || []).some((g) => g.id === x.grupo);
+  const cgTem = (x) => !!S.cartasGuilda?.[x.k];
+  // A corrida que cumpre a missão (depois de entrar): 5 km ou mais de uma vez, ou uma prova de qualquer distância
+  function cgCorridaQueVale(x) {
+    const desde = S.cgEntrou?.[x.k]; if (!desde) return null;
+    const ok = Object.entries(S.corrida.logs || {}).filter(([d]) => d >= desde && d <= hojeKey).sort(([a], [b]) => (a < b ? -1 : 1))
+      .flatMap(([d, l]) => (l.itens || []).map((a) => ({ ...a, data: d }))).filter((a) => ehCorrida(a.tipo) && (a.prova || Number(a.km) >= x.km));
+    return ok[0] || null;
+  }
+  let cgChecando = false;
+  async function cgChecar() {
+    if (!uid || !sb || cgChecando || !G.grupos) return;
+    const pend = CARTAS_GUILDA.filter((x) => cgMembro(x) && !cgTem(x)); if (!pend.length) return;
+    cgChecando = true;
+    try {
+      for (const x of pend) {
+        if (!S.cgEntrou?.[x.k]) {
+          const { data } = await sb.from("membros").select("entrou_em").eq("grupo_id", x.grupo).eq("usuario_id", uid).maybeSingle();
+          if (!data?.entrou_em) continue;
+          S.cgEntrou = { ...(S.cgEntrou || {}), [x.k]: keyOf(new Date(data.entrou_em)) }; save();
+        }
+        const c = cgCorridaQueVale(x); if (!c) continue;
+        S.cartasGuilda = { ...(S.cartasGuilda || {}), [x.k]: c.data }; save();
+        if (S.autoPost !== false) sb.from("posts").insert({ grupo_id: x.grupo, usuario_id: uid, texto: `${x.post} (${c.prova ? "prova" : "corrida"}${c.km ? ` de ${String(c.km).replace(".", ",")} km` : ""})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
+        dlgGami(`<div class="gami-carta alb-grande cg-carta"><img src="${x.img}" alt="Carta ${esc(x.nome)}"></div><p class="gami-k">Carta exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
+          <p class="note">Missão cumprida com a sua ${c.prova ? "prova" : "corrida"}${c.km ? ` de ${String(c.km).replace(".", ",")} km` : ""} em ${ddmm(c.data)}. A carta foi para o seu álbum.</p>`, "Voar alto 🦅");
+        render(); break;
+      }
+    } catch (e) { console.error("cartas de guilda", e); }
+    cgChecando = false;
+  }
+  function cgAbrirCarta(k) {
+    const x = CARTAS_GUILDA.find((c) => c.k === k); if (!x) return;
+    const tem = cgTem(x);
+    dlgGami(`<div class="gami-carta alb-grande cg-carta${tem ? "" : " cg-off"}"><img src="${x.img}" alt="Carta ${esc(x.nome)}"></div><p class="gami-k">Carta exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
+      <p class="note">${tem ? `Conquistada em ${ddmm(S.cartasGuilda[x.k])}.` : `Missão: ${esc(x.missao)}. Vale a partir do dia em que você entrou na guilda.`}</p>`, "Fechar");
+  }
+  // Card na Taverna, só na guilda dona da carta
+  function cgMissaoHtml(g) {
+    const x = CARTAS_GUILDA.find((c) => c.grupo === g?.id); if (!x) return "";
+    const tem = cgTem(x);
+    return `<div class="ac-card cg-missao${tem ? " feita" : ""}">
+      <button type="button" class="cg-poster" data-cg-carta="${x.k}" aria-label="Ver a carta ${esc(x.nome)}"><img src="${x.mini}" alt="">${tem ? "" : `<span class="carta-lock">🔒</span>`}</button>
+      <div><p class="ac-k dourado">${x.ic} Missão exclusiva da guilda</p><b>${esc(x.nome)}</b>
+        <small>${tem ? `✓ Cumprida em ${ddmm(S.cartasGuilda[x.k])}. A carta está no seu álbum.` : `${esc(x.missao)} e ganhe esta carta. Só quem é da ${esc(x.guilda)} pode conquistar.`}</small>
+        ${tem ? "" : `<button type="button" class="btn btn-blue cg-btn" data-cg-registrar>🏃 Registrar corrida ou prova</button>`}</div>
+    </div>`;
+  }
+  function cgHomeLink() {
+    const x = CARTAS_GUILDA.find((c) => cgMembro(c) && !cgTem(c)); if (!x) return "";
+    return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${x.grupo}"><span>${x.ic}</span><b>Missão da ${esc(x.guilda)}</b><small>${esc(x.missao)} e leve a carta ${esc(x.nome)}</small></a>`;
+  }
+  // Álbum: aparece para quem tem a carta ou é da guilda
+  function cgAlbumHtml() {
+    const vis = CARTAS_GUILDA.filter((x) => cgTem(x) || cgMembro(x)); if (!vis.length) return "";
+    return `<div class="alb-sec"><div class="alb-h"><span>🏰 Cartas de guilda</span><small>${vis.filter(cgTem).length}/${vis.length}</small></div>
+      <p class="alb-d">Cartas exclusivas de uma guilda: só quem é dela pode conquistar, cumprindo a missão.</p>
+      <div class="alb-grade">${vis.map((x) => cgTem(x)
+        ? `<button type="button" class="alb-it" data-cg-carta="${x.k}" aria-label="Abrir a carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"></button>`
+        : `<button type="button" class="alb-it off" data-cg-carta="${x.k}" aria-label="Ver a missão da carta ${esc(x.nome)}"><img src="${x.mini}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(x.nome)}</small></button>`).join("")}</div></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest?.("[data-cg-carta]"); if (c) { e.preventDefault(); cgAbrirCarta(c.dataset.cgCarta); return; }
+    if (e.target.closest?.("[data-cg-registrar]")) { ativConfirmar({ tipo: "corrida" }); return; }
+    const s = e.target.closest?.("[data-cg-sel]"); if (s && G.grupos?.some((g) => g.id === s.dataset.cgSel) && G.sel !== s.dataset.cgSel) { G.sel = s.dataset.cgSel; G.carregadoEm = 0; }
+  });
   const incArte = (k) => { const ak = incArteKey(k); return ak ? `assets/incursoes/${ak}.webp` : null; };
   const incCartaChave = (k) => incArteKey(k) || (S.incCartas?.[k] ? k : null);
   const incCartaTem = (k) => { const ak = incArteKey(k); return !!(ak && S.incCartas?.[ak]) || !!S.incCartas?.[k]; };
@@ -9353,6 +9433,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
           ${pesagemPendente() ? `<div class="enx-pesagem"><b>Pesagem da semana · +${XP.pesagem} XP</b>${pesagemForm(true)}</div>` : ""}
         </details>
       </div>
+      ${cgHomeLink()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
         : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>` : ""}
