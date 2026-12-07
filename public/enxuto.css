@@ -128,3 +128,18 @@ body.enxuto .screen { animation: enx-entra 140ms var(--ease-out); }
 body.enxuto .toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
 html[data-tema="escuro"] body.enxuto .toolbar { background: rgba(22, 21, 31, .97); }
 @media (prefers-reduced-motion: reduce) { body.enxuto .screen { animation: none; } }
+
+/* Cartas de guilda (missão exclusiva) */
+.tav .ac-card.cg-missao, .cg-missao { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; }
+.cg-missao > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cg-missao small { line-height: 1.4; }
+.cg-poster { position: relative; flex: none; width: 72px; padding: 0; border: 2px solid #c9a24a; border-radius: 6px; overflow: hidden; background: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+.cg-poster img { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; }
+.cg-missao:not(.feita) .cg-poster img { filter: grayscale(.55) brightness(.75); }
+.cg-poster .carta-lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; }
+.cg-btn { margin-top: 6px; align-self: flex-start; padding: 8px 14px; font-size: 14px; }
+.cg-carta.cg-off img { filter: grayscale(.6) brightness(.7); }
+.ativ-prova { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line, rgba(255,255,255,.15)); border-radius: 12px; cursor: pointer; }
+.ativ-prova input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.ativ-prova span { display: flex; flex-direction: column; gap: 2px; }
+.ativ-prova small { opacity: .75; font-size: 12px; }
