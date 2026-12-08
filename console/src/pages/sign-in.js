@@ -3,7 +3,7 @@ export function renderSignIn({ modo = "entrar", erro = "" }) {
   return `<div class="sign-wrap">
     <div class="sign-visual" aria-hidden="true">
       <div class="sign-glow"></div>
-      <img src="/assets/login-hero.jpg" alt="" class="sign-photo">
+      <img src="/assets/login-hero.webp" alt="" class="sign-photo">
     </div>
     <section class="sign-panel" aria-labelledby="sign-titulo">
       <img src="/assets/icone-192.png" width="72" height="72" alt="FIT.AI" class="sign-logo">

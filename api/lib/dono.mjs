@@ -1,6 +1,8 @@
 // Confere se o pedido vem do dono do app (ALLOWED_EMAIL).
 // Aceita o token de sessão do Supabase (login do app) e, por compatibilidade, o token antigo do /api/auth.
 import { lerToken, ehTokenProprio, ehEmailDono } from "./sessao.mjs";
+import { claimsDoJwt } from "./jwt-claims.mjs";
+import { sbFetch } from "./sb-fetch.mjs";
 
 // URL e chave publicável do Supabase (são públicas: o app usa as mesmas no navegador)
 const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
@@ -11,11 +13,19 @@ export async function emailDoToken(token) { return (await usuarioDoToken(token))
 export async function usuarioDoToken(token) {
   if (!token) return null;
   if (ehTokenProprio(token)) { const email = await lerToken(token); return email ? { email, id: null } : null; }
-  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, authorization: `Bearer ${token}` } });
-  if (!r.ok) return null;
-  const u = await r.json();
-  // só vale e-mail confirmado (no Google ele já vem confirmado)
-  return u && u.email && (u.email_confirmed_at || u.confirmed_at) ? { email: String(u.email).toLowerCase(), id: u.id || null } : null;
+  try {
+    const r = await sbFetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, authorization: `Bearer ${token}` } });
+    if (r.ok) {
+      const u = await r.json();
+      if (u && u.email && (u.email_confirmed_at || u.confirmed_at)) {
+        return { email: String(u.email).toLowerCase(), id: u.id || null };
+      }
+    }
+  } catch {
+    /* rede / certificado: usa claims do JWT abaixo */
+  }
+  const c = claimsDoJwt(token);
+  return c?.email ? { email: c.email, id: c.id || null } : null;
 }
 
 export async function ehDono(req) {

@@ -1,6 +1,6 @@
 /* FIT.AI — catálogo de exercícios de academia do programa Hipertrofia.
    O Coach AI monta o treino só com estes ids, então todo card tem vídeo e dica de execução.
-   yt = id do vídeo no YouTube (demonstração em português). equip: barra | halter | maquina | polia | corpo | cardio.
+   yt = id do vídeo no YouTube (demonstração em português); null mostra só a busca no YouTube. equip: barra | halter | maquina | polia | corpo | cardio.
    Funciona no navegador (window.FITAI_ACADEMIA) e no servidor (globalThis.FITAI_ACADEMIA). */
 (function (g) {
   const X = (id, nome, grupo, musculos, equip, yt, exec, erros) => ({ id, nome, grupo, musculos, equip, yt, exec, erros });
@@ -35,6 +35,8 @@
       "Em pé, tronco levemente inclinado, braços quase estendidos. Leve a corda até as coxas em arco usando as costas e volte devagar.", "Dobrar os cotovelos (vira tríceps) e balançar o corpo."),
     X("levantamento-terra", "Levantamento terra", "Costas", "Posterior de coxa, glúteos, lombar e trapézio", "barra", "y_FpRdcpyAg",
       "Barra sobre o meio do pé, coluna neutra, peito aberto. Empurre o chão com as pernas e estenda o quadril mantendo a barra rente ao corpo.", "Arredondar as costas, afastar a barra das pernas e hiperestender a lombar no topo."),
+    X("hiperextensao-lombar", "Hiperextensão lombar no banco 45°", "Costas", "Lombar (eretores da espinha), glúteos e posterior de coxa", "maquina", null,
+      "Quadril apoiado na borda da almofada, braços cruzados no peito. Desça o tronco com a coluna neutra e suba até o corpo ficar em linha reta.", "Subir além da linha do corpo (hiperestender a lombar) e descer com impulso."),
     // Ombros e trapézio
     X("desenvolvimento-halteres", "Desenvolvimento com halteres", "Ombros", "Deltoides (anterior e lateral) e tríceps", "halter", "0uB7PH3oFVo",
       "Sentado com encosto, halteres na altura das orelhas. Empurre para cima sem travar os cotovelos e desça controlando.", "Arquear a lombar e descer pouco."),
@@ -46,6 +48,8 @@
       "Polia na altura do rosto, corda com as mãos neutras. Puxe em direção à testa abrindo os cotovelos e girando as mãos para fora.", "Puxar para o peito e inclinar o corpo para trás."),
     X("encolhimento", "Encolhimento com halteres", "Ombros", "Trapézio superior", "halter", "eSXgSjFr4MA",
       "Braços estendidos ao lado do corpo. Suba os ombros em direção às orelhas, segure 1 s e desça tudo.", "Girar os ombros e dobrar os cotovelos."),
+    X("remada-alta", "Remada alta com halteres", "Ombros", "Deltoide lateral e trapézio", "halter", null,
+      "Em pé, halteres (ou barra) à frente das coxas. Puxe rente ao corpo até a linha do peito, cotovelos guiando e um pouco acima dos punhos, e desça devagar.", "Subir os cotovelos acima dos ombros e usar pegada muito fechada."),
     // Bíceps
     X("rosca-direta", "Rosca direta com barra W", "Bíceps", "Bíceps e braquial", "barra", "017j7Gbxipo",
       "Cotovelos colados ao corpo. Suba a barra até a contração máxima e desça até quase estender os braços.", "Balançar o tronco e levar os cotovelos para frente."),
@@ -55,6 +59,12 @@
       "Palmas viradas uma para a outra o tempo todo. Suba os halteres sem mexer os cotovelos e desça devagar.", "Balançar o corpo e abrir os cotovelos."),
     X("rosca-scott", "Rosca Scott com barra W", "Bíceps", "Bíceps (porção curta) e braquial", "barra", "Kh4G5N48EO8",
       "Axilas encostadas no apoio. Desça até quase estender os braços e suba sem tirar os cotovelos do banco.", "Estender o cotovelo de forma brusca embaixo e tirar os braços do apoio."),
+    X("rosca-concentrada", "Rosca concentrada", "Bíceps", "Bíceps (pico) e braquial", "halter", null,
+      "Sentado, cotovelo apoiado na parte interna da coxa. Suba o halter até o ombro sem mexer o braço e desça até quase estender.", "Tirar o cotovelo da coxa e girar o tronco para subir o peso."),
+    X("rosca-polia", "Rosca bíceps na polia", "Bíceps", "Bíceps e braquial", "polia", null,
+      "Em pé de frente para a polia baixa, cotovelos colados ao corpo. Suba a barra até a contração máxima e desça controlando contra o cabo.", "Inclinar o tronco para trás e deixar os cotovelos irem para frente."),
+    X("rosca-punho", "Rosca de punho", "Bíceps", "Antebraço (flexores do punho)", "halter", null,
+      "Antebraços apoiados no banco ou nas coxas, punhos para fora da borda e palmas para cima. Desça o peso dobrando só o punho e suba fechando a mão.", "Mexer os cotovelos e usar carga que obriga a dar trancos."),
     // Tríceps
     X("triceps-corda", "Tríceps na polia com corda", "Tríceps", "Tríceps", "polia", "M-DTY40JG9M",
       "Cotovelos colados ao corpo. Estenda os braços e abra a corda no final, depois volte até 90° sem mexer os ombros.", "Afastar os cotovelos do corpo e inclinar o tronco sobre a corda."),
@@ -62,9 +72,13 @@
       "Deitado, braços apontando para o teto. Dobre só os cotovelos levando a barra até perto da testa e estenda de novo.", "Abrir os cotovelos e mexer os ombros junto."),
     X("triceps-frances", "Tríceps francês com halter", "Tríceps", "Tríceps (cabeça longa)", "halter", "gB-QMYMlHLs",
       "Halter segurado com as duas mãos atrás da cabeça. Estenda os braços para cima mantendo os cotovelos apontados para frente.", "Abrir os cotovelos e arquear a lombar."),
+    X("triceps-coice", "Tríceps coice com halter", "Tríceps", "Tríceps", "halter", null,
+      "Tronco inclinado à frente, costas retas, braço colado ao corpo e paralelo ao chão. Estenda o cotovelo levando o halter para trás e volte até 90°.", "Deixar o braço cair e balançar o halter em vez de mexer só o cotovelo."),
     // Pernas
     X("agachamento-livre", "Agachamento livre com barra", "Pernas", "Quadríceps, glúteos e posterior de coxa", "barra", "WLw3eRGkM5U",
       "Barra no trapézio, pés na largura dos ombros. Desça o quadril para trás e para baixo até pelo menos a paralela, joelhos na linha dos pés, e suba empurrando o chão.", "Joelhos caindo para dentro, calcanhar saindo do chão e arredondar a lombar."),
+    X("agachamento-smith", "Agachamento no smith", "Pernas", "Quadríceps e glúteos", "maquina", null,
+      "Barra do smith no trapézio, pés um pouco à frente da linha da barra. Desça até a coxa ficar paralela ao chão e suba empurrando o pé inteiro. Pés mais afastados e à frente focam mais no glúteo.", "Pés embaixo da barra (sobrecarrega os joelhos) e tirar o calcanhar do chão."),
     X("agachamento-goblet", "Agachamento goblet com halter", "Pernas", "Quadríceps, glúteos e core", "halter", "DF9sXArkDUw",
       "Halter junto ao peito, cotovelos para baixo. Agache com o tronco ereto até os cotovelos tocarem os joelhos e suba.", "Inclinar o tronco à frente e tirar o calcanhar do chão."),
     X("leg-press", "Leg press 45°", "Pernas", "Quadríceps, glúteos e posterior de coxa", "maquina", "waAxlYvtCcI",
@@ -102,6 +116,8 @@
       "Deitado, lombar colada no chão. Eleve as pernas e desça devagar sem deixar a lombar desgrudar.", "Arquear a lombar na descida e usar impulso."),
     X("abdominal-polia", "Abdominal na polia alta", "Abdômen", "Reto abdominal", "polia", "iqIDyRbXAMc",
       "Ajoelhado, corda ao lado da cabeça. Enrole a coluna levando os cotovelos em direção às coxas, sem mexer o quadril.", "Sentar sobre os calcanhares e puxar com os braços."),
+    X("roda-abdominal", "Roda abdominal", "Abdômen", "Core (reto abdominal e transverso), dorsal e ombros", "maquina", null,
+      "Ajoelhado, mãos na roda sob os ombros e abdome contraído. Role à frente só até onde a lombar continua neutra e volte puxando com o abdome.", "Deixar o quadril cair e a lombar arquear ao ir longe demais."),
     // Cardio (sem vídeo: o link abre a busca no YouTube)
     X("esteira", "Cardio na esteira", "Cardio", "Sistema cardiovascular e pernas", "cardio", null,
       "Ritmo em que dá para falar frases curtas (moderado) ou intervalado conforme o plano.", "Segurar no corrimão o tempo todo."),

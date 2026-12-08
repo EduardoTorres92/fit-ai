@@ -1,0 +1,3309 @@
+{
+ "res": [
+  {
+   "n": 1,
+   "noProjeto": "agachamento-sumo",
+   "maisParecido": "agachamento-sumo",
+   "dist": 2.2
+  },
+  {
+   "n": 273,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 40.8
+  },
+  {
+   "n": 274,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 25.8
+  },
+  {
+   "n": 275,
+   "noProjeto": null,
+   "maisParecido": "pulldown-corda",
+   "dist": 27.2
+  },
+  {
+   "n": 276,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 31.8
+  },
+  {
+   "n": 277,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 28.3
+  },
+  {
+   "n": 278,
+   "noProjeto": "supino-reto-barra",
+   "maisParecido": "supino-reto-barra",
+   "dist": 2.1
+  },
+  {
+   "n": 279,
+   "noProjeto": "rosca-direta",
+   "maisParecido": "rosca-direta",
+   "dist": 1.3
+  },
+  {
+   "n": 280,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 41.2
+  },
+  {
+   "n": 281,
+   "noProjeto": null,
+   "maisParecido": "barra-fixa",
+   "dist": 26.6
+  },
+  {
+   "n": 282,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 27.4
+  },
+  {
+   "n": 283,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24.7
+  },
+  {
+   "n": 284,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 25.8
+  },
+  {
+   "n": 285,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 32.5
+  },
+  {
+   "n": 286,
+   "noProjeto": "panturrilha-cal",
+   "maisParecido": "panturrilha-cal",
+   "dist": 1
+  },
+  {
+   "n": 287,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 21.8
+  },
+  {
+   "n": 288,
+   "noProjeto": "abdominal-supra",
+   "maisParecido": "abdominal-supra",
+   "dist": 3.6
+  },
+  {
+   "n": 289,
+   "noProjeto": "triceps-banco",
+   "maisParecido": "triceps-banco",
+   "dist": 2.6
+  },
+  {
+   "n": 290,
+   "noProjeto": "crucifixo-halteres",
+   "maisParecido": "crucifixo-halteres",
+   "dist": 2.1
+  },
+  {
+   "n": 291,
+   "noProjeto": "crucifixo-inverso",
+   "maisParecido": "crucifixo-inverso",
+   "dist": 3.1
+  },
+  {
+   "n": 292,
+   "noProjeto": null,
+   "maisParecido": "supino-reto-halteres",
+   "dist": 23.6
+  },
+  {
+   "n": 293,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 30.8
+  },
+  {
+   "n": 294,
+   "noProjeto": null,
+   "maisParecido": "supino-reto-halteres",
+   "dist": 19.5
+  },
+  {
+   "n": 295,
+   "noProjeto": null,
+   "maisParecido": "crucifixo-halteres",
+   "dist": 30
+  },
+  {
+   "n": 296,
+   "noProjeto": "triceps-frances",
+   "maisParecido": "triceps-frances",
+   "dist": 1.5
+  },
+  {
+   "n": 297,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 22.8
+  },
+  {
+   "n": 298,
+   "noProjeto": null,
+   "maisParecido": "cadeira-extensora",
+   "dist": 24.7
+  },
+  {
+   "n": 299,
+   "noProjeto": null,
+   "maisParecido": "levantamento-terra",
+   "dist": 27.1
+  },
+  {
+   "n": 300,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24.4
+  },
+  {
+   "n": 301,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 28.3
+  },
+  {
+   "n": 302,
+   "noProjeto": "face-pull",
+   "maisParecido": "face-pull",
+   "dist": 3.1
+  },
+  {
+   "n": 303,
+   "noProjeto": "encolhimento",
+   "maisParecido": "encolhimento",
+   "dist": 1.7
+  },
+  {
+   "n": 304,
+   "noProjeto": null,
+   "maisParecido": "crucifixo-halteres",
+   "dist": 30
+  },
+  {
+   "n": 305,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 28.3
+  },
+  {
+   "n": 306,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 22.5
+  },
+  {
+   "n": 307,
+   "noProjeto": "panturrilha-pe",
+   "maisParecido": "panturrilha-pe",
+   "dist": 2
+  },
+  {
+   "n": 308,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 31.2
+  },
+  {
+   "n": 309,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 32.3
+  },
+  {
+   "n": 310,
+   "noProjeto": "paralelas",
+   "maisParecido": "paralelas",
+   "dist": 2.6
+  },
+  {
+   "n": 311,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 28.9
+  },
+  {
+   "n": 312,
+   "noProjeto": "remada-unilateral",
+   "maisParecido": "remada-unilateral",
+   "dist": 1.9
+  },
+  {
+   "n": 313,
+   "noProjeto": "levantamento-terra",
+   "maisParecido": "levantamento-terra",
+   "dist": 2.6
+  },
+  {
+   "n": 314,
+   "noProjeto": "rosca-alternada",
+   "maisParecido": "rosca-alternada",
+   "dist": 2.7
+  },
+  {
+   "n": 315,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 24.6
+  },
+  {
+   "n": 316,
+   "noProjeto": "leg-press",
+   "maisParecido": "leg-press",
+   "dist": 1.8
+  },
+  {
+   "n": 317,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 21.8
+  },
+  {
+   "n": 318,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.5
+  },
+  {
+   "n": 319,
+   "noProjeto": "triceps-testa",
+   "maisParecido": "triceps-testa",
+   "dist": 2.6
+  },
+  {
+   "n": 320,
+   "noProjeto": "supino-inclinado-halteres",
+   "maisParecido": "supino-inclinado-halteres",
+   "dist": 2.9
+  },
+  {
+   "n": 321,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 20.9
+  },
+  {
+   "n": 322,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 29.4
+  },
+  {
+   "n": 323,
+   "noProjeto": null,
+   "maisParecido": "agachamento-goblet",
+   "dist": 23.9
+  },
+  {
+   "n": 324,
+   "noProjeto": null,
+   "maisParecido": "levantamento-terra",
+   "dist": 27.1
+  },
+  {
+   "n": 325,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 32.6
+  },
+  {
+   "n": 326,
+   "noProjeto": "crucifixo-halteres",
+   "maisParecido": "crucifixo-halteres",
+   "dist": 2.3
+  },
+  {
+   "n": 327,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 28.3
+  },
+  {
+   "n": 328,
+   "noProjeto": "barra-fixa",
+   "maisParecido": "barra-fixa",
+   "dist": 2.5
+  },
+  {
+   "n": 329,
+   "noProjeto": null,
+   "maisParecido": "barra-australiana",
+   "dist": 22.9
+  },
+  {
+   "n": 330,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 22.3
+  },
+  {
+   "n": 331,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 22.5
+  },
+  {
+   "n": 332,
+   "noProjeto": "elevacao-lateral",
+   "maisParecido": "elevacao-lateral",
+   "dist": 3.4
+  },
+  {
+   "n": 333,
+   "noProjeto": "agachamento-goblet",
+   "maisParecido": "agachamento-goblet",
+   "dist": 2.4
+  },
+  {
+   "n": 334,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 20.5
+  },
+  {
+   "n": 335,
+   "noProjeto": "puxada-frente",
+   "maisParecido": "puxada-frente",
+   "dist": 3.4
+  },
+  {
+   "n": 336,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 41.2
+  },
+  {
+   "n": 337,
+   "noProjeto": "triceps-corda",
+   "maisParecido": "triceps-corda",
+   "dist": 2.2
+  },
+  {
+   "n": 338,
+   "noProjeto": null,
+   "maisParecido": "barra-fixa",
+   "dist": 26.6
+  },
+  {
+   "n": 339,
+   "noProjeto": "afundo",
+   "maisParecido": "afundo",
+   "dist": 1.4
+  },
+  {
+   "n": 340,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 32.8
+  },
+  {
+   "n": 341,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 26
+  },
+  {
+   "n": 342,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24.4
+  },
+  {
+   "n": 343,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 21.9
+  },
+  {
+   "n": 344,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 29.7
+  },
+  {
+   "n": 345,
+   "noProjeto": "triceps-banco",
+   "maisParecido": "triceps-banco",
+   "dist": 2.6
+  },
+  {
+   "n": 346,
+   "noProjeto": "flexao",
+   "maisParecido": "flexao",
+   "dist": 3.8
+  },
+  {
+   "n": 347,
+   "noProjeto": "desenvolvimento-halteres",
+   "maisParecido": "desenvolvimento-halteres",
+   "dist": 2.7
+  },
+  {
+   "n": 348,
+   "noProjeto": "rosca-martelo",
+   "maisParecido": "rosca-martelo",
+   "dist": 2
+  },
+  {
+   "n": 349,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 32.4
+  },
+  {
+   "n": 350,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 29.7
+  },
+  {
+   "n": 351,
+   "noProjeto": "supino-inclinado-halteres",
+   "maisParecido": "supino-inclinado-halteres",
+   "dist": 2.9
+  },
+  {
+   "n": 352,
+   "noProjeto": null,
+   "maisParecido": "puxada-frente",
+   "dist": 22.2
+  },
+  {
+   "n": 353,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.6
+  },
+  {
+   "n": 354,
+   "noProjeto": "face-pull",
+   "maisParecido": "face-pull",
+   "dist": 3.1
+  },
+  {
+   "n": 355,
+   "noProjeto": "encolhimento",
+   "maisParecido": "encolhimento",
+   "dist": 1.8
+  },
+  {
+   "n": 356,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.4
+  },
+  {
+   "n": 357,
+   "noProjeto": null,
+   "maisParecido": "barra-australiana",
+   "dist": 23.3
+  },
+  {
+   "n": 358,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.6
+  },
+  {
+   "n": 359,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.7
+  },
+  {
+   "n": 360,
+   "noProjeto": "rosca-alternada",
+   "maisParecido": "rosca-alternada",
+   "dist": 2.7
+  },
+  {
+   "n": 361,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 362,
+   "noProjeto": "step-up",
+   "maisParecido": "step-up",
+   "dist": 3.3
+  },
+  {
+   "n": 363,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 18.8
+  },
+  {
+   "n": 364,
+   "noProjeto": null,
+   "maisParecido": "step-up",
+   "dist": 30.8
+  },
+  {
+   "n": 365,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 40.8
+  },
+  {
+   "n": 366,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 29.7
+  },
+  {
+   "n": 367,
+   "noProjeto": "cadeira-abdutora",
+   "maisParecido": "cadeira-abdutora",
+   "dist": 1.8
+  },
+  {
+   "n": 368,
+   "noProjeto": "crucifixo-inverso",
+   "maisParecido": "crucifixo-inverso",
+   "dist": 3.1
+  },
+  {
+   "n": 369,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 34.2
+  },
+  {
+   "n": 370,
+   "noProjeto": "elevacao-pelvica",
+   "maisParecido": "elevacao-pelvica",
+   "dist": 2.3
+  },
+  {
+   "n": 371,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 22
+  },
+  {
+   "n": 372,
+   "noProjeto": "agachamento-livre",
+   "maisParecido": "agachamento-livre",
+   "dist": 2.6
+  },
+  {
+   "n": 373,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 31.8
+  },
+  {
+   "n": 374,
+   "noProjeto": "abdominal-supra",
+   "maisParecido": "abdominal-supra",
+   "dist": 3.6
+  },
+  {
+   "n": 375,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 376,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 22.5
+  },
+  {
+   "n": 377,
+   "noProjeto": "peck-deck",
+   "maisParecido": "peck-deck",
+   "dist": 3.2
+  },
+  {
+   "n": 378,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.6
+  },
+  {
+   "n": 379,
+   "noProjeto": null,
+   "maisParecido": "desenvolvimento-halteres",
+   "dist": 19.6
+  },
+  {
+   "n": 380,
+   "noProjeto": "pulldown-corda",
+   "maisParecido": "pulldown-corda",
+   "dist": 3.2
+  },
+  {
+   "n": 381,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.6
+  },
+  {
+   "n": 382,
+   "noProjeto": "remada-baixa",
+   "maisParecido": "remada-baixa",
+   "dist": 3.3
+  },
+  {
+   "n": 383,
+   "noProjeto": "agachamento-livre",
+   "maisParecido": "agachamento-livre",
+   "dist": 2.6
+  },
+  {
+   "n": 384,
+   "noProjeto": "stiff",
+   "maisParecido": "stiff",
+   "dist": 2.5
+  },
+  {
+   "n": 385,
+   "noProjeto": "crossover",
+   "maisParecido": "crossover",
+   "dist": 2.4
+  },
+  {
+   "n": 386,
+   "noProjeto": "panturrilha-pe",
+   "maisParecido": "panturrilha-pe",
+   "dist": 2.2
+  },
+  {
+   "n": 387,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.5
+  },
+  {
+   "n": 388,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 20.1
+  },
+  {
+   "n": 389,
+   "noProjeto": "supino-reto-halteres",
+   "maisParecido": "supino-reto-halteres",
+   "dist": 2.9
+  },
+  {
+   "n": 390,
+   "noProjeto": "rosca-scott",
+   "maisParecido": "rosca-scott",
+   "dist": 5.3
+  },
+  {
+   "n": 391,
+   "noProjeto": null,
+   "maisParecido": "supino-reto-halteres",
+   "dist": 29.8
+  },
+  {
+   "n": 392,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 393,
+   "noProjeto": "rosca-alternada",
+   "maisParecido": "rosca-alternada",
+   "dist": 2.7
+  },
+  {
+   "n": 394,
+   "noProjeto": "hack",
+   "maisParecido": "hack",
+   "dist": 4.3
+  },
+  {
+   "n": 395,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.5
+  },
+  {
+   "n": 396,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.6
+  },
+  {
+   "n": 397,
+   "noProjeto": null,
+   "maisParecido": "step-up",
+   "dist": 18.4
+  },
+  {
+   "n": 398,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 28.9
+  },
+  {
+   "n": 399,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 24.6
+  },
+  {
+   "n": 400,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.2
+  },
+  {
+   "n": 401,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 18.6
+  },
+  {
+   "n": 402,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.6
+  },
+  {
+   "n": 403,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.1
+  },
+  {
+   "n": 404,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 405,
+   "noProjeto": null,
+   "maisParecido": "step-up",
+   "dist": 18.4
+  },
+  {
+   "n": 406,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 407,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 408,
+   "noProjeto": "afundo-peso-corpo",
+   "maisParecido": "afundo-peso-corpo",
+   "dist": 3
+  },
+  {
+   "n": 409,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.6
+  },
+  {
+   "n": 410,
+   "noProjeto": null,
+   "maisParecido": "pulldown-corda",
+   "dist": 27.2
+  },
+  {
+   "n": 411,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.5
+  },
+  {
+   "n": 412,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 413,
+   "noProjeto": "triceps-corda",
+   "maisParecido": "triceps-corda",
+   "dist": 2.3
+  },
+  {
+   "n": 414,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.7
+  },
+  {
+   "n": 415,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 416,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 417,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 34.2
+  },
+  {
+   "n": 418,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.7
+  },
+  {
+   "n": 419,
+   "noProjeto": "cadeira-abdutora",
+   "maisParecido": "cadeira-abdutora",
+   "dist": 1.8
+  },
+  {
+   "n": 420,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 31.2
+  },
+  {
+   "n": 421,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.6
+  },
+  {
+   "n": 422,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 31.9
+  },
+  {
+   "n": 423,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 23.6
+  },
+  {
+   "n": 424,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 425,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 426,
+   "noProjeto": "supino-reto-barra",
+   "maisParecido": "supino-reto-barra",
+   "dist": 2.3
+  },
+  {
+   "n": 427,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 428,
+   "noProjeto": "leg-press",
+   "maisParecido": "leg-press",
+   "dist": 2.1
+  },
+  {
+   "n": 429,
+   "noProjeto": "agachamento-bulgaro",
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 2.3
+  },
+  {
+   "n": 430,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 431,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 432,
+   "noProjeto": null,
+   "maisParecido": "cadeira-extensora",
+   "dist": 17.3
+  },
+  {
+   "n": 433,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.7
+  },
+  {
+   "n": 434,
+   "noProjeto": null,
+   "maisParecido": "agachamento-livre",
+   "dist": 23.1
+  },
+  {
+   "n": 435,
+   "noProjeto": null,
+   "maisParecido": "barra-fixa",
+   "dist": 27.4
+  },
+  {
+   "n": 436,
+   "noProjeto": "step-up",
+   "maisParecido": "step-up",
+   "dist": 3.3
+  },
+  {
+   "n": 437,
+   "noProjeto": "afundo",
+   "maisParecido": "afundo",
+   "dist": 1.5
+  },
+  {
+   "n": 438,
+   "noProjeto": null,
+   "maisParecido": "desenvolvimento-halteres",
+   "dist": 22.7
+  },
+  {
+   "n": 439,
+   "noProjeto": "encolhimento",
+   "maisParecido": "encolhimento",
+   "dist": 1.8
+  },
+  {
+   "n": 440,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 441,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 19.3
+  },
+  {
+   "n": 442,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 18.4
+  },
+  {
+   "n": 443,
+   "noProjeto": "barra-australiana",
+   "maisParecido": "barra-australiana",
+   "dist": 3
+  },
+  {
+   "n": 444,
+   "noProjeto": null,
+   "maisParecido": "abdominal-supra",
+   "dist": 29.5
+  },
+  {
+   "n": 445,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 30.2
+  },
+  {
+   "n": 446,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 23.8
+  },
+  {
+   "n": 447,
+   "noProjeto": null,
+   "maisParecido": "agachamento-livre",
+   "dist": 24.4
+  },
+  {
+   "n": 448,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21.1
+  },
+  {
+   "n": 449,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 18.4
+  },
+  {
+   "n": 450,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 20.3
+  },
+  {
+   "n": 451,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21.2
+  },
+  {
+   "n": 452,
+   "noProjeto": "triceps-frances",
+   "maisParecido": "triceps-frances",
+   "dist": 1.5
+  },
+  {
+   "n": 453,
+   "noProjeto": "flexao",
+   "maisParecido": "flexao",
+   "dist": 3.9
+  },
+  {
+   "n": 454,
+   "noProjeto": "agachamento-goblet",
+   "maisParecido": "agachamento-goblet",
+   "dist": 2.4
+  },
+  {
+   "n": 455,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.3
+  },
+  {
+   "n": 456,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 457,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 458,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21.1
+  },
+  {
+   "n": 459,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 18.6
+  },
+  {
+   "n": 460,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 18.6
+  },
+  {
+   "n": 461,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.3
+  },
+  {
+   "n": 462,
+   "noProjeto": null,
+   "maisParecido": "crossover",
+   "dist": 19.5
+  },
+  {
+   "n": 463,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21.1
+  },
+  {
+   "n": 464,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 22.1
+  },
+  {
+   "n": 465,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 466,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.7
+  },
+  {
+   "n": 467,
+   "noProjeto": "remada-curvada",
+   "maisParecido": "remada-curvada",
+   "dist": 3.1
+  },
+  {
+   "n": 468,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 22.5
+  },
+  {
+   "n": 469,
+   "noProjeto": "agachamento-livre",
+   "maisParecido": "agachamento-livre",
+   "dist": 2.6
+  },
+  {
+   "n": 470,
+   "noProjeto": null,
+   "maisParecido": "barra-fixa",
+   "dist": 26.4
+  },
+  {
+   "n": 471,
+   "noProjeto": "cadeira-extensora",
+   "maisParecido": "cadeira-extensora",
+   "dist": 1.8
+  },
+  {
+   "n": 472,
+   "noProjeto": "crucifixo-halteres",
+   "maisParecido": "crucifixo-halteres",
+   "dist": 2.4
+  },
+  {
+   "n": 473,
+   "noProjeto": null,
+   "maisParecido": "remada-unilateral",
+   "dist": 29.4
+  },
+  {
+   "n": 474,
+   "noProjeto": "crucifixo-inverso",
+   "maisParecido": "crucifixo-inverso",
+   "dist": 3.2
+  },
+  {
+   "n": 475,
+   "noProjeto": "panturrilha-pe",
+   "maisParecido": "panturrilha-pe",
+   "dist": 2.3
+  },
+  {
+   "n": 476,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 29.1
+  },
+  {
+   "n": 477,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 40.9
+  },
+  {
+   "n": 478,
+   "noProjeto": "agachamento-sumo",
+   "maisParecido": "agachamento-sumo",
+   "dist": 2.2
+  },
+  {
+   "n": 479,
+   "noProjeto": null,
+   "maisParecido": "agachamento-livre",
+   "dist": 28.1
+  },
+  {
+   "n": 480,
+   "noProjeto": null,
+   "maisParecido": "crucifixo-halteres",
+   "dist": 30.1
+  },
+  {
+   "n": 481,
+   "noProjeto": "rosca-scott",
+   "maisParecido": "rosca-scott",
+   "dist": 5.3
+  },
+  {
+   "n": 482,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 483,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.5
+  },
+  {
+   "n": 484,
+   "noProjeto": "leg-press",
+   "maisParecido": "leg-press",
+   "dist": 2.1
+  },
+  {
+   "n": 485,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 486,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 487,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 22.8
+  },
+  {
+   "n": 488,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 22
+  },
+  {
+   "n": 489,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 31.9
+  },
+  {
+   "n": 490,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 24.6
+  },
+  {
+   "n": 491,
+   "noProjeto": "remada-unilateral",
+   "maisParecido": "remada-unilateral",
+   "dist": 2
+  },
+  {
+   "n": 492,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24.5
+  },
+  {
+   "n": 493,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 20.9
+  },
+  {
+   "n": 494,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.7
+  },
+  {
+   "n": 495,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 496,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 18.5
+  },
+  {
+   "n": 497,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 498,
+   "noProjeto": "cadeira-extensora",
+   "maisParecido": "cadeira-extensora",
+   "dist": 1.9
+  },
+  {
+   "n": 499,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.6
+  },
+  {
+   "n": 500,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 501,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 502,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 503,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.3
+  },
+  {
+   "n": 504,
+   "noProjeto": "afundo-peso-corpo",
+   "maisParecido": "afundo-peso-corpo",
+   "dist": 3
+  },
+  {
+   "n": 505,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.8
+  },
+  {
+   "n": 506,
+   "noProjeto": null,
+   "maisParecido": "desenvolvimento-halteres",
+   "dist": 19.6
+  },
+  {
+   "n": 507,
+   "noProjeto": "crossover",
+   "maisParecido": "crossover",
+   "dist": 2.4
+  },
+  {
+   "n": 508,
+   "noProjeto": null,
+   "maisParecido": "cadeira-extensora",
+   "dist": 24.7
+  },
+  {
+   "n": 509,
+   "noProjeto": "remada-baixa",
+   "maisParecido": "remada-baixa",
+   "dist": 3.3
+  },
+  {
+   "n": 510,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 18.6
+  },
+  {
+   "n": 511,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 512,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.8
+  },
+  {
+   "n": 513,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.5
+  },
+  {
+   "n": 514,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 515,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 516,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 23.6
+  },
+  {
+   "n": 517,
+   "noProjeto": "crucifixo-halteres",
+   "maisParecido": "crucifixo-halteres",
+   "dist": 2.4
+  },
+  {
+   "n": 518,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 18.5
+  },
+  {
+   "n": 519,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 22.1
+  },
+  {
+   "n": 520,
+   "noProjeto": "leg-press",
+   "maisParecido": "leg-press",
+   "dist": 2.1
+  },
+  {
+   "n": 521,
+   "noProjeto": null,
+   "maisParecido": "crossover",
+   "dist": 19.5
+  },
+  {
+   "n": 522,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 523,
+   "noProjeto": "triceps-testa",
+   "maisParecido": "triceps-testa",
+   "dist": 2.8
+  },
+  {
+   "n": 524,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 525,
+   "noProjeto": "crucifixo-inverso",
+   "maisParecido": "crucifixo-inverso",
+   "dist": 3.2
+  },
+  {
+   "n": 526,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24.5
+  },
+  {
+   "n": 527,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 23.6
+  },
+  {
+   "n": 528,
+   "noProjeto": "triceps-corda",
+   "maisParecido": "triceps-corda",
+   "dist": 2.3
+  },
+  {
+   "n": 529,
+   "noProjeto": "elevacao-pelvica",
+   "maisParecido": "elevacao-pelvica",
+   "dist": 2.3
+  },
+  {
+   "n": 530,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.1
+  },
+  {
+   "n": 531,
+   "noProjeto": "pulldown-corda",
+   "maisParecido": "pulldown-corda",
+   "dist": 3.2
+  },
+  {
+   "n": 532,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.4
+  },
+  {
+   "n": 533,
+   "noProjeto": "rosca-martelo",
+   "maisParecido": "rosca-martelo",
+   "dist": 2
+  },
+  {
+   "n": 534,
+   "noProjeto": "panturrilha-cal",
+   "maisParecido": "panturrilha-cal",
+   "dist": 1.3
+  },
+  {
+   "n": 535,
+   "noProjeto": "supino-reto-barra",
+   "maisParecido": "supino-reto-barra",
+   "dist": 2.3
+  },
+  {
+   "n": 536,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.8
+  },
+  {
+   "n": 537,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21.1
+  },
+  {
+   "n": 538,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 22.5
+  },
+  {
+   "n": 539,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 540,
+   "noProjeto": "rosca-alternada",
+   "maisParecido": "rosca-alternada",
+   "dist": 2.7
+  },
+  {
+   "n": 541,
+   "noProjeto": "hack",
+   "maisParecido": "hack",
+   "dist": 4.3
+  },
+  {
+   "n": 542,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 543,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 18.5
+  },
+  {
+   "n": 544,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 21
+  },
+  {
+   "n": 545,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.5
+  },
+  {
+   "n": 546,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 547,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 548,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.8
+  },
+  {
+   "n": 549,
+   "noProjeto": "cadeira-extensora",
+   "maisParecido": "cadeira-extensora",
+   "dist": 2.6
+  },
+  {
+   "n": 550,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 551,
+   "noProjeto": "flexao",
+   "maisParecido": "flexao",
+   "dist": 1.6
+  },
+  {
+   "n": 552,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 553,
+   "noProjeto": "crossover",
+   "maisParecido": "crossover",
+   "dist": 0.9
+  },
+  {
+   "n": 554,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 555,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 556,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 557,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 558,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 559,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 560,
+   "noProjeto": "cadeira-extensora",
+   "maisParecido": "cadeira-extensora",
+   "dist": 2.6
+  },
+  {
+   "n": 561,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.9
+  },
+  {
+   "n": 562,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 563,
+   "noProjeto": "rosca-scott",
+   "maisParecido": "rosca-scott",
+   "dist": 1.6
+  },
+  {
+   "n": 564,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.8
+  },
+  {
+   "n": 565,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 18.7
+  },
+  {
+   "n": 566,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 18.6
+  },
+  {
+   "n": 567,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 568,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 569,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 570,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.4
+  },
+  {
+   "n": 571,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 19.4
+  },
+  {
+   "n": 572,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.4
+  },
+  {
+   "n": 573,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 19.5
+  },
+  {
+   "n": 574,
+   "noProjeto": "agachamento-goblet",
+   "maisParecido": "agachamento-goblet",
+   "dist": 1.3
+  },
+  {
+   "n": 575,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 21.9
+  },
+  {
+   "n": 576,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.7
+  },
+  {
+   "n": 577,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.4
+  },
+  {
+   "n": 578,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 20.6
+  },
+  {
+   "n": 579,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 580,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.4
+  },
+  {
+   "n": 581,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 582,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.5
+  },
+  {
+   "n": 583,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 584,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.2
+  },
+  {
+   "n": 585,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 586,
+   "noProjeto": "cadeira-abdutora",
+   "maisParecido": "cadeira-abdutora",
+   "dist": 0.9
+  },
+  {
+   "n": 587,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 19.7
+  },
+  {
+   "n": 588,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.5
+  },
+  {
+   "n": 589,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 590,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20
+  },
+  {
+   "n": 591,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.3
+  },
+  {
+   "n": 592,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 593,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.9
+  },
+  {
+   "n": 594,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 22.7
+  },
+  {
+   "n": 595,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.4
+  },
+  {
+   "n": 596,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 17.7
+  },
+  {
+   "n": 597,
+   "noProjeto": "crucifixo-inverso",
+   "maisParecido": "crucifixo-inverso",
+   "dist": 1.6
+  },
+  {
+   "n": 598,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 599,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.8
+  },
+  {
+   "n": 600,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.4
+  },
+  {
+   "n": 601,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 602,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 603,
+   "noProjeto": null,
+   "maisParecido": "barra-australiana",
+   "dist": 20.6
+  },
+  {
+   "n": 604,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.2
+  },
+  {
+   "n": 605,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 606,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 607,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 608,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.9
+  },
+  {
+   "n": 609,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.8
+  },
+  {
+   "n": 610,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.9
+  },
+  {
+   "n": 611,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.9
+  },
+  {
+   "n": 612,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.9
+  },
+  {
+   "n": 613,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 20.1
+  },
+  {
+   "n": 614,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.2
+  },
+  {
+   "n": 615,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 20.1
+  },
+  {
+   "n": 616,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 18.5
+  },
+  {
+   "n": 617,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 21.1
+  },
+  {
+   "n": 618,
+   "noProjeto": "rosca-alternada",
+   "maisParecido": "rosca-alternada",
+   "dist": 1.7
+  },
+  {
+   "n": 619,
+   "noProjeto": null,
+   "maisParecido": "supino-reto-halteres",
+   "dist": 18.7
+  },
+  {
+   "n": 620,
+   "noProjeto": "panturrilha-pe",
+   "maisParecido": "panturrilha-pe",
+   "dist": 1.4
+  },
+  {
+   "n": 621,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 622,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.2
+  },
+  {
+   "n": 623,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.4
+  },
+  {
+   "n": 624,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 19.3
+  },
+  {
+   "n": 625,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 19.9
+  },
+  {
+   "n": 626,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 627,
+   "noProjeto": "remada-baixa",
+   "maisParecido": "remada-baixa",
+   "dist": 1.2
+  },
+  {
+   "n": 628,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 629,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 630,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20
+  },
+  {
+   "n": 631,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.7
+  },
+  {
+   "n": 632,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.5
+  },
+  {
+   "n": 633,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.6
+  },
+  {
+   "n": 634,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.1
+  },
+  {
+   "n": 635,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 636,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 20.3
+  },
+  {
+   "n": 637,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 638,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 639,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 32.8
+  },
+  {
+   "n": 640,
+   "noProjeto": null,
+   "maisParecido": "crucifixo-halteres",
+   "dist": 30.1
+  },
+  {
+   "n": 641,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.9
+  },
+  {
+   "n": 642,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 643,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.6
+  },
+  {
+   "n": 644,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 32.8
+  },
+  {
+   "n": 645,
+   "noProjeto": null,
+   "maisParecido": "crucifixo-halteres",
+   "dist": 30.1
+  },
+  {
+   "n": 646,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 27.9
+  },
+  {
+   "n": 647,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 32.4
+  },
+  {
+   "n": 648,
+   "noProjeto": null,
+   "maisParecido": "cal-afundo-elevacao",
+   "dist": 19.3
+  },
+  {
+   "n": 649,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 27.8
+  },
+  {
+   "n": 650,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 23.8
+  },
+  {
+   "n": 651,
+   "noProjeto": null,
+   "maisParecido": "barra-fixa",
+   "dist": 27.5
+  },
+  {
+   "n": 652,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 22.8
+  },
+  {
+   "n": 653,
+   "noProjeto": null,
+   "maisParecido": "puxada-frente",
+   "dist": 22.1
+  },
+  {
+   "n": 654,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 26
+  },
+  {
+   "n": 655,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 26.1
+  },
+  {
+   "n": 656,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 21.7
+  },
+  {
+   "n": 657,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 21.7
+  },
+  {
+   "n": 658,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 25.8
+  },
+  {
+   "n": 659,
+   "noProjeto": null,
+   "maisParecido": "desenvolvimento-halteres",
+   "dist": 19.7
+  },
+  {
+   "n": 660,
+   "noProjeto": null,
+   "maisParecido": "cadeira-abdutora",
+   "dist": 23.8
+  },
+  {
+   "n": 661,
+   "noProjeto": "flexao",
+   "maisParecido": "flexao",
+   "dist": 1
+  },
+  {
+   "n": 662,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 19.9
+  },
+  {
+   "n": 663,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 24
+  },
+  {
+   "n": 664,
+   "noProjeto": null,
+   "maisParecido": "hack",
+   "dist": 20.8
+  },
+  {
+   "n": 665,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 23.2
+  },
+  {
+   "n": 666,
+   "noProjeto": "agachamento-livre",
+   "maisParecido": "agachamento-livre",
+   "dist": 0.9
+  },
+  {
+   "n": 667,
+   "noProjeto": null,
+   "maisParecido": "agachamento-bulgaro",
+   "dist": 31.9
+  },
+  {
+   "n": 668,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 32.2
+  },
+  {
+   "n": 669,
+   "noProjeto": null,
+   "maisParecido": "panturrilha-cal",
+   "dist": 26.4
+  },
+  {
+   "n": 670,
+   "noProjeto": null,
+   "maisParecido": "remada-unilateral",
+   "dist": 29.5
+  },
+  {
+   "n": 671,
+   "noProjeto": null,
+   "maisParecido": "agachamento-livre",
+   "dist": 28.1
+  },
+  {
+   "n": 672,
+   "noProjeto": null,
+   "maisParecido": "agachamento-livre",
+   "dist": 28.1
+  },
+  {
+   "n": 673,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 21.7
+  },
+  {
+   "n": 674,
+   "noProjeto": null,
+   "maisParecido": "encolhimento",
+   "dist": 24.7
+  },
+  {
+   "n": 675,
+   "noProjeto": "remada-curvada",
+   "maisParecido": "remada-curvada",
+   "dist": 1.1
+  },
+  {
+   "n": 676,
+   "noProjeto": null,
+   "maisParecido": "afundo",
+   "dist": 22.6
+  },
+  {
+   "n": 677,
+   "noProjeto": null,
+   "maisParecido": "agachamento-sumo",
+   "dist": 24.7
+  }
+ ],
+ "grupos": [
+  [
+   1,
+   478
+  ],
+  [
+   273,
+   300,
+   342,
+   365,
+   416,
+   477
+  ],
+  [
+   274,
+   284
+  ],
+  [
+   275,
+   410
+  ],
+  [
+   276,
+   373,
+   489,
+   667
+  ],
+  [
+   277,
+   301
+  ],
+  [
+   278,
+   426,
+   535
+  ],
+  [
+   279
+  ],
+  [
+   280,
+   336,
+   448
+  ],
+  [
+   281,
+   338,
+   412
+  ],
+  [
+   282
+  ],
+  [
+   283
+  ],
+  [
+   285,
+   349,
+   647
+  ],
+  [
+   286,
+   534
+  ],
+  [
+   287,
+   317,
+   673
+  ],
+  [
+   288,
+   374
+  ],
+  [
+   289,
+   345
+  ],
+  [
+   290,
+   326,
+   472,
+   517
+  ],
+  [
+   291,
+   368,
+   474,
+   525,
+   597
+  ],
+  [
+   292,
+   575
+  ],
+  [
+   293,
+   451,
+   537
+  ],
+  [
+   294
+  ],
+  [
+   295,
+   304,
+   480,
+   640,
+   645
+  ],
+  [
+   296,
+   452
+  ],
+  [
+   297,
+   487
+  ],
+  [
+   298,
+   508
+  ],
+  [
+   299,
+   324,
+   461
+  ],
+  [
+   302,
+   354
+  ],
+  [
+   303,
+   355,
+   439
+  ],
+  [
+   305,
+   327,
+   381,
+   466
+  ],
+  [
+   306,
+   376,
+   468,
+   547
+  ],
+  [
+   307,
+   386,
+   475,
+   620
+  ],
+  [
+   308,
+   420
+  ],
+  [
+   309,
+   406,
+   482,
+   630
+  ],
+  [
+   310
+  ],
+  [
+   311,
+   398,
+   457,
+   522,
+   581
+  ],
+  [
+   312,
+   491
+  ],
+  [
+   313
+  ],
+  [
+   314,
+   360,
+   393,
+   540,
+   618
+  ],
+  [
+   315,
+   490,
+   677
+  ],
+  [
+   316,
+   428,
+   484,
+   520
+  ],
+  [
+   318,
+   411,
+   513
+  ],
+  [
+   319,
+   523
+  ],
+  [
+   320,
+   351
+  ],
+  [
+   321,
+   493
+  ],
+  [
+   322,
+   552
+  ],
+  [
+   323
+  ],
+  [
+   325,
+   409,
+   602
+  ],
+  [
+   328
+  ],
+  [
+   329,
+   407,
+   622
+  ],
+  [
+   330,
+   427
+  ],
+  [
+   331,
+   676
+  ],
+  [
+   332
+  ],
+  [
+   333,
+   454,
+   574
+  ],
+  [
+   334
+  ],
+  [
+   335
+  ],
+  [
+   337,
+   413,
+   528
+  ],
+  [
+   339,
+   437
+  ],
+  [
+   340,
+   458,
+   639,
+   644
+  ],
+  [
+   341,
+   654
+  ],
+  [
+   343,
+   450
+  ],
+  [
+   344,
+   350,
+   500,
+   511,
+   626
+  ],
+  [
+   346,
+   453,
+   551,
+   661
+  ],
+  [
+   347
+  ],
+  [
+   348,
+   533
+  ],
+  [
+   352,
+   653
+  ],
+  [
+   353,
+   402,
+   499
+  ],
+  [
+   356,
+   366,
+   532
+  ],
+  [
+   357
+  ],
+  [
+   358,
+   396,
+   483,
+   635
+  ],
+  [
+   359
+  ],
+  [
+   361,
+   375,
+   514,
+   542
+  ],
+  [
+   362,
+   436
+  ],
+  [
+   363
+  ],
+  [
+   364
+  ],
+  [
+   367,
+   419,
+   586
+  ],
+  [
+   369,
+   417
+  ],
+  [
+   370,
+   529
+  ],
+  [
+   371,
+   488
+  ],
+  [
+   372,
+   383,
+   469,
+   666
+  ],
+  [
+   377
+  ],
+  [
+   378,
+   617
+  ],
+  [
+   379,
+   506,
+   659
+  ],
+  [
+   380,
+   531
+  ],
+  [
+   382,
+   509,
+   627
+  ],
+  [
+   384
+  ],
+  [
+   385,
+   507,
+   553
+  ],
+  [
+   387,
+   588,
+   638,
+   643
+  ],
+  [
+   388,
+   662
+  ],
+  [
+   389
+  ],
+  [
+   390,
+   481,
+   563
+  ],
+  [
+   391,
+   604
+  ],
+  [
+   392,
+   433,
+   536,
+   606
+  ],
+  [
+   394,
+   541
+  ],
+  [
+   395
+  ],
+  [
+   397,
+   405,
+   624
+  ],
+  [
+   399
+  ],
+  [
+   400,
+   445
+  ],
+  [
+   401,
+   476,
+   510,
+   590
+  ],
+  [
+   403,
+   530
+  ],
+  [
+   404,
+   625
+  ],
+  [
+   408,
+   504
+  ],
+  [
+   414,
+   418,
+   589
+  ],
+  [
+   415,
+   456
+  ],
+  [
+   421
+  ],
+  [
+   422,
+   668
+  ],
+  [
+   423,
+   527,
+   650
+  ],
+  [
+   424,
+   486,
+   593
+  ],
+  [
+   425,
+   592
+  ],
+  [
+   429
+  ],
+  [
+   430,
+   485,
+   616
+  ],
+  [
+   431
+  ],
+  [
+   432
+  ],
+  [
+   434
+  ],
+  [
+   435,
+   562,
+   567
+  ],
+  [
+   438
+  ],
+  [
+   440,
+   610,
+   611
+  ],
+  [
+   441,
+   571,
+   573
+  ],
+  [
+   442,
+   449,
+   518
+  ],
+  [
+   443
+  ],
+  [
+   444,
+   556
+  ],
+  [
+   446,
+   660
+  ],
+  [
+   447
+  ],
+  [
+   455,
+   503
+  ],
+  [
+   459,
+   460,
+   496,
+   543,
+   566
+  ],
+  [
+   462,
+   521,
+   555,
+   557,
+   559
+  ],
+  [
+   463,
+   609
+  ],
+  [
+   464,
+   519,
+   594
+  ],
+  [
+   465,
+   495
+  ],
+  [
+   467,
+   675
+  ],
+  [
+   470,
+   669
+  ],
+  [
+   471,
+   498,
+   549,
+   560
+  ],
+  [
+   473,
+   670
+  ],
+  [
+   479,
+   671,
+   672
+  ],
+  [
+   492,
+   526
+  ],
+  [
+   494
+  ],
+  [
+   497,
+   570,
+   572
+  ],
+  [
+   501,
+   607
+  ],
+  [
+   502,
+   582
+  ],
+  [
+   505,
+   546
+  ],
+  [
+   512
+  ],
+  [
+   515,
+   564
+  ],
+  [
+   516
+  ],
+  [
+   524
+  ],
+  [
+   538
+  ],
+  [
+   539,
+   605
+  ],
+  [
+   544
+  ],
+  [
+   545
+  ],
+  [
+   548
+  ],
+  [
+   550
+  ],
+  [
+   554,
+   651
+  ],
+  [
+   558
+  ],
+  [
+   561
+  ],
+  [
+   565
+  ],
+  [
+   568,
+   569
+  ],
+  [
+   576
+  ],
+  [
+   577
+  ],
+  [
+   578
+  ],
+  [
+   579
+  ],
+  [
+   580,
+   655
+  ],
+  [
+   583
+  ],
+  [
+   584,
+   614
+  ],
+  [
+   585
+  ],
+  [
+   587
+  ],
+  [
+   591,
+   637,
+   642
+  ],
+  [
+   595
+  ],
+  [
+   596
+  ],
+  [
+   598
+  ],
+  [
+   599
+  ],
+  [
+   600
+  ],
+  [
+   601,
+   648
+  ],
+  [
+   603
+  ],
+  [
+   608
+  ],
+  [
+   612,
+   615
+  ],
+  [
+   613
+  ],
+  [
+   619
+  ],
+  [
+   621
+  ],
+  [
+   623
+  ],
+  [
+   628
+  ],
+  [
+   629
+  ],
+  [
+   631
+  ],
+  [
+   632
+  ],
+  [
+   633
+  ],
+  [
+   634
+  ],
+  [
+   636
+  ],
+  [
+   641,
+   646
+  ],
+  [
+   649
+  ],
+  [
+   652
+  ],
+  [
+   656,
+   657
+  ],
+  [
+   658
+  ],
+  [
+   663
+  ],
+  [
+   664
+  ],
+  [
+   665
+  ],
+  [
+   674
+  ]
+ ],
+ "semPar": [
+  "abdominal-infra",
+  "bike",
+  "cadeira-adutora",
+  "cadeira-flexora",
+  "cal-afundo-elevacao",
+  "cal-afundo-explosivo",
+  "cal-afundo-saltando",
+  "cal-agachamento-chute",
+  "cal-agachamento-isometrico",
+  "cal-agachamento-reverencia",
+  "cal-agachamento-salto",
+  "cal-agachamento",
+  "cal-barra-assistida",
+  "cal-barra-supinada",
+  "cal-bike",
+  "cal-burpee",
+  "cal-caminhada-pike",
+  "cal-canivete",
+  "cal-canoa-hold",
+  "cal-chair-crunch",
+  "cal-deslocamento-lateral",
+  "cal-dip-coreana-iso",
+  "cal-escapula-barra",
+  "cal-extensao-triceps-barra",
+  "cal-false-rope",
+  "cal-flexao-declinada",
+  "cal-flexao-diamante",
+  "cal-flexao-explosiva",
+  "cal-flexao-handstand",
+  "cal-flexao-hold",
+  "cal-flexao-inclinada",
+  "cal-flexao-joelhos",
+  "cal-flexao-pike-elevada",
+  "cal-flexao-pike",
+  "cal-isometria-topo-barra",
+  "cal-leg-flutters",
+  "cal-leg-raises",
+  "cal-mountain-climbers",
+  "cal-passada-lateral",
+  "cal-pe-na-bunda",
+  "cal-pistol-suporte",
+  "cal-polichinelo",
+  "cal-ponte",
+  "cal-prancha-alcance",
+  "cal-prancha-alta-baixa-flexao",
+  "cal-prancha-alta-baixa",
+  "cal-prancha-elevacao-perna",
+  "cal-prancha-joelho-cotovelo",
+  "cal-prancha-lateral",
+  "cal-prancha-rotacao",
+  "cal-prancha-toque-ombro",
+  "cal-prancha",
+  "cal-salto-frontal",
+  "cal-side-crunch",
+  "cal-sit-up",
+  "cal-skipping",
+  "cal-superman-hold",
+  "cal-toe-touches",
+  "corr-afundo-caminhando",
+  "corr-caminhada-rapida",
+  "corr-corrida-estacionaria",
+  "corr-corrida",
+  "corr-joelhos-altos",
+  "corr-panturrilha-uma-perna",
+  "corr-ponte-unilateral",
+  "corr-stiff-unilateral",
+  "corr-wall-ball",
+  "esteira",
+  "mesa-flexora",
+  "panturrilha-sentado",
+  "prancha"
+ ]
+}

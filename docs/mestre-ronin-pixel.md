@@ -3,9 +3,13 @@
 Cada exercício ganha dois quadros do Mestre Ronin: **início** e **fim** do movimento.
 
 ## Como incluir um exercício
+
+**Pelo console (recomendado):** entre como admin em `/console/`, menu **Artes Ronin** (`#/admin/artes`). Escolha o exercício, envie uma imagem vertical com início/fim ou dois arquivos separados, e clique em **Salvar no app**. A API grava `public/assets/mestre/<id>-{1,2}.webp` e atualiza `manifest.json`; o app do aluno passa a mostrar pixel art no card.
+
+**Manual:**
 1. Gere a arte de 2 painéis (início em cima, fim embaixo) com o prompt-base abaixo.
 2. Salve os dois quadros, sem a seta, em `public/assets/mestre/<id>-1.webp` e `<id>-2.webp` (480 px de largura, horizontal).
-3. Ponha o id em `PX_XT` no `public/app.js`. Pronto: o card troca a animação 3D pelos dois quadros.
+3. Inclua o id em `public/assets/mestre/manifest.json` (ou use o console). O `app.js` carrega essa lista automaticamente.
 
 ## Prompt-base
 > Pixel art 16-bit, estilo arcade de luta. O mesmo personagem da imagem de referência: guerreiro ronin jovem, cabelo castanho espetado, faixa vermelha na testa com pontas longas ao vento, regata preta de artes marciais, faixa vermelha na cintura, calça preta, canelas enfaixadas em azul-escuro, punhos com bandagem branca, descalço. Cenário fixo: varanda de madeira de um dojo à noite, lanterna laranja à esquerda, bandeira com shuriken, cidade e pagode ao fundo, lua cheia, folhas vermelhas. Vista lateral, corpo inteiro visível, mesma câmera nos dois painéis. Painel de cima: **início do movimento de {EXERCÍCIO}** ({DESCRIÇÃO DO INÍCIO}). Painel de baixo: **fim do movimento** ({DESCRIÇÃO DO FIM}). Execução tecnicamente correta: {PONTOS DE TÉCNICA}. Sem texto, sem logotipo.
@@ -14,6 +18,11 @@ Use a primeira arte (Apoio na caixa) como imagem de referência em todas as gera
 
 ## Já feito
 - Apoio na caixa (`xt-apoio-caixa`)
+- Tríceps no banco ou cadeira (`xt-triceps-cadeira`)
+- Elevação lateral em uma perna (`xt-lateral-ombro-uma-perna`) — arte em afundo + lateral
+- Flexão plantar / panturrilha (`xt-flexao-plantar`)
+- Remada em prancha (`xt-remada-prancha`)
+- Bíceps em passada (`xt-biceps-passada`)
 
 ## Sem nenhuma mídia (76), por ordem de uso nas 21 fichas
 | Exercício | Arquivo (id) | Equipamento | Fichas |

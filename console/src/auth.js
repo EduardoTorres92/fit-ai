@@ -37,10 +37,24 @@ export async function signUp(email, password, nome) {
 }
 
 export async function signInGoogle() {
-  return sb.auth.signInWithOAuth({
+  const redirectToUrl = redirectTo();
+  const { data, error } = await sb.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: redirectTo() },
+    options: { redirectTo: redirectToUrl },
   });
+  if (error) return { data, error };
+  if (data?.url) {
+    window.location.assign(data.url);
+    return { data, error: null };
+  }
+  return {
+    data,
+    error: new Error(
+      "Não recebi a URL do Google. Confira no Supabase: Auth → Providers (Google) e URL Configuration (redirect " +
+        redirectToUrl +
+        ").",
+    ),
+  };
 }
 
 export async function signOut() {

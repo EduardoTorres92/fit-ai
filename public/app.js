@@ -789,6 +789,7 @@
       const parado = ult && diffDays(parseKey(ult), hoje) > 7 && !parcial(hojeKey);
       return `<section class="screen has-toolbar acamp">
         ${acampTopo()}
+        ${coachAvisoHome()}
         ${aguaRapida()}
         ${acampEnergia()}
         ${acampProximo(w, d)}
@@ -1061,7 +1062,7 @@
   const exDe = (pk, id) => IA[pk]?.ci[id] || null;
   /* Animações 3D de execução (certo × errado), em assets/anim/<arquivo>.mp4 + .jpg (capa).
      Academia: o arquivo tem o mesmo id do exercício. Calistenia: id do exercício → arquivo. */
-  const ANIM_HIPER = "supino-reto-barra supino-reto-halteres supino-inclinado-halteres crucifixo-halteres crossover peck-deck paralelas puxada-frente barra-fixa remada-curvada remada-baixa remada-unilateral pulldown-corda levantamento-terra desenvolvimento-halteres elevacao-lateral crucifixo-inverso face-pull encolhimento rosca-direta rosca-alternada rosca-martelo rosca-scott triceps-corda triceps-testa triceps-frances agachamento-livre agachamento-goblet leg-press hack cadeira-extensora stiff afundo agachamento-bulgaro elevacao-pelvica cadeira-abdutora panturrilha-pe abdominal-supra mesa-flexora cadeira-flexora cadeira-adutora panturrilha-sentado esteira bike prancha abdominal-infra".split(" ");
+  const ANIM_HIPER = "supino-reto-barra supino-reto-halteres supino-inclinado-halteres crucifixo-halteres crossover peck-deck paralelas puxada-frente barra-fixa remada-curvada remada-baixa remada-unilateral pulldown-corda levantamento-terra desenvolvimento-halteres elevacao-lateral crucifixo-inverso face-pull encolhimento rosca-direta rosca-alternada rosca-martelo rosca-scott triceps-corda triceps-testa triceps-frances agachamento-livre agachamento-goblet leg-press hack cadeira-extensora stiff afundo agachamento-bulgaro elevacao-pelvica cadeira-abdutora panturrilha-pe abdominal-supra mesa-flexora cadeira-flexora cadeira-adutora panturrilha-sentado esteira bike prancha abdominal-infra hiperextensao-lombar remada-alta rosca-concentrada rosca-polia rosca-punho triceps-coice agachamento-smith roda-abdominal".split(" ");
   // Calistenia com GIF (arquivo cal-<id>)
   const ANIM_CAL = "polichinelo skipping pe-na-bunda false-rope deslocamento-lateral mountain-climbers burpee agachamento agachamento-salto agachamento-isometrico afundo-elevacao afundo-saltando passada-lateral agachamento-reverencia agachamento-chute salto-frontal pistol-suporte ponte flexao-joelhos flexao-inclinada flexao-declinada flexao-explosiva flexao-diamante flexao-pike flexao-pike-elevada flexao-handstand extensao-triceps-barra dip-coreana-iso caminhada-pike barra-supinada escapula-barra superman-hold isometria-topo-barra barra-assistida prancha prancha-lateral prancha-alcance prancha-joelho-cotovelo prancha-rotacao prancha-toque-ombro prancha-elevacao-perna prancha-alta-baixa prancha-alta-baixa-flexao side-crunch chair-crunch sit-up canivete toe-touches bike leg-raises leg-flutters canoa-hold flexao-hold afundo-explosivo".split(" ");
   const ANIM = {
@@ -1076,16 +1077,20 @@
     "xt-apoio-regular": "flexao", "xt-apoio-diamante": "cal-flexao-diamante", "xt-apoio-declinado": "cal-flexao-declinada", "xt-apoio-plyo": "cal-flexao-explosiva",
     "xt-apoio-quadril-alto": "cal-flexao-pike", "xt-apoio-bananeira": "cal-flexao-handstand", "xt-barra": "barra-fixa", "xt-barra-isometrica": "cal-isometria-topo-barra",
     "xt-abs-crunch": "abdominal-supra", "xt-abs-tapa-pe": "cal-canivete", "xt-triceps-cadeira": "triceps-banco", "xt-triceps-paralela": "paralelas", "xt-joelho-alto": "cal-skipping",
-    "xt-remada-halteres": "remada-unilateral", "xt-triceps-testa": "triceps-testa", "xt-stiff": "stiff", "xt-supino-halteres": "supino-reto-halteres", "xt-passada-halteres": "afundo" };
+    "xt-remada-halteres": "remada-unilateral", "xt-triceps-testa": "triceps-testa", "xt-triceps-coice": "triceps-coice", "xt-stiff": "stiff", "xt-supino-halteres": "supino-reto-halteres", "xt-passada-halteres": "afundo" };
   ANIM.run = { ...ANIM.hiper, ...ANIM.c21, // no Corrida e Híbrido, a calistenia tem prioridade nos ids repetidos (o catálogo também)
     ...Object.fromEntries("regenerativo rodagem longao progressivo tempo fartlek tiro-100 tiro-200 tiro-400 tiro-800 tiro-1000 teste-5k strides".split(" ").map((x) => [`run-${x}`, "corr-corrida"])),
     "run-aquecimento": "corr-corrida-estacionaria", "run-caminhada-corrida": "corr-caminhada-rapida", "run-educativos": "corr-joelhos-altos", "run-wall-ball": "corr-wall-ball",
     "run-elevacao-pelvica-unilateral": "corr-ponte-unilateral", "run-stiff-unilateral": "corr-stiff-unilateral", "run-panturrilha-excentrica": "corr-panturrilha-uma-perna",
     "run-afundo-caminhando": "corr-afundo-caminhando", "run-bike": "bike", "run-esteira-inclinada": "esteira" };
   const animDe = (pk, id) => ANIM[pk]?.[id] || null;
-  /* Treino do Mestre Ronin: demonstração em pixel art (início e fim do movimento), em assets/mestre/<id>-1.webp e -2.webp.
-     Quem tem pixel art mostra os dois quadros no lugar da animação 3D. Para incluir um exercício, é só pôr o id aqui. */
-  const PX_XT = new Set(["xt-apoio-caixa"]);
+  /* Treino do Mestre Ronin: pixel art em assets/mestre/<id>-{1,2}.webp; lista em assets/mestre/manifest.json (console admin). */
+  const PX_FALLBACK = ["xt-apoio-caixa", "xt-triceps-cadeira", "xt-lateral-ombro-uma-perna", "xt-flexao-plantar", "xt-remada-prancha", "xt-biceps-passada"];
+  const PX_XT = new Set(PX_FALLBACK);
+  fetch("assets/mestre/manifest.json", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => { (m?.ids || []).forEach((id) => PX_XT.add(id)); })
+    .catch(() => {});
   const pxDe = (pk, id) => (pk === "xt" && PX_XT.has(id) ? id : null);
   const fmtKg = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
   const faixa = (r) => { const n = String(r).match(/\d+/g) || []; const a = +n[0] || 0; return [a, +(n[1] || a)]; };
@@ -1114,19 +1119,51 @@
   // Semana do programa (0 = primeira), contada das segundas a partir do início do plano
   const iaSemana = (pk) => (S[pk].inicio ? Math.floor(diffDays(mondayOf(parseKey(S[pk].inicio)), hoje) / 7) : 0);
   const iaAcabou = (pk) => IA[pk].semanas > 0 && iaSemana(pk) >= IA[pk].semanas;
-  const iaSessao = (pk, d, w) => (S[pk].plano?.dias || []).find((x) => x.dia === d && (x.semana == null || x.semana === w)) || null;
+  const HIPER_CIRCUITOS = () => window.FITAI_CIRCUITOS_ACADEMIA || [];
+  const circuitoDe = (id) => HIPER_CIRCUITOS().find((c) => c.id === id);
+  function circuitoParaSessao(c) {
+    if (!c) return null;
+    const voltas = c.rodadas;
+    return {
+      dia: hojeDia,
+      titulo: c.titulo,
+      foco: c.foco,
+      rodadas: voltas,
+      descansoRodada: c.descansoRodada ?? 60,
+      exercicios: c.ex.map((e) => ({
+        id: e.id,
+        series: voltas,
+        reps: e.reps,
+        descanso: e.descanso ?? 15,
+        ...(e.obs ? { obs: e.obs } : {}),
+      })),
+    };
+  }
+  const circuitoFeito = (id) => Object.values(S.hiper?.logs || {}).some((l) => l.pronto === id && l.done);
+  const iaSessaoPlano = (pk, d, w) => (S[pk].plano?.dias || []).find((x) => x.dia === d && (x.semana == null || x.semana === w)) || null;
+  const iaSessao = (pk, d, w) => {
+    const l = S[pk].logs[hojeKey];
+    if (pk === "hiper" && l?.pronto && l.d === d && (l.w ?? 0) === w) return circuitoParaSessao(circuitoDe(l.pronto));
+    return iaSessaoPlano(pk, d, w);
+  };
   const iaSessoesSemana = (pk, w) => (S[pk].plano?.dias || []).filter((x) => x.semana == null || x.semana === w);
   const iaLogHoje = (pk) => S[pk].logs[hojeKey] || null;
   // O treino de hoje: o que já foi começado hoje ou o do calendário
   function iaHoje(pk) {
     const l = iaLogHoje(pk);
+    if (l?.pronto) return { d: l.d, w: l.w ?? 0, pronto: l.pronto };
     if (l) return { d: l.d, w: l.w ?? 0 };
     const w = iaSemana(pk);
-    if (iaAcabou(pk) || w < 0) return null;
-    return iaSessao(pk, hojeDia, w) ? { d: hojeDia, w } : null;
+    if (iaAcabou(pk) || w < 0 || !S[pk].plano) return null;
+    return iaSessaoPlano(pk, hojeDia, w) ? { d: hojeDia, w } : null;
   }
   const iaLink = (pk, d, w) => `#/${pk}/${d}/${w}`;
-  const iaLinkHoje = (pk) => { const h = S[pk].plano && iaHoje(pk); return h ? iaLink(pk, h.d, h.w) : `#/${pk}`; };
+  const iaLinkHoje = (pk) => {
+    const h = iaHoje(pk);
+    if (!h) return `#/${pk}`;
+    return h.pronto ? `#/${pk}/pronto/${h.pronto}` : iaLink(pk, h.d, h.w);
+  };
+  const iaTreinoDe = (pk, h) => (h?.pronto ? circuitoParaSessao(circuitoDe(h.pronto)) : h ? iaSessao(pk, h.d, h.w) : null);
   function iaFeito(k) { return IAK.some((pk) => !!S[pk]?.logs[k]?.done); }
   function iaParcial(k) { return IAK.some((pk) => { const l = S[pk]?.logs[k]; return !!l && Object.values(l.sets || {}).some((s) => s.length); }); }
   const iaDiasComLog = () => IAK.flatMap((pk) => Object.keys(S[pk].logs));
@@ -1179,10 +1216,11 @@
     peito: [/peito|ombro|superior|push|upper|empurr|flex/i, ["academia-peito"], ["calistenia-paralelas"]], cardio: [/cardio|corpo|full|circuito|hiit/i, ["cross-1", "cardio-1"], ["potencia-2", "cardio-2"]] };
   const iaImg = (foco, pk = "hiper") => { const g = Object.values(IA_IMG).find(([re]) => re.test(foco)); const lista = g ? g[pk === "hiper" ? 1 : 2] : pk === "hiper" ? ["academia-peito", "academia-costas"] : ["calistenia-barra", "forca-1"]; return A(C(varia(lista, foco))); };
 
-  function iaCard(pk, t, { link = true } = {}) {
+  function iaCard(pk, t, { link = true, href } = {}) {
     const tag = link ? "a" : "div", ok = iaSessFeita(pk, t), w = t.semana ?? 0, n = t.exercicios.length;
     const quando = t.semana != null ? `Dia ${w * 7 + t.dia + 1} · ${DIAS[t.dia]}` : DIAS[t.dia];
-    return `<${tag} class="wcard" ${link ? `href="${iaLink(pk, t.dia, w)}"` : ""} aria-label="${quando}: ${esc(t.titulo)}">
+    const url = href || (link ? iaLink(pk, t.dia, w) : "");
+    return `<${tag} class="wcard" ${link ? `href="${url}"` : ""} aria-label="${quando}: ${esc(t.titulo)}">
       <img class="cover" src="${iaImg(t.foco + " " + t.titulo, pk)}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${ok ? " · ✓" : ""}</span>
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
@@ -1196,11 +1234,39 @@
   /* ---------- Entrevista no chat do Coach ---------- */
   let iaGerando = false, iaRevisando = false, iaChat = null, iaUltimo = null; // iaChat = programa da entrevista em andamento
   const iaResp = (p, v) => (p.multi ? (Array.isArray(v) && v.length ? v.map((d) => DIAS[d]).join(", ") : "Tanto faz") : p.fmt ? p.fmt(v) : p.num ? `${String(v).replace(".", ",")} ${p.un}` : String(v ?? ""));
+  function circuitoCard(pk, c) {
+    const t = circuitoParaSessao(c), ok = circuitoFeito(c.id);
+    return `<a class="wcard" href="#/${pk}/pronto/${c.id}" aria-label="Treino pronto: ${esc(c.titulo)}">
+      <img class="cover" src="${iaImg(c.foco + " " + c.titulo, pk)}" alt="" loading="lazy">
+      <span class="pill glass">${icon("zap.svg")}Treino pronto${ok ? " · ✓" : ""} · ${esc(c.foco)}</span>
+      <div class="bottom"><div class="info"><h3>${esc(c.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
+        <span>${icon("zap.svg")}${t.rodadas} voltas · ${t.exercicios.length} exercícios</span></div>
+        ${c.resumo ? `<p class="meta" style="margin-top:6px;opacity:.85">${esc(c.resumo)}</p>` : ""}</div></div></a>`;
+  }
+  function telaHiperProntos(pk) {
+    const lista = HIPER_CIRCUITOS();
+    return `<section class="screen has-toolbar">
+      <div class="page-head"><a class="icon-btn" href="#/${pk}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
+        <h1>Treinos prontos</h1><span class="spacer"></span></div>
+      ${progSwitch(pk)}
+      <div class="section hx-prontos-intro"><p><b>Circuitos da academia</b> montados a partir das sequências do pacote de animações: faça os exercícios em ordem, marque cada volta e descanse ao fim da volta. Não precisa do Coach AI para começar.</p></div>
+      <div class="list" style="padding-top:8px">${lista.map((c) => circuitoCard(pk, c)).join("") || `<p class="note">Nenhum circuito cadastrado.</p>`}</div>
+      <div class="section"><button class="btn btn-outline" data-ia-chat="${pk}">Ou montar plano semanal com o Coach AI</button></div>
+    </section>`;
+  }
+  function hiperProntosSecao(pk) {
+    if (pk !== "hiper" || !HIPER_CIRCUITOS().length) return "";
+    const amostra = HIPER_CIRCUITOS().slice(0, 3).map((c) => circuitoCard(pk, c)).join("");
+    return `<div class="section hx-prontos"><div class="sec-head"><h2>Treinos prontos</h2><a href="#/${pk}/prontos">Ver todos (${HIPER_CIRCUITOS().length})</a></div>
+      <p class="note">Circuitos prontos com vídeo em cada exercício — ideal para variar ou treinar sem esperar o plano da semana.</p>
+      <div class="list" style="padding-top:8px">${amostra}</div></div>`;
+  }
   function telaIaComecar(pk) {
     const I = IA[pk], n = I.passos.length, et = Math.min(S[pk].etapa || 0, n);
     return `<section class="screen has-toolbar">
       ${iaBanner(pk, I.nome, "Coach AI")}
       ${progSwitch(pk)}
+      ${hiperProntosSecao(pk)}
       <div class="section"><div class="note-box">
         <p><b>${esc(I.convite)}.</b> ${esc(I.resumoConvite.replace("{n}", n))}</p>
         <button class="btn btn-blue" data-ia-chat="${pk}" ${iaGerando ? "disabled" : ""}>${iaGerando ? "Montando seu treino…" : et ? `Continuar com o Coach (${et}/${n})` : "Montar meu treino com o Coach"}</button>
@@ -1486,6 +1552,7 @@
         <strong>Semana ${i + 1}${i === wAtual ? " •" : ""}</strong><span>Dias ${i * 7 + 1}–${i * 7 + 7}</span></button>`).join("")}</div>` : ""}
       <p class="note week-note">${status}${pl.resumo ? ` ${esc(pl.resumo)}` : ""}</p>
       <div class="list" style="padding-top:8px">${sess.map((t) => iaCard(pk, t)).join("") || `<p class="note">Nenhum treino nesta semana.</p>`}</div>
+      ${pk === "hiper" ? hiperProntosSecao(pk) : ""}
       ${extras.length ? `<div class="section" style="padding-top:0"><div class="note-box">${extras.join("")}</div></div>` : ""}
       <div class="section">
         <div class="sec-head"><h2>Acompanhamento</h2></div>
@@ -1590,7 +1657,7 @@
         <figure><img src="assets/mestre/${ex.id}-1.webp" alt="Início do movimento" loading="lazy"><figcaption>1 · Início</figcaption></figure>
         <figure><img src="assets/mestre/${ex.id}-2.webp" alt="Fim do movimento" loading="lazy"><figcaption>2 · Fim</figcaption></figure></div>`
       : animDe(pk, ex.id) ? `<button class="hx-anim" data-ia-anim="${animDe(pk, ex.id)}" aria-label="Ver a animação de ${esc(c.nome)}">
-        <img src="assets/anim/${animDe(pk, ex.id)}.jpg" alt="" loading="lazy"><span class="hx-anim-tag">${/^(cal-|corr-|mesa-flexora|cadeira-flexora|cadeira-adutora|panturrilha-sentado|esteira|bike|prancha|abdominal-infra)/.test(animDe(pk, ex.id)) ? "▶ Ver o movimento" : "▶ Certo × errado"}</span></button>` : ""}
+        <img src="assets/anim/${animDe(pk, ex.id)}.jpg" alt="" loading="lazy"><span class="hx-anim-tag">${/^(cal-|corr-|mesa-flexora|cadeira-flexora|cadeira-adutora|panturrilha-sentado|esteira|bike|prancha|abdominal-infra|hiperextensao-lombar|rosca-polia|rosca-punho|agachamento-smith)/.test(animDe(pk, ex.id)) ? "▶ Ver o movimento" : "▶ Certo × errado"}</span></button>` : ""}
       <div class="hx-video">${c.yt ? `<button class="btn btn-outline hx-play" data-ia-play="${ex.id}" data-pk="${pk}">▶ Ver como fazer</button>` : ""}
         <a class="lnk-btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">${c.yt ? "Mais vídeos no YouTube" : "▶ Ver vídeos de execução no YouTube"}</a></div>
       ${c.exec ? `<details class="musc hx-como"><summary><span>📋 Como fazer</span></summary>
@@ -1757,20 +1824,21 @@
     const [alvo, i] = b.dataset.exxDel.split("|"), l = exxLog(alvo); if (!l?.extra) return;
     l.extra.splice(Number(i), 1); if (!l.extra.length) delete l.extra; save(); render();
   });
-  function telaIaDia(pk, d, w) {
-    const t = iaSessao(pk, d, w), l = iaLogHoje(pk);
-    const ehHoje = l ? l.d === d && (l.w ?? 0) === w : !!iaHoje(pk) && iaHoje(pk).d === d && iaHoje(pk).w === w;
+  function telaIaDia(pk, d, w, prontoId) {
+    const t = prontoId ? circuitoParaSessao(circuitoDe(prontoId)) : iaSessao(pk, d, w), l = iaLogHoje(pk);
+    const ehHoje = prontoId ? l?.pronto === prontoId : l ? l.d === d && (l.w ?? 0) === w && !l.pronto : !!iaHoje(pk) && iaHoje(pk).d === d && iaHoje(pk).w === w && !iaHoje(pk).pronto;
     const done = ehHoje && !!l?.done, grupos = gruposDe(pk, t);
     const dicaReg = IA[pk].carga ? "Anote <b>carga × repetições</b> de cada série" : "Anote as <b>repetições</b> (ou use o <b>cronômetro</b> nos exercícios de tempo) de cada volta";
     return `<section class="screen has-toolbar"><div class="list" style="gap:20px">
       <div class="page-head">
-        <a class="icon-btn" href="#/${pk}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
-        <h1>${ehHoje ? "Treino de Hoje" : t.semana != null ? `Dia ${w * 7 + d + 1}` : DIAS[d]}</h1><span class="spacer"></span></div>
+        <a class="icon-btn" href="#/${prontoId ? `${pk}/prontos` : pk}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
+        <h1>${ehHoje ? "Treino de Hoje" : prontoId ? "Treino pronto" : t.semana != null ? `Dia ${w * 7 + d + 1}` : DIAS[d]}</h1><span class="spacer"></span></div>
       ${iaCard(pk, t, { link: false })}
       ${grupos.length ? `<p class="ia-grupos">💪 <b>Grupos musculares:</b> ${grupos.map(esc).join(" · ")}</p>` : ""}
       ${t.rodadas ? `<div class="note-box"><p><b>Circuito de ${t.rodadas} voltas:</b> faça os exercícios em sequência${t.exercicios.some((e) => e.descanso) ? " com a pausa indicada entre eles" : ""} e descanse <b>${fmtDesc(t.descansoRodada || 60)}</b> ao fim de cada volta. Marque cada exercício a cada volta.</p></div>` : ""}
       ${t.ciclos?.length ? `<div class="note-box"><p><b>${t.ciclos.length > 1 ? `${t.ciclos.length} ciclos` : "Um ciclo"}:</b> faça os exercícios do ciclo em sequência e descanse ao fim de cada volta; repita o ciclo todas as voltas antes de passar para o próximo. Marque cada exercício a cada volta.</p></div>` : ""}
       ${ehHoje ? `<div class="note-box"><p>${dicaReg}. O contador mostra em qual ${emVoltas(t) ? "volta" : "série"} você está e o descanso começa sozinho. Na próxima vez, o app compara com hoje.</p></div>`
+        : prontoId ? `<button class="btn btn-outline" data-hiper-pronto-hoje="${esc(prontoId)}">Fazer este circuito hoje</button>`
         : `<button class="btn btn-outline" data-ia-hoje="${d}" data-w="${w}" data-pk="${pk}">Fazer este treino hoje</button>`}
       ${t.ciclos?.length ? t.ciclos.map((c, i) => `<div class="sec-head"><h2>Ciclo ${i + 1}</h2><span class="pill gray">${c.voltas}x · ${c.descanso ? `${fmtDesc(c.descanso)} no fim da volta` : "sem descanso"}</span></div>
         <div class="ex-list">${t.exercicios.filter((ex) => (ex.ciclo || 0) === i).map((ex) => iaExCard(pk, ex, ehHoje, t)).join("")}</div>`).join("")
@@ -1785,7 +1853,10 @@
     if (el && ex) { el.outerHTML = iaExCard(pk, ex, true, t); eqUmPorItem(); }
   }
   function iaGarantirLog(pk) {
-    if (!S[pk].logs[hojeKey]) { const h = iaHoje(pk) || { d: hojeDia, w: Math.max(0, iaSemana(pk)) }; S[pk].logs[hojeKey] = { d: h.d, w: h.w, sets: {}, done: false }; }
+    if (!S[pk].logs[hojeKey]) {
+      const h = iaHoje(pk) || { d: hojeDia, w: Math.max(0, iaSemana(pk)) };
+      S[pk].logs[hojeKey] = { d: h.d, w: h.w ?? 0, ...(h.pronto ? { pronto: h.pronto } : {}), sets: {}, done: false };
+    }
     return S[pk].logs[hojeKey];
   }
   // Quanto a próxima série de hoje vale (a mesma conta do xpSessao)
@@ -1821,11 +1892,19 @@
   function iaHome(pk, principalAqui) {
     const I = IA[pk], St = S[pk], titulo = principalAqui ? "Treino de Hoje" : I.rotulo;
     if (!St.plano && I.fixo) return `<div class="sec-head"><h2>${esc(titulo)}</h2><a href="#/${pk}">${esc(I.nome)}</a></div><a class="emerg" href="#/${pk}"><span>${icon("flame.svg", 20)}</span><div><strong>Comece o ${esc(I.nome)}</strong><small>As 21 fichas do treinador, 3 por semana</small></div></a>`;
-    if (!St.plano) return `<div class="sec-head"><h2>${esc(titulo)}</h2><a href="#/${pk}">${esc(I.nome)}</a></div><a class="emerg" href="#/${pk}" data-ia-chat="${pk}"><span>${icon("sparkles-blue.svg", 20)}</span><div><strong>${pk === "hiper" ? "Monte seu treino de academia" : pk === "xt" ? "Monte seu xTreme Workout" : `Monte sua ${esc(I.nome)}`}</strong><small>${St.etapa ? "Continue a conversa com o Coach AI" : "O Coach AI faz umas perguntas e monta seu plano"}</small></div></a>`;
+    if (!St.plano) {
+      const h0 = iaHoje(pk), t0 = h0?.pronto ? iaTreinoDe(pk, h0) : null;
+      const head0 = `<div class="sec-head"><h2>${esc(titulo)}</h2><a href="#/${pk}">${esc(I.nome)}</a></div>`;
+      if (t0) return head0 + iaCard(pk, t0, { href: `#/${pk}/pronto/${h0.pronto}` });
+      return `${head0}<a class="emerg" href="#/${pk}" data-ia-chat="${pk}"><span>${icon("sparkles-blue.svg", 20)}</span><div><strong>${pk === "hiper" ? "Monte seu treino de academia" : pk === "xt" ? "Monte seu xTreme Workout" : `Monte sua ${esc(I.nome)}`}</strong><small>${St.etapa ? "Continue a conversa com o Coach AI" : pk === "hiper" && HIPER_CIRCUITOS().length ? "Ou escolha um treino pronto na aba Hipertrofia" : "O Coach AI faz umas perguntas e monta seu plano"}</small></div></a>`;
+    }
     const head = `<div class="sec-head"><h2>${esc(titulo)}</h2><a href="#/${pk}">${esc(St.plano.nome)}</a></div>`;
     if (iaAcabou(pk)) return head + `<a class="emerg" href="#/${pk}"><span>${icon("flame.svg", 20)}</span><div><strong>${I.fixo ? "21 fichas concluídas! 🏆" : "21 dias concluídos! 🏆"}</strong><small>${I.fixo ? "Toque para recomeçar num nível acima" : "Toque para o Coach montar o próximo ciclo"}</small></div></a>`;
     const h = iaHoje(pk);
-    if (h) return head + iaCard(pk, iaSessao(pk, h.d, h.w));
+    if (h) {
+      const t = iaTreinoDe(pk, h);
+      return t ? head + iaCard(pk, t, { href: h.pronto ? `#/${pk}/pronto/${h.pronto}` : undefined }) : head;
+    }
     if (iaSemana(pk) < 0) return head + `<a class="emerg" href="#/${pk}"><span>${icon("calendar-14.svg", 20)}</span><div><strong>Começa na segunda, ${ddmm(St.inicio)}</strong><small>Toque para ver a semana 1</small></div></a>`;
     const sem = iaSessoesSemana(pk, iaSemana(pk)), prox = sem.find((x) => x.dia > hojeDia) || iaSessoesSemana(pk, iaSemana(pk) + 1)[0] || sem[0];
     return head + `<a class="emerg" href="#/${pk}"><span>${icon("calendar-14.svg", 20)}</span><div><strong>Hoje é dia de descanso</strong><small>${prox ? `Próximo treino: ${DIAS[prox.dia]} · ${esc(prox.titulo)}` : "Veja o plano da semana"}</small></div></a>`;
@@ -1840,7 +1919,7 @@
   }
   function iaContextoTexto(pk) {
     if (!S[pk].plano) return "";
-    const h = iaHoje(pk), t = h ? iaSessao(pk, h.d, h.w) : null;
+    const h = iaHoje(pk), t = iaTreinoDe(pk, h);
     return [`${IA[pk].nome}: semana ${iaSemana(pk) + 1}${IA[pk].semanas ? ` de ${IA[pk].semanas}` : ""}. Hoje: ${t ? `${t.titulo}${S[pk].logs[hojeKey]?.done ? " (feito)" : S[pk].logs[hojeKey] ? " (em andamento)" : ""}` : "descanso"}.`,
       `Registros (${IA[pk].carga ? "carga × reps" : "reps ou segundos"}):\n${iaHistoricoTexto(pk, 28)}`, `Check-ins de peso:\n${iaCheckinsTexto(pk)}`].join("\n");
   }
@@ -1849,9 +1928,11 @@
   IAK.forEach((pk) => {
     telas[pk] = (p1, p2) => {
       setToolbar("plano");
+      if (pk === "hiper" && p1 === "prontos") return telaHiperProntos(pk);
+      if (pk === "hiper" && p1 === "pronto" && circuitoDe(p2)) return telaIaDia(pk, hojeDia, 0, p2);
       if (!S[pk].plano) return IA[pk].fixo ? telaMestreComecar() : telaIaComecar(pk);
       const d = Number(p1), w = Number(p2 ?? 0);
-      if (p1 !== undefined && iaSessao(pk, d, w)) return telaIaDia(pk, d, w);
+      if (p1 !== undefined && !Number.isNaN(d) && iaSessao(pk, d, w)) return telaIaDia(pk, d, w);
       return telaIaPlano(pk);
     };
   });
@@ -2784,7 +2865,7 @@
       an.replaceWith(v); v.play?.().catch(() => {});
       return;
     }
-    const t = e.target.closest("[data-ia-chat],[data-ia-play],[data-ia-del],[data-ia-hoje],[data-ia-concluir],[data-ia-ask],[data-ia-revisar],[data-ia-checkin],[data-ia-perguntar],[data-ia-refazer],[data-ia-desfazer],[data-ia-sem],[data-ia-cron],[data-ia-parar],[data-ia-cancelar]");
+    const t = e.target.closest("[data-ia-chat],[data-ia-play],[data-ia-del],[data-ia-hoje],[data-hiper-pronto-hoje],[data-ia-concluir],[data-ia-ask],[data-ia-revisar],[data-ia-checkin],[data-ia-perguntar],[data-ia-refazer],[data-ia-desfazer],[data-ia-sem],[data-ia-cron],[data-ia-parar],[data-ia-cancelar]");
     if (!t) return;
     const ds = t.dataset, card = t.closest(".ex.hx"), pk = ds.pk || card?.dataset.pk;
     if (ds.iaChat) { e.preventDefault(); iaIniciarChat(ds.iaChat); }
@@ -2805,7 +2886,14 @@
       if (s < 1) { iaRefazerCard(p, id); return; }
       iaSalvarSerie(p, id, { r: s });
     } else if (t.hasAttribute("data-ia-cancelar")) iaTimerParar();
-    else if (ds.iaHoje !== undefined) {
+    else if (ds.hiperProntoHoje) {
+      const id = ds.hiperProntoHoje, hp = "hiper";
+      if (!circuitoDe(id)) return;
+      S[hp] = S[hp] || { logs: {} };
+      if (Object.values(iaLogHoje(hp)?.sets || {}).some((s) => s.length) && !confirm("Você já anotou séries hoje em outro treino. Trocar para este circuito? (as séries de hoje serão apagadas)")) return;
+      S[hp].logs[hojeKey] = { d: hojeDia, w: Math.max(0, iaSemana(hp)), pronto: id, sets: {}, done: false };
+      save(); render(); toast("Circuito de hoje definido! 💪");
+    } else if (ds.iaHoje !== undefined) {
       const d = Number(ds.iaHoje), w = Number(ds.w || 0);
       if (Object.values(iaLogHoje(pk)?.sets || {}).some((s) => s.length) && !confirm("Você já anotou séries hoje em outro treino. Trocar para este? (as séries de hoje serão apagadas)")) return;
       S[pk].logs[hojeKey] = { d, w, sets: {}, done: false }; save(); render(); toast("Treino de hoje trocado.");
@@ -6977,7 +7065,7 @@
     const irIA = (pk) => {
       if (!S[pk].plano && IA[pk].fixo) { ir(`O <b>${esc(IA[pk].nome)}</b> são as 21 fichas do treinador. Escolha o nível e os dias e comece. Abrindo… 🥋`, `#/${pk}`); return; }
       if (!S[pk].plano) { iaIniciarChat(pk); return; }
-      const h = iaHoje(pk), t = h && iaSessao(pk, h.d, h.w);
+      const h = iaHoje(pk), t = h && iaTreinoDe(pk, h);
       ir(t ? `Bora de <b>${esc(IA[pk].nome)}</b>! Hoje é <b>${esc(t.titulo)}</b>. Abrindo… 💪` : iaAcabou(pk) ? `Você concluiu os 21 dias! 🏆 Abrindo para montar o próximo ciclo.` : `Hoje é dia de descanso no ${esc(IA[pk].nome)}. Abrindo o plano da semana.`, iaLinkHoje(pk));
     };
     if (t === "calistenia") {
@@ -9785,6 +9873,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
      Herói e nível numa faixa, a missão principal com um botão só, o progresso da semana e as missões recolhidas. */
   let enxMsAberto = false;
   document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("enx-missoes")) enxMsAberto = e.target.open; }, true);
+  function coachAvisoHome() { return window.fitaiCoachAvisos?.html?.() || ""; }
   function homeEnxuta() {
     const { w, d } = ativoHoje(), n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = Math.min(feitosSemana(), meta);
     const a = (() => { try { return tgDia(hoje); } catch { return null; } })(), pk = principal(), feitoHoje = feito(hojeKey), pend = desafioPendente(hojeKey);
@@ -9803,7 +9892,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim;
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
-    return `<section class="screen has-toolbar acamp enx-home"><div class="enx-grid"><div class="enx-a">
+    return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
       <div class="enx-banner"><img class="enx-cena" src="${A("banner-home-cena.jpg")}" alt="">${sp ? `<img class="enx-sprite" src="${sp}" alt="${esc(n.classe)} animado">` : `<img class="enx-sprite enx-av" src="${avatarClasse(n.slug)}" alt="">`}</div>
       <div class="enx-card">
         <div class="enx-oi"><h1>Olá, ${esc(primeiroNome())}!</h1><span class="enx-seq${seq ? "" : " zero"}">🔥 ${seq} ${seq === 1 ? "dia" : "dias"} de sequência</span></div>
