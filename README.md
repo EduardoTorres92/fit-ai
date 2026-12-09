@@ -6,7 +6,7 @@ App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude
 
 **▶ Ver ao vivo:** https://fitai.eduardotorres-dev.com.br
 
-| Login | Início | Perfil | Treino | Desafio do Recruta | Álbum de cartas | Grupo |
+| Login | Início | Perfil | Treino | Desafio do Troll | Álbum de cartas | Grupo |
 |---|---|---|---|---|---|---|
 | ![](docs/telas/login.webp) | ![](docs/telas/home.webp) | ![](docs/telas/perfil.webp) | ![](docs/telas/treino.webp) | ![](docs/telas/recruta.webp) | ![](docs/telas/album.webp) | ![](docs/telas/grupo.webp) |
 
@@ -22,7 +22,7 @@ App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude
 - **50 níveis e 10 classes.** A cada 5 níveis o personagem troca de classe, de Recruta a Imortal, e ganha uma carta nova para o álbum. São 60 cartas, nas versões masculina e feminina, e o personagem aparece animado no topo do app.
 - **XP a cada série.** O XP aparece na hora em que você anota a série. Também valem treino concluído, recordes, meta de água, semana batida, pesagem semanal e conquistas.
 - **Missões do dia:** treino, água, abdômen e desafio da semana, com bônus para quem cumpre todas.
-- **Desafio do Recruta:** 7 dias sem academia, em três fases (Despertar, Dungeon e chefe final). Dá para fazer sozinho ou em dupla, com convite e avisos.
+- **Desafio do Troll:** 7 dias sem academia, em três fases (Despertar, Dungeon e chefe final). Dá para fazer sozinho ou em dupla, com convite e avisos.
 - **Ficha de atleta:** quiz de entrada com rank e os atributos FOR, AGI, RES e DIS, que passam a ser calculados pelos treinos reais.
 - **Conquistas:** dezenas de selos, do primeiro treino à maratona, passando por Hyrox e subida.
 

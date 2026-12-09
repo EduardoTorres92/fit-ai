@@ -224,6 +224,7 @@
   }
   let CACHE_CHEFES = null;
   var CACHE_ARENA = null; // chefes da Arena calculados (zera a cada save)
+  var CACHE_JORNADA = null; // jornada dos chefes calculada (zera a cada save)
   // Ligas (insígnias por modalidade) e chefes ficam escondidos por enquanto. O XP já ganho com eles continua valendo
   // (ninguém perde nível); para trazer de volta, é só ligar aqui.
   const LIGAS_CHEFES = false;
@@ -233,7 +234,7 @@
   // Telas escondidas no modo enxuto -> para onde a rota vai
   const ENX_ESCONDIDAS = { vilarejo: "perfil", arena: "home", mercado: "home", cla: "grupo", chefes: "home", nutricao: "home" };
   let excluindo = false; // conta sendo excluída: nada mais é gravado neste aparelho
-  function save() { if (excluindo) return; CACHE_CHEFES = null; CACHE_ARENA = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (typeof agendarSync === "function") agendarSync(); }
+  function save() { if (excluindo) return; CACHE_CHEFES = null; CACHE_ARENA = null; CACHE_JORNADA = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (typeof agendarSync === "function") agendarSync(); }
 
   const semanasDesde = (d) => Math.floor(diffDays(parseKey(S.inicio), d) / 7);
   const semanaDe = (d) => { const n = semanasDesde(d); return n < 0 ? -1 : n % PROGRAMA.length; };
@@ -245,7 +246,7 @@
   const soma = (a) => a.reduce((x, y) => x + y, 0);
   const d7DataOk = (k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k);
   const d7Conta = (d) => (d?.dias || []).filter((x) => x?.em && d7DataOk(x.em)).length;
-  // Mescla progresso do Desafio do Recruta entre aparelho e nuvem (mesmo ini: fica o mais avançado; nunca perde o em de hoje).
+  // Mescla progresso do Desafio do Troll entre aparelho e nuvem (mesmo ini: fica o mais avançado; nunca perde o em de hoje).
   function mesclarD7(local, nuvem) {
     if (!nuvem) return local || null;
     if (!local) return nuvem;
@@ -3986,7 +3987,7 @@
     }
     if (S.d7 && !S.d7.espera) for (const [i, x] of (S.d7.dias || []).entries()) {
       if (!x?.em || !d7DataOk(x.em)) continue;
-      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Recruta dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
+      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Troll dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
         detalhes: { d7: true, dia: i + 1, ini: S.d7.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
     }
     return out;
@@ -4036,7 +4037,8 @@
         const { error } = await sb.from("agua").upsert(aguaPend.map((r) => ({ usuario_id: uid, data: r.data, ml: Math.min(20000, r.ml), meta: Math.min(10000, Math.max(500, r.meta)), atualizado_em: new Date().toISOString() })));
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      jSalvar();
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -4557,7 +4559,7 @@
     return { xp, nivel: n, classe: nome, slug, metal, ci, rank: ((n - 1) % 5) + 1, ini, fim, pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
   }
   const meuXp = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
-    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + (veterano() ? XP.veterano : 0);
+    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + (veterano() ? XP.veterano : 0);
   // Piso: o nível que a pessoa já tinha antes da curva nova (calculado uma vez pela curva antiga) ou o que a conta já mostrava
   function nivelPiso(xp) {
     if (S.nivelPiso == null) { let n = 1; if (S.ficha) while (n < NIVEL_MAX && xp >= xpParaAntigo(n + 1)) n++; S.nivelPiso = n; }
@@ -6425,6 +6427,12 @@
       if (perfil.config.incCartas && typeof perfil.config.incCartas === "object") S.incCartas = { ...perfil.config.incCartas, ...(S.incCartas || {}) };
       if (perfil.config.cartasGuilda && typeof perfil.config.cartasGuilda === "object") S.cartasGuilda = { ...perfil.config.cartasGuilda, ...(S.cartasGuilda || {}) };
       if (perfil.config.arena && typeof perfil.config.arena === "object" && !S.arena) { S.arena = perfil.config.arena; S.arenaVisto = perfil.config.arenaVisto || S.arenaVisto; }
+      if (perfil.config.jornada && typeof perfil.config.jornada === "object") {
+        const j = { ...(S.jornada || {}) };
+        for (const [k, v] of Object.entries(perfil.config.jornada)) if ((Number(v?.tier) || 0) > (j[k]?.tier || 0)) j[k] = { tier: Math.min(4, Number(v.tier)), em: String(v.em || "") };
+        S.jornada = j;
+        if (perfil.config.jornadaVisto && typeof perfil.config.jornadaVisto === "object" && !S.jornadaVisto) S.jornadaVisto = perfil.config.jornadaVisto;
+      }
       if (Array.isArray(perfil.config.inventario) && !Array.isArray(S.inventario)) S.inventario = perfil.config.inventario.filter((x) => typeof x === "string").slice(0, 30);
       if (perfil.config.nutri && !S.nutri) S.nutri = perfil.config.nutri;
       if (perfil.config.graduado && !S.graduadoMax30) S.graduadoMax30 = perfil.config.graduado;
@@ -7763,14 +7771,14 @@
   }
 
   /* ==========================================================
-     Desafios de 7 dias (dinâmicas curtas, no lugar da temporada). O primeiro é o Desafio do Recruta:
+     Desafios de 7 dias (dinâmicas curtas, no lugar da temporada). O primeiro é o Desafio do Troll:
      Despertar (dias 1-2), Dungeon (3-5) e Chefe final (6-7). Um dia por data: as missões do dia
      cumpridas fecham o dia e o próximo abre amanhã. Dá para chamar alguém da guilda para a dupla:
      quem completar os 7 dias primeiro vence. S.d7 = execução atual; S.d7Feito = a primeira concluída
      (o XP vale uma vez; refazer é só pelo desafio).
      ========================================================== */
   const D7 = {
-    recruta: { nome: "Desafio do Recruta", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100,
+    recruta: { nome: "Desafio do Troll", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100,
       chefe: { nome: "Sargento de Ferro", ic: "🪖" },
       fases: [
         { nome: "Despertar", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]] },
@@ -8039,7 +8047,7 @@
      em S.missoes (data -> quantas cumpridas) assim que são cumpridas, para o XP não mudar depois.
      ========================================================== */
   const pesoCorpo = () => { const p = Number(String(S.perfil.peso || "").replace(",", ".")); return p > 0 ? p : 0; };
-  // Volume do Desafio do Recruta → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
+  // Volume do Desafio do Troll → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
   const D7_REG_NOME = { flex: "flexões", agach: "agachamento livre", abd: "abdominal", prancha: "prancha", max: "flexões" };
   const d7RegVol = (k, dia) => (k === "flex" ? { reps: dia <= 2 ? 20 : 36 } : k === "agach" ? { reps: dia <= 2 ? 30 : dia <= 5 ? 60 : 100 } : k === "abd" && dia >= 3 && dia <= 5 ? { reps: 30 } : k === "prancha" ? { s: dia <= 2 ? 30 : dia <= 5 ? 45 : 60 } : null);
   function d7RegistrosEx(d7) {
@@ -8195,9 +8203,9 @@
           <div class="alb-grade">${CLASSES.map(([slug, nome], ci) => albumTem(e, ci)
             ? `<button class="alb-it" data-carta="${e}|${ci}" aria-label="Abrir a carta ${esc(E.nome)} ${esc(nome)}"><img src="${mini(cartaDe(e, slug, g))}" alt="" loading="lazy"></button>`
             : `<div class="alb-it off" title="Chegue a ${esc(nome)} como ${esc(E.nome)}"><img src="${mini(cartaDe(e, slug, g))}" alt="" loading="lazy"><span class="carta-lock">🔒</span><small>${esc(nome)}</small></div>`).join("")}</div></div>`; }).join("")}
-      <div class="alb-sec"><div class="alb-h"><span>⚔️ Chefes da Arena</span><small>${arena().filter((c) => c.nivel).length}/${ARENA.length} derrotados</small></div>
-        <p class="alb-d">Cada nível vencido muda a cor da carta: Bronze, Prata, Ouro e Diamante holográfico.</p>
-        <div class="alb-grade">${arena().map((c) => `<button type="button" class="alb-it ar-alb" data-ar="${c.k}" aria-label="${esc(c.nome)}">${arCartaHtml(c)}</button>`).join("")}</div></div>
+      <div class="alb-sec"><div class="alb-h"><span>⚔️ Chefes da jornada</span><small>${jornada().filter((b) => b.tier).length}/${JORNADA.length} derrotados</small></div>
+        <p class="alb-d">Um chefe por faixa de níveis. Concluir as 3 etapas dá a carta Bronze; Prata, Ouro e Diamante holográfico pedem mais treinos.</p>
+        <div class="alb-grade">${jornada().map((b) => `<button type="button" class="alb-it ar-alb" data-jr="${b.k}" aria-label="${esc(b.nome)}">${jCartaHtml(b)}</button>`).join("")}</div></div>
       ${cgAlbumHtml()}
       ${INC_ARTE.length ? `<div class="alb-sec"><div class="alb-h"><span>🛡️ Cartas de incursão</span><small>${INC_ARTE.filter((x) => incCartaTem(x.k)).length}/${INC_ARTE.length}</small></div>
         <p class="alb-d">Ajude a guilda ou o clã a derrubar o chefe de uma incursão e leve a carta dela.</p>
@@ -8999,7 +9007,7 @@
     { id: "heroi", nome: "Salão do Herói", sub: "Seu herói e o arsenal", href: "#/arsenal", x: 7, y: 11, w: 47, h: 21 },
     { id: "clas", nome: "Fortaleza dos Clãs", sub: "Seu clã, ranking e chefe da semana", href: "#/cla", x: 57.5, y: 2.5, w: 40.5, h: 18 },
     { id: "dojo", nome: "Dojo", sub: "Técnica e execução", href: "#/dojo", x: 0, y: 31, w: 32, h: 17 },
-    { id: "arena", nome: "Arena", sub: "Chefes e Desafio do Recruta", href: "#/arena", x: 58.5, y: 31, w: 41, h: 18 },
+    { id: "arena", nome: "Arena", sub: "Chefes e Desafio do Troll", href: "#/arena", x: 58.5, y: 31, w: 41, h: 18 },
     { id: "praca", nome: "Praça", sub: "Álbum de cartas", href: "#/album", x: 33, y: 38, w: 33, h: 25 },
     { id: "mercado", nome: "Mercado", sub: "Equipamentos", href: "#/mercado", x: 0, y: 57, w: 37, h: 24 },
     { id: "taverna", nome: "Taverna", sub: "Guildas e ranking", href: "#/grupo", x: 60.5, y: 58.5, w: 39.5, h: 23 },
@@ -9184,16 +9192,12 @@
   });
 
   /* ==========================================================
-     Arena: chefes de recorde com 4 níveis (Bronze, Prata, Ouro, Diamante). Cada nível vencido muda a cor da carta;
-     o Diamante é holográfico. A marca vem dos treinos registrados ou é lançada na Arena (regra de integridade:
-     cada lançamento sobe no máximo 50% ou um passo fixo sobre a marca anterior). Cartas em assets/chefes/cartas.
-     Grupos: forca (Berserker, Ninja, Gladiador, Batedor, Ronin), cali (Monge, Ninja, Batedor, Ronin) e os de cada estilo.
+     Chefes de recorde (legado): saíram da tela, a Arena agora mostra a Jornada dos chefes. A lista continua aqui porque
+     as incursões usam esses chefes (meta e carta) e o XP que cada um já tinha ganho com eles segue valendo (arenaXp).
+     Cartas em assets/chefes/cartas.
      ========================================================== */
   const AR_NIVEIS = [["bronze", "Bronze", "🥉"], ["prata", "Prata", "🥈"], ["ouro", "Ouro", "🥇"], ["diamante", "Diamante", "💎"]];
   const AR_XP = [15, 40, 80, 160]; // XP acumulado em cada nível (quem já tinha derrubado o antigo chefe de recorde não ganha de novo)
-  const AR_GRUPOS = { forca: ["berserker", "ninja", "gladiador", "batedor", "ronin"], cali: ["monge", "ninja", "batedor", "ronin"], gladiador: ["gladiador"], monge: ["monge"], ninja: ["ninja"], berserker: ["berserker"], batedor: ["batedor", "ronin"], ronin: ["ronin"] };
-  const AR_UN = { reps: "reps", s: "s", kg: "kg", km: "km", min: "min", pace: "min", nivel: "" };
-  const AR_PASSO = { reps: 5, s: 30, kg: 10, km: 3, min: 10, pace: 3 };
   const arRe = (re, nao) => (r) => re.test(norm(r.nome)) && !(nao && nao.test(norm(r.nome)));
   const ARENA = [
     { k: "goblin", nome: "Goblin das Flexões", g: "forca", met: "reps", n: [15, 20, 30, 40], d: "flexões numa série", old: "goblin", auto: arRe(/flex/, /joelho|inclinad|negativ|isom|hold|pike|handstand|pseudo|parada|half/) },
@@ -9230,8 +9234,6 @@
   const arMenorMelhor = (c) => c.met === "pace";
   // Meta de cada nível em número (o kg depende do peso do corpo; o "nivel" é o índice)
   const arMeta = (c, i) => (c.met === "kg" ? Math.round((pesoCorpo() || 75) * c.n[i]) : c.met === "nivel" ? i + 1 : c.n[i]);
-  const arTxtNivel = (c, i) => (c.met === "nivel" ? `${c.n[i]} · ${c.d}` : c.met === "kg" ? `${String(c.n[i]).replace(".", ",")}× ${c.d} (${arMeta(c, i)} kg)` : c.met === "s" && c.n[i] >= 60 && c.n[i] % 60 === 0 ? `${c.n[i] / 60} min ${c.d}` : c.met === "pace" ? `${c.n[i]} min ${c.d}` : `${c.n[i]} ${c.met === "km" ? "km " : c.met === "min" ? "min " : c.met === "s" ? "s " : ""}${c.d}`);
-  const arFmt = (c, v) => (!v ? "—" : c.met === "nivel" ? AR_NIVEIS[v - 1]?.[1] || "—" : c.met === "pace" ? `${String(Math.round(v * 10) / 10).replace(".", ",")} min` : c.met === "km" ? `${String(Math.round(v * 10) / 10).replace(".", ",")} km` : `${Math.round(v)} ${AR_UN[c.met]}`);
   function arAuto(c) { // melhor marca vinda dos treinos registrados
     if (c.corrida) {
       const it = Object.values(S.corrida?.logs || {}).flatMap((l) => l.itens || []);
@@ -9259,22 +9261,163 @@
     CACHE_ARENA = { v: S, l };
     return l;
   }
-  const toastApp = (m, ms) => toast(m, ms);
-  const arenaXp = () => soma(arena().map((c) => c.xp));
-  const arEstilo = () => estiloAtual().slug || senseiDe().e;
-  const arDoEstilo = (e = arEstilo()) => arena().filter((c) => AR_GRUPOS[c.g].includes(e));
-  const arFalta = (c) => (c.req && !c.req.some((x) => inventario().includes(x)) ? INV.ITENS.find((i) => i.id === c.req[0]) : null);
-  let arTodos = false;
-  function arLinha(c) {
-    const N = AR_NIVEIS[c.nivel - 1], falta = arFalta(c);
-    return `<button type="button" class="ar-row t${c.nivel}" data-ar="${c.k}">
-      <span class="ar-ret"><img src="${arCarta(c.k)}" alt="" loading="lazy"></span>
-      <span class="ar-info"><b>${esc(c.nome)}</b>
-        <small>${c.nivel >= 4 ? "💎 Derrotado no Diamante" : `${AR_NIVEIS[c.nivel][2]} ${esc(arTxtNivel(c, c.nivel))}`}</small>
-        <span class="ar-hp"><i style="width:${100 - c.pct}%"></i></span>
-        <span class="ar-pe"><em>HP ${100 - c.pct}%</em><em>${falta ? `🔒 Precisa de ${esc(falta.curto)}` : `Seu marco: ${arFmt(c, c.melhor)}`}</em></span></span>
-      ${N ? `<span class="ar-selo n${c.nivel}" title="${N[1]}">${N[2]}</span>` : ""}</button>`;
+  const arenaXp = () => (S.arenaXpCong ??= soma(arena().map((c) => c.xp)));
+  /* ==========================================================
+     Jornada dos chefes: um chefe por faixa de nível, vencido em 3 etapas (nível, Desafio do Troll, treinos e o
+     requisito da classe). Concluir as 3 dá a carta Bronze; Prata, Ouro e Diamante pedem 1,5×, 2× e 2,5× os treinos e km.
+     O nível nunca trava: chefe de faixa já passada sem carta fica "pendente" embaixo do atual.
+     Contagens = histórico inteiro. Carta ganha fica em S.jornada[k] = { tier, em } (nunca cai) e o XP sai só dali,
+     porque o nível entra nos requisitos (calcular o XP pela avaliação criaria um ciclo).
+     ========================================================== */
+  const J_X = [1, 1.5, 2, 2.5];
+  const J_XP = (t) => (t ? XP.chefe + (t - 1) * 50 : 0);
+  const JORNADA = [
+    { k: "goblin-taverna", nome: "Goblin da Taverna", faixa: [1, 5], etapas: [
+      [{ t: "nivel", v: 2 }, { t: "d7Inicio" }, { t: "treinos", v: 1 }],
+      [{ t: "semana", v: 3 }, { t: "nivel", v: 4 }, { t: "classe", v: 3, km: 1 }],
+      [{ t: "nivel", v: 5 }, { t: "d7Feito" }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }],
+    ] },
+    { k: "kobold", nome: "Kobold", faixa: [6, 10], etapas: [
+      [{ t: "nivel", v: 6 }, { t: "treinos", v: 6 }, { t: "semana", v: 3, vezes: 2 }],
+      [{ t: "nivel", v: 8 }, { t: "classe", v: 7, km: 7 }],
+      [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10, km: 10 }, { t: "semana", v: 3, vezes: 3 }],
+    ] },
+  ];
+  const jCarta = (k, mini = false) => `assets/chefes/jornada/${mini ? "mini/" : ""}${k}.webp`;
+  function jContagens() {
+    const rows = feitas(linhasLocais()), e = estiloAtual().slug || ESTILO_DA_TRILHA[trilha()] || "ronin", liga = ESTILOS[e]?.liga;
+    const sem = {};
+    rows.forEach((r) => { const s = keyOf(mondayOf(parseKey(r.data))); sem[s] = (sem[s] || 0) + 1; });
+    const km = soma(Object.values(S.corrida?.logs || {}).flatMap((l) => l.itens || []).filter((a) => ehCorrida(a.tipo)).map((a) => Number(a.km) || 0));
+    return {
+      nivel: meuNivel().nivel, treinos: rows.length, estilo: e, km: Math.round(km * 10) / 10,
+      classe: e === "ronin" ? rows.length : rows.filter((r) => MOD_DE(r.programa) === liga).length,
+      semanas: Object.values(sem), d7i: !!((S.d7 && !S.d7.espera) || S.d7Feito), d7f: !!S.d7Feito,
+    };
   }
+  function jReq(q, c, x = 1) {
+    const m = (v) => Math.ceil(v * x - 1e-9);
+    if (q.t === "nivel") return { tem: c.nivel, meta: q.v, txt: `Chegar ao nível ${q.v}`, nivel: true };
+    if (q.t === "d7Inicio") return { tem: +c.d7i, meta: 1, txt: `Iniciar o ${D7.recruta.nome}` };
+    if (q.t === "d7Feito") return { tem: +c.d7f, meta: 1, txt: `Concluir o ${D7.recruta.nome}` };
+    if (q.t === "treinos") { const v = m(q.v); return { tem: c.treinos, meta: v, txt: v === 1 ? "Registrar o primeiro treino" : `Ter ${v} treinos registrados` }; }
+    if (q.t === "semana") { const vz = q.vezes || 1; return { tem: c.semanas.filter((n) => n >= q.v).length, meta: vz, txt: vz > 1 ? `${q.v} treinos numa semana, em ${vz} semanas` : `Registrar ${q.v} treinos numa mesma semana` }; }
+    if (q.t === "classe") {
+      if (c.estilo === "batedor") { const v = m(q.km); return { tem: c.km, meta: v, txt: `🏹 Acumular ${v} km de corrida`, km: true }; }
+      const v = m(q.v), E = ESTILOS[c.estilo];
+      const qual = c.estilo === "ronin" ? "de qualquer modalidade" : c.estilo === "berserker" ? "WODs" : c.estilo === "gladiador" ? "de academia" : `de ${TIPOS_TREINO.find(([k]) => k === E.liga)?.[1] || E.nome}`;
+      return { tem: c.classe, meta: v, txt: `${E.ic} ${c.estilo === "berserker" ? `Fazer ${v} ${qual}` : `Fazer ${v} treinos ${qual}`}` };
+    }
+    return { tem: 0, meta: 1, txt: "" };
+  }
+  const jDef = (k) => JORNADA.find((x) => x.k === k);
+  const jEtapas = (b, c, x) => jDef(b.k).etapas.map((reqs) => { const l = reqs.map((q) => { const r = jReq(q, c, x); return { ...r, ok: r.tem >= r.meta }; }); return { reqs: l, ok: l.every((r) => r.ok) }; });
+  function jornada() {
+    if (CACHE_JORNADA && CACHE_JORNADA.v === S) return CACHE_JORNADA.l;
+    const c = jContagens();
+    const l = JORNADA.map((b) => {
+      let t = 0; while (t < 4 && jEtapas(b, c, J_X[t]).every((e) => e.ok)) t++;
+      const tier = Math.max(t, S.jornada?.[b.k]?.tier || 0);
+      const etapas = jEtapas(b, c, J_X[Math.min(3, tier)]), nOk = etapas.filter((e) => e.ok).length;
+      const etapa = tier >= 4 ? 0 : Math.max(0, etapas.findIndex((e) => !e.ok));
+      const estado = c.nivel < b.faixa[0] ? "bloqueado" : c.nivel > b.faixa[1] ? (tier ? "vencido" : "pendente") : "atual";
+      return { ...b, tier, t, etapas, feitas: nOk, etapa, hp: tier >= 4 ? 0 : Math.round(100 * (1 - nOk / etapas.length)), estado };
+    });
+    CACHE_JORNADA = { v: S, l };
+    return l;
+  }
+  const jornadaXp = () => soma(JORNADA.map((b) => J_XP(S.jornada?.[b.k]?.tier || 0)));
+  // Grava as cartas conquistadas (só sobe). Devolve os chefes que ganharam carta nova.
+  function jSalvar() {
+    const novos = jornada().filter((b) => b.t > (S.jornada?.[b.k]?.tier || 0));
+    if (novos.length) { S.jornada = { ...(S.jornada || {}), ...Object.fromEntries(novos.map((b) => [b.k, { tier: b.t, em: hojeKey }])) }; CACHE_JORNADA = null; }
+    return novos;
+  }
+  // Chefe em destaque: o da faixa do nível (ou o último já vencido); os pendentes ficam empilhados abaixo
+  const jAtual = (l = jornada()) => l.find((b) => b.estado === "atual") || [...l].reverse().find((b) => b.estado !== "bloqueado") || l[0];
+  const jTierNome = (t) => (t ? AR_NIVEIS[t - 1] : null);
+  function jCartaHtml(b, grande = false) {
+    if (b.tier >= 4 && grande) return holoCard({ img: jCarta(b.k), tex: jCarta(b.k), back: `<div class="ar-verso"><b>${esc(b.nome)}</b><span>💎 Diamante</span><small>Níveis ${b.faixa[0]} a ${b.faixa[1]}</small></div>`, label: `carta ${b.nome}` }).replace('class="htc"', 'class="htc" data-htc-force="1"');
+    return `<div class="ar-carta t${b.tier}"><img src="${jCarta(b.k, !grande)}" alt="Carta ${esc(b.nome)}" loading="lazy">${b.tier ? "" : `<span class="ar-q">?</span>`}</div>`;
+  }
+  const jReqHtml = (r) => `<li class="${r.ok ? "ok" : ""}"><span>${r.ok ? "✓" : "○"}</span><b>${esc(r.txt)}</b>${!r.nivel && (r.meta > 1 || r.km) ? `<em>${esc(String(r.km ? r.tem : Math.min(r.tem, r.meta)).replace(".", ","))}/${r.meta}</em>` : ""}</li>`;
+  function jDestaque(b) {
+    const T = jTierNome(b.tier), prox = b.tier < 4 ? AR_NIVEIS[b.tier] : null, e = b.etapas[b.etapa];
+    return `<button type="button" class="jr-boss t${b.tier}" data-jr="${b.k}">
+      <span class="jr-carta">${jCartaHtml(b)}</span>
+      <span class="jr-info"><small>Níveis ${b.faixa[0]} a ${b.faixa[1]}${T ? ` · ${T[2]} ${T[1]}` : ""}</small><b>${esc(b.nome)}</b>
+        <span class="ar-hp"><i style="width:${b.hp}%"></i></span>
+        <span class="ar-pe"><em>HP ${b.hp}%</em><em>${b.tier >= 4 ? "💎 Derrotado no Diamante" : `${b.tier ? `Rumo ao ${prox[1]}` : `Etapa ${b.etapa + 1} de ${b.etapas.length}`}`}</em></span>
+        ${e ? `<ul class="jr-reqs">${e.reqs.map(jReqHtml).join("")}</ul>` : ""}</span></button>`;
+  }
+  function jLinha(b) {
+    const T = jTierNome(b.tier);
+    return `<button type="button" class="ar-row t${b.tier} jr-${b.estado}" data-jr="${b.k}">
+      <span class="ar-ret"><img src="${jCarta(b.k, true)}" alt="" loading="lazy"></span>
+      <span class="ar-info"><b>${esc(b.nome)}</b>
+        <small>${b.estado === "bloqueado" ? `🔒 A partir do nível ${b.faixa[0]}` : b.estado === "pendente" ? `⏳ Pendente · etapa ${b.etapa + 1} de ${b.etapas.length}` : T ? `${T[2]} ${T[1]}` : ""}</small>
+        ${b.estado === "bloqueado" ? "" : `<span class="ar-hp"><i style="width:${b.hp}%"></i></span>`}</span>
+      ${T ? `<span class="ar-selo n${b.tier}" title="${T[1]}">${T[2]}</span>` : ""}</button>`;
+  }
+  function jSecao() {
+    const l = jornada(), at = jAtual(l), pend = l.filter((b) => b.estado === "pendente" && b !== at), resto = l.filter((b) => b !== at && !pend.includes(b));
+    return `<h2 class="inc-h ar-h2">👹 Jornada dos chefes</h2>
+      <div class="ar-res"><b>${l.filter((b) => b.tier).length}/${l.length}</b><span>chefes vencidos · cada um domina uma faixa de níveis. Seu nível nunca trava, mas a carta só vem com todas as etapas</span></div>
+      <div class="jr-pilha">${jDestaque(at)}${pend.length ? `<div class="jr-pend"><p>Ainda falta vencer</p>${pend.map(jLinha).join("")}</div>` : ""}</div>
+      ${resto.length ? `<div class="ar-lista">${resto.map(jLinha).join("")}</div>` : ""}`;
+  }
+  function abrirJornada(k) {
+    const b = jornada().find((x) => x.k === k); if (!b) return;
+    const c = jContagens(), T = jTierNome(b.tier);
+    const etapas = jEtapas(b, c, 1);
+    const qs = jDef(b.k).etapas.flat(), maior = (t) => qs.filter((q) => q.t === t).sort((x, y) => y.v - x.v)[0];
+    const tiers = AR_NIVEIS.map(([, nome, ic], i) => {
+      const reqs = i ? ["treinos", "classe"].map(maior).filter(Boolean).map((q) => jReq(q, c, J_X[i]).txt) : ["Concluir as 3 etapas"];
+      return `<li class="${i < b.tier ? "ok" : ""}"><span>${ic}</span><b>${nome}</b><small>${esc(reqs.join(" · "))}</small>${i < b.tier ? "<em>✓</em>" : ""}</li>`;
+    }).join("");
+    dlgGami(`<div class="ar-dlg">${jCartaHtml(b, true)}
+      <p class="gami-k">${T ? `${T[2]} ${T[1]}` : b.estado === "bloqueado" ? `🔒 A partir do nível ${b.faixa[0]}` : "Ainda não derrotado"}</p><h2>${esc(b.nome)}</h2>
+      <p class="note small">Chefe dos níveis ${b.faixa[0]} a ${b.faixa[1]}${b.estado === "pendente" ? " · você já passou da faixa, mas a carta ainda está esperando" : ""}</p>
+      ${etapas.map((e, i) => `<div class="jr-etapa${e.ok ? " ok" : ""}"><p>Etapa ${i + 1}${e.ok ? " ✓" : ""}</p><ul class="jr-reqs">${e.reqs.map(jReqHtml).join("")}</ul></div>`).join("")}
+      <p class="gami-k jr-tiers-h">Cartas</p><ol class="ar-niveis">${tiers}</ol>
+      <p class="note small">Contam todos os treinos que você já registrou.</p>`, "Fechar");
+    if (b.tier >= 4) setTimeout(htcInit, 50);
+  }
+  // Ao abrir a Arena: grava cartas novas e avisa uma vez (carta nova ou etapa concluída)
+  function jAvisos() {
+    const novos = jSalvar();
+    if (novos.length) save();
+    const l = jornada(), visto = S.jornadaVisto || {};
+    const carta = l.find((b) => b.tier > (visto[b.k]?.tier || 0)), etapa = l.find((b) => !b.tier && b.feitas > (visto[b.k]?.feitas || 0));
+    if (!carta && !etapa) return;
+    S.jornadaVisto = Object.fromEntries(l.map((b) => [b.k, { tier: b.tier, feitas: b.feitas }]));
+    save();
+    const b = carta || etapa, T = jTierNome(b.tier), ganho = J_XP(b.tier) - J_XP(visto[b.k]?.tier || 0);
+    setTimeout(() => dlgGami(`<div class="ar-dlg">${jCartaHtml(b, true)}
+      <p class="gami-k">${carta ? `${T[2]} Chefe derrotado no ${T[1]}!` : `⚔️ Etapa ${b.feitas} de ${b.etapas.length} concluída`}</p><h2>${esc(b.nome)}</h2>
+      <p class="note">${carta ? (b.tier < 4 ? `Carta <b>${T[1]}</b> no álbum (+${ganho} XP). O próximo nível da carta pede mais treinos.` : "Carta <b>holográfica</b> desbloqueada!") : `O ${esc(b.nome)} perdeu vida. Continue para a próxima etapa.`}</p>
+      ${carta ? `<a class="gami-tag" href="#/album" data-gami-ok>🃏 Ver no álbum ›</a>` : ""}`, "Bora!"), 400);
+    if (carta && b.tier >= 4) setTimeout(htcInit, 500);
+  }
+  document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jr]"); if (j) { e.preventDefault(); abrirJornada(j.dataset.jr); } });
+  // Card expansível da Home (modo enxuto): chefe atual com o rosto à direita; aberto, mostra a etapa e os pendentes
+  let enxBossAberto = false;
+  function enxBossHtml() {
+    setTimeout(jAvisos, 0);
+    const l = jornada(), b = jAtual(l), pend = l.filter((x) => x.estado === "pendente" && x !== b), T = jTierNome(b.tier), e = b.etapas[b.etapa];
+    const status = b.tier >= 4 ? "💎 Derrotado no Diamante" : T ? `${T[2]} ${T[1]} · rumo ao ${AR_NIVEIS[b.tier][1]}` : `Etapa ${b.etapa + 1} de ${b.etapas.length}`;
+    return `<details class="enx-boss t${b.tier}"${enxBossAberto ? " open" : ""} data-enx-boss>
+      <summary>
+        <div class="enx-boss-txt"><p class="enx-k">Chefe · níveis ${b.faixa[0]} a ${b.faixa[1]}</p><b>${esc(b.nome)}</b>
+          <span class="enx-boss-hp"><i style="width:${b.hp}%"></i></span><small>HP ${b.hp}% · ${status}</small></div>
+        <span class="enx-boss-img"><img src="${jCarta(b.k)}" alt="" loading="lazy"></span>
+      </summary>
+      ${e ? `<div class="enx-ms">${e.reqs.map((r) => `<div class="enx-m${r.ok ? " ok" : ""}"><span class="enx-m-ic">${r.ok ? "✓" : "○"}</span><p>${esc(r.txt)}${!r.nivel && (r.meta > 1 || r.km) ? `<small>${esc(String(r.km ? r.tem : Math.min(r.tem, r.meta)).replace(".", ","))} de ${r.meta}${r.km ? " km" : ""}</small>` : ""}</p></div>`).join("")}</div>` : ""}
+      ${pend.map((x) => `<button type="button" class="enx-boss-pend" data-jr="${x.k}">⏳ ${esc(x.nome)} ainda pendente · etapa ${x.etapa + 1} de ${x.etapas.length} ›</button>`).join("")}
+      <button type="button" class="enx-boss-ver" data-jr="${b.k}">Ver etapas e cartas ›</button>
+    </details>`;
+  }
+  document.addEventListener("toggle", (e) => { if (e.target.matches?.("[data-enx-boss]")) enxBossAberto = e.target.open; }, true);
   /* ==========================================================
      Incursões: um chefe da Arena enfrentado em guilda (aberta: quem quiser da guilda contribui) ou em dupla, por 3 a 7 dias.
      A vida do chefe é a meta coletiva: aberta = meta por pessoa × metade da guilda (mínimo 2); dupla = meta × 2.
@@ -9442,14 +9585,6 @@
   }
   // Cards na Taverna, só na guilda dona da carta: eventos primeiro, depois as missões
   const cgMissaoHtml = (g) => CARTAS_GUILDA.filter((c) => c.grupo === g?.id).map((x) => (x.evento ? cgEventoHtml(x) : cgMissaoCard(x))).join("");
-  function cgHomeLink() {
-    const ev = CARTAS_GUILDA.find((c) => c.evento && cgMembro(c) && !cgTem(c) && (cgFase(c) === "aberto" || (cgFase(c) === "antes" && cgFaltam(c) <= 14)));
-    if (ev) return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${ev.grupo}"><span>${ev.ic}</span><b>${esc(ev.nome)} · ${cgFase(ev) === "antes" ? (cgFaltam(ev) === 1 ? "amanhã" : `em ${cgFaltam(ev)} dias`) : "registre sua prova"}</b><small>Quem competir leva a carta holográfica da ${esc(ev.guilda)}</small></a>`;
-    const x = CARTAS_GUILDA.find((c) => !c.evento && cgMembro(c) && !cgTem(c)); if (!x) return "";
-    const gid = (G.grupos || []).find((g) => cgGrupoOk(x, g))?.id; if (!gid) return "";
-    const sub = x.nivelMin != null ? `${esc(x.missao)} · nível ${meuNivel().nivel}/${x.nivelMin}` : `${esc(x.missao)} e leve a carta ${esc(x.nome)}`;
-    return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${gid}"><span>${x.ic}</span><b>Missão da ${esc(x.guilda)}</b><small>${sub}</small></a>`;
-  }
   // Álbum: aparece para quem tem a carta ou é da guilda
   function cgAlbumHtml() {
     const vis = CARTAS_GUILDA.filter((x) => cgTem(x) || cgMembro(x)); if (!vis.length) return "";
@@ -9687,74 +9822,14 @@
 
   telas.arena = () => {
     setToolbar("vilarejo");
-    const e = arEstilo(), E = ESTILOS[e], l = arTodos ? arena() : arDoEstilo(e), feitos = arDoEstilo(e).reduce((s, c) => s + c.nivel, 0);
     return `<section class="screen has-toolbar vila ar">
       <header class="ar-topo"><a class="vl-voltar" href="#/vilarejo" aria-label="Voltar ao vilarejo">‹</a>
-        <div><h1>Arena</h1><p>Seus recordes viram monstros</p></div></header>
+        <div><h1>Arena</h1><p>Cada faixa de níveis tem o seu chefe</p></div></header>
+      ${jSecao()}
       <a class="ar-recruta" href="#/recruta"><span>🎯</span><div><b>${esc(D7.recruta.nome)}</b><small>Dungeon de 7 dias · sozinho ou em dupla</small></div><span>›</span></a>
       ${incSecao()}
-      <h2 class="inc-h ar-h2">👹 Chefes de recorde</h2>
-      <div class="ar-res"><b>${feitos}/${arDoEstilo(e).length * 4}</b><span>níveis vencidos como ${E ? `${E.ic} ${esc(E.nome)}` : "aventureiro"} · cada nível muda a cor da carta e o Diamante é holográfico</span></div>
-      <div class="ar-seg"><button type="button" class="${arTodos ? "" : "on"}" data-ar-todos="0">Do seu estilo</button><button type="button" class="${arTodos ? "on" : ""}" data-ar-todos="1">Todos os chefes</button></div>
-      <div class="ar-lista">${l.map(arLinha).join("")}</div>
-    </section>${(arAvisos(), "")}`;
+    </section>${(jAvisos(), "")}`;
   };
-  // Carta do chefe no nível: t0 em silhueta, Bronze/Prata tingidas, Ouro com brilho, Diamante holográfica
-  function arCartaHtml(c, grande = false) {
-    if (c.nivel >= 4 && grande) return holoCard({ img: arCarta(c.k), tex: arCarta(c.k, true), back: `<div class="ar-verso"><b>${esc(c.nome)}</b><span>💎 Diamante</span><small>Seu marco: ${esc(arFmt(c, c.melhor))}</small></div>`, label: `carta ${c.nome}` }).replace('class="htc"', 'class="htc" data-htc-force="1"');
-    return `<div class="ar-carta t${c.nivel}"><img src="${arCarta(c.k)}" alt="Carta ${esc(c.nome)}" loading="lazy">${c.nivel ? "" : `<span class="ar-q">?</span>`}</div>`;
-  }
-  function abrirChefe(k) {
-    const c = arena().find((x) => x.k === k); if (!c) return;
-    const falta = arFalta(c), un = AR_UN[c.met];
-    dlgGami(`<div class="ar-dlg">${arCartaHtml(c, true)}
-      <p class="gami-k">${c.nivel ? `${AR_NIVEIS[c.nivel - 1][2]} ${AR_NIVEIS[c.nivel - 1][1]}` : "Ainda não derrotado"}</p><h2>${esc(c.nome)}</h2>
-      <ol class="ar-niveis">${AR_NIVEIS.map(([s, nome, ic], i) => `<li class="${i < c.nivel ? "ok" : ""}"><span>${ic}</span><b>${nome}</b><small>${esc(arTxtNivel(c, i))}</small>${i < c.nivel ? "<em>✓</em>" : ""}</li>`).join("")}</ol>
-      <p class="note">Seu marco: <b>${esc(arFmt(c, c.melhor))}</b>${c.auto || c.corrida ? " · conta também o que você registra nos treinos" : ""}</p>
-      ${falta ? `<a class="gami-tag" href="#/mercado" data-gami-ok>🔒 Precisa de ${esc(falta.curto)} · ver no Mercado ›</a>` : ""}
-      ${c.nivel < 4 ? (c.met === "nivel"
-        ? `<div class="ar-reg"><p class="note small">Qual nível você completou?</p><div class="ar-nv">${AR_NIVEIS.map(([, nome, ic], i) => `<button type="button" class="btn btn-outline" data-ar-nv="${c.k}|${i + 1}" ${i < c.nivel ? "disabled" : ""}>${ic} ${nome}</button>`).join("")}</div></div>`
-        : `<form class="ar-reg" data-ar-form="${c.k}"><label class="field"><span class="field-lbl">Registrar marca (${un}${c.met === "pace" ? " nos 5 km" : ""})</span><input name="v" inputmode="decimal" autocomplete="off" placeholder="${arMeta(c, c.nivel)}"></label><button class="btn btn-blue" type="submit">Registrar</button></form>`) : ""}`, "Fechar");
-    if (c.nivel >= 4) setTimeout(htcInit, 50);
-  }
-  function arRegistrar(k, v) {
-    const toast = (m) => { const f = document.querySelector("#gami-dlg .ar-reg"); if (!f) return toastApp(m); let p = f.querySelector(".ar-erro"); if (!p) { p = document.createElement("p"); p.className = "ar-erro"; f.appendChild(p); } p.textContent = m; };
-    const c = arena().find((x) => x.k === k); if (!c || !(v > 0)) { toast("Digite um número válido."); return; }
-    const b = c.melhor, menor = arMenorMelhor(c);
-    if (b && c.met !== "nivel") {
-      const limite = menor ? Math.min(b * 0.85, b - AR_PASSO.pace) : Math.max(b * 1.5, b + (AR_PASSO[c.met] || 5));
-      if (menor ? v < limite : v > limite) { toast(`Salto grande demais desde ${arFmt(c, b)}. Registre uma marca até ${arFmt(c, limite)} e evolua em etapas.`, 4500); return; }
-    } else if (c.met === "nivel" && v > b + 1) { toast("Registre um nível por vez.", 3500); return; }
-    if (menor ? b && v >= b : v <= b) { toast(`Seu marco já é ${arFmt(c, b)}.`); return; }
-    S.arena = { ...(S.arena || {}), [k]: [...(S.arena?.[k] || []), { v, em: hojeKey }].slice(-20) };
-    CACHE_ARENA = null; save();
-    const novo = arena().find((x) => x.k === k);
-    document.getElementById("gami-dlg")?.close();
-    if (novo.nivel > c.nivel) arNovoNivel(novo); else toastApp(`Marca registrada: ${arFmt(novo, novo.melhor)}. Falta ${arFmt(novo, arMeta(novo, novo.nivel))} para o próximo nível.`, 3500);
-    if (location.hash.startsWith("#/arena") || location.hash.startsWith("#/album")) render();
-  }
-  function arNovoNivel(c) {
-    S.arenaVisto = { ...(S.arenaVisto || {}), [c.k]: c.nivel }; save();
-    const N = AR_NIVEIS[c.nivel - 1];
-    dlgGami(`<div class="ar-dlg">${arCartaHtml(c, true)}<p class="gami-k">${N[2]} Chefe derrotado no ${N[1]}!</p><h2>${esc(c.nome)}</h2>
-      <p class="note">${c.nivel < 4 ? `A carta subiu para <b>${N[1]}</b>. Próximo: ${esc(arTxtNivel(c, c.nivel))}.` : "Carta <b>holográfica</b> desbloqueada. Você venceu todos os níveis!"}</p>
-      <a class="gami-tag" href="#/album" data-gami-ok>🃏 Ver no álbum ›</a>`, "Bora!");
-    if (c.nivel >= 4) setTimeout(htcInit, 50);
-  }
-  // Níveis vencidos pelos treinos (sem passar pela Arena): avisa uma vez, ao abrir a Arena
-  function arAvisos() {
-    const novo = arena().find((c) => c.nivel > (S.arenaVisto?.[c.k] || 0));
-    if (novo) setTimeout(() => arNovoNivel(novo), 400);
-  }
-  document.addEventListener("click", (e) => {
-    const r = e.target.closest?.("[data-ar]"); if (r) { abrirChefe(r.dataset.ar); return; }
-    const t = e.target.closest?.("[data-ar-todos]"); if (t) { arTodos = t.dataset.arTodos === "1"; render(); return; }
-    const nv = e.target.closest?.("[data-ar-nv]"); if (nv) { const [k, n] = nv.dataset.arNv.split("|"); arRegistrar(k, Number(n)); }
-  });
-  document.addEventListener("submit", (e) => {
-    const f = e.target.closest?.("[data-ar-form]"); if (!f) return;
-    e.preventDefault(); arRegistrar(f.dataset.arForm, Number(String(f.v.value).replace(",", ".")));
-  });
 
   telas.ficha = (p1) => {
     setToolbar(null);
@@ -9944,7 +10019,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
           ${pesagemPendente() ? `<div class="enx-pesagem"><b>Pesagem da semana · +${XP.pesagem} XP</b>${pesagemForm(true)}</div>` : ""}
         </details>
       </div>
-      ${cgHomeLink()}
+      ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
         : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>` : ""}
@@ -10017,7 +10092,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     else if (IA[pk] && S[pk].plano) { sem = iaSemana(pk); tot = IA[pk].semanas || null; }
     else if (pk === "plano") { sem = semanaDe(hoje); tot = PROGRAMA.length; }
     if (sem != null && sem >= 0 && tot) out.push({ ic: TRILHAS[trilha()].ic, t: nome, sub: `Semana ${Math.min(sem + 1, tot)} de ${tot}`, pct: Math.round(((Math.min(sem, tot - 1) + feitosSemana() / Math.max(1, metaSemana())) / tot) * 100), fim: "🎓", href: `#/${pk === "plano" ? "plano" : pk}` });
-    // Desafio do Recruta
+    // Desafio do Troll
     if (S.d7 && !S.d7.espera && !S.d7.fim) out.push({ ic: "🎯", t: D7.recruta.nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
     else if (!S.d7Feito) out.push({ ic: "🎯", t: D7.recruta.nome, sub: "7 dias sem academia · sozinho ou em dupla", pct: 0, fim: "🎖️", href: "#/recruta", cta: "Começar" });
     // Missão do Sensei (micro missões do dia — mesma faixa das trilhas)

@@ -83,6 +83,28 @@ html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 2
 .enx-home .enx-link.enx-fora { margin: 14px 16px 0; background: var(--enx-card); border-color: var(--enx-linha); color: var(--enx-txt); }
 .enx-home .enx-link.enx-fora small, .enx-home .enx-link.enx-fora::after { color: var(--enx-sub); }
 
+/* Card expansível do chefe da jornada (abaixo das missões), rosto do chefe à direita */
+.enx-home .enx-boss { margin: 14px 16px 0; padding: 14px 16px; border-radius: 18px; background: var(--enx-card); border: 1px solid var(--enx-linha); color: var(--enx-txt); }
+.enx-home .enx-boss.t1 { border-color: rgba(194, 122, 58, .55); } .enx-home .enx-boss.t2 { border-color: rgba(208, 216, 230, .5); }
+.enx-home .enx-boss.t3 { border-color: rgba(255, 214, 107, .55); } .enx-home .enx-boss.t4 { border-color: rgba(180, 138, 255, .6); }
+.enx-home .enx-boss summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 14px; align-items: center; }
+.enx-home .enx-boss summary::-webkit-details-marker { display: none; }
+.enx-home .enx-boss-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.enx-home .enx-boss-txt b { font-size: 17px; font-weight: 700; }
+.enx-home .enx-boss-txt small { font-size: 12.5px; color: var(--enx-sub); }
+.enx-home .enx-boss-txt small::after { content: " ▾"; }
+.enx-home .enx-boss[open] .enx-boss-txt small::after { content: " ▴"; }
+.enx-home .enx-boss-hp { display: block; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.enx-home .enx-boss-hp i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e0504f, #ff8a4c); }
+.enx-home .enx-boss-img { width: 84px; height: 84px; border-radius: 16px; overflow: hidden; border: 1px solid var(--enx-linha); background: #120d22; }
+.enx-home .enx-boss-img img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 30%; transform: scale(1.9); transform-origin: 58% 34%; }
+.enx-home .enx-boss .enx-ms { margin-top: 14px; }
+.enx-home .enx-boss-pend, .enx-home .enx-boss-ver { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .04); color: var(--enx-txt); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.enx-home .enx-boss-pend { color: #ffb45e; border: 1px dashed rgba(255, 180, 94, .45); }
+.enx-home .enx-boss-ver { background: none; padding: 8px 0 2px; color: var(--ouro); }
+@media (min-width: 768px) { .enx-home .enx-boss { margin-left: 0; margin-right: 0; } }
+@media (min-width: 1024px) { .enx-home .enx-b > .enx-boss { margin: 14px 0 0; } }
+
 /* Aba Herói: seletor Herói · Evolução · Álbum */
 .enx-seg { margin: 4px 20px 0; }
 

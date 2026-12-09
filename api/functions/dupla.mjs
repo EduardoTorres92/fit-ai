@@ -13,12 +13,12 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TEXTOS = {
-  convite: (q) => ["⚔️ Desafio em dupla", `${q} te chamou para o Desafio do Recruta: 7 dias sem academia. Quem completar primeiro vence!`],
-  aceitou: (q) => ["🤝 Dupla formada", `${q} aceitou! O Desafio do Recruta de vocês começa hoje.`],
-  recusou: (q) => ["Convite recusado", `${q} não vai fazer o Desafio do Recruta agora. Dá para chamar outra pessoa.`],
-  dia: (q, n) => ["🎯 Sua dupla avançou", `${q} fechou o dia ${n} de 7 do Desafio do Recruta. Bora fechar o seu?`],
-  reta: (q) => ["🔥 Reta final", `${q} está a um dia de completar o Desafio do Recruta!`],
-  venceu: (q) => ["🏆 Desafio concluído", `${q} completou os 7 dias do Desafio do Recruta primeiro!`],
+  convite: (q) => ["⚔️ Desafio em dupla", `${q} te chamou para o Desafio do Troll: 7 dias sem academia. Quem completar primeiro vence!`],
+  aceitou: (q) => ["🤝 Dupla formada", `${q} aceitou! O Desafio do Troll de vocês começa hoje.`],
+  recusou: (q) => ["Convite recusado", `${q} não vai fazer o Desafio do Troll agora. Dá para chamar outra pessoa.`],
+  dia: (q, n) => ["🎯 Sua dupla avançou", `${q} fechou o dia ${n} de 7 do Desafio do Troll. Bora fechar o seu?`],
+  reta: (q) => ["🔥 Reta final", `${q} está a um dia de completar o Desafio do Troll!`],
+  venceu: (q) => ["🏆 Desafio concluído", `${q} completou os 7 dias do Desafio do Troll primeiro!`],
 };
 
 async function rest(caminho, token) {
