@@ -1693,6 +1693,8 @@ button.alb-it:active { transform: scale(0.96); }
 .d7-chefe > div { flex: 1; }
 .d7-chefe small { color: #a9b4e0; font-size: 12px; }
 .d7-ch-ic { font-size: 36px; }
+.d7-ch-img { display: block; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; border: 2px solid rgba(255, 120, 90, .5); }
+.d7-fase-img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; vertical-align: -4px; }
 .d7-dupla { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--card, #121a3d); border: 1px solid var(--line, #26305e); }
 .d7-dupla .qz-kicker { text-align: left; margin: 0 0 8px; }
 .d7-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

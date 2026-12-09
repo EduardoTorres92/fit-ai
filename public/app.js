@@ -246,7 +246,7 @@
   const soma = (a) => a.reduce((x, y) => x + y, 0);
   const d7DataOk = (k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k);
   const d7Conta = (d) => (d?.dias || []).filter((x) => x?.em && d7DataOk(x.em)).length;
-  // Mescla progresso do Desafio do Troll entre aparelho e nuvem (mesmo ini: fica o mais avançado; nunca perde o em de hoje).
+  // Mescla progresso do Desafio do Goblin entre aparelho e nuvem (mesmo ini: fica o mais avançado; nunca perde o em de hoje).
   function mesclarD7(local, nuvem) {
     if (!nuvem) return local || null;
     if (!local) return nuvem;
@@ -3987,7 +3987,7 @@
     }
     if (S.d7 && !S.d7.espera) for (const [i, x] of (S.d7.dias || []).entries()) {
       if (!x?.em || !d7DataOk(x.em)) continue;
-      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Troll dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
+      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Goblin dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
         detalhes: { d7: true, dia: i + 1, ini: S.d7.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
     }
     return out;
@@ -7771,21 +7771,22 @@
   }
 
   /* ==========================================================
-     Desafios de 7 dias (dinâmicas curtas, no lugar da temporada). O primeiro é o Desafio do Troll:
-     Despertar (dias 1-2), Dungeon (3-5) e Chefe final (6-7). Um dia por data: as missões do dia
+     Desafios de 7 dias (dinâmicas curtas, no lugar da temporada). O primeiro é o Desafio do Goblin:
+     Taverna (dias 1-2), Dungeon (3-5) e Arena (6-7), onde o chefe final é o Goblin da Taverna. Um dia por data: as missões do dia
      cumpridas fecham o dia e o próximo abre amanhã. Dá para chamar alguém da guilda para a dupla:
      quem completar os 7 dias primeiro vence. S.d7 = execução atual; S.d7Feito = a primeira concluída
      (o XP vale uma vez; refazer é só pelo desafio).
      ========================================================== */
   const D7 = {
-    recruta: { nome: "Desafio do Troll", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100,
-      chefe: { nome: "Sargento de Ferro", ic: "🪖" },
+    recruta: { nome: "Desafio do Goblin", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100,
+      chefe: { nome: "Goblin da Taverna", ic: "👺", img: "assets/chefes/jornada/goblin-taverna-rosto.webp" },
       fases: [
-        { nome: "Despertar", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]] },
+        { nome: "Taverna", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]] },
         { nome: "Dungeon", dias: [3, 4, 5], xp: 45, itens: [["flex", "💪", "3×12 flexões"], ["agach", "🦵", "3×20 agachamentos"], ["abd", "🔥", "3×10 abdominais"], ["prancha", "🧱", "45 s de prancha"]] },
-        { nome: "Chefe final", dias: [6, 7], xp: 60, chefe: true, itens: [["max", "💪", "Flexões seguidas (máx.)", true], ["agach", "🦵", "100 agachamentos no total"], ["prancha", "🧱", "1 min de prancha"]] },
+        { nome: "Arena", dias: [6, 7], xp: 60, chefe: true, itens: [["max", "💪", "Flexões seguidas (máx.)", true], ["agach", "🦵", "100 agachamentos no total"], ["prancha", "🧱", "1 min de prancha"]] },
       ] },
   };
+  const d7ChefeIc = (D, cls = "d7-ch-img") => (D.chefe.img ? `<img class="${cls}" src="${D.chefe.img}" alt="">` : D.chefe.ic);
   const d7Fase = (n, D = D7.recruta) => D.fases.find((f) => f.dias.includes(n));
   const d7Teto = (D) => D.fases.reduce((t, f) => t + f.xp * f.dias.length, D.bonus);
   const d7Feitos = (d) => (d?.dias || []).filter((x) => x?.em).length;
@@ -7920,7 +7921,7 @@
     const D = D7.recruta, e = d7Estado(), du = d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
     const capa = `<div class="d7-capa"><img src="${cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
     const ativo = e && !S.d7.espera;
-    const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? D.chefe.ic : ""} ${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
+    const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? d7ChefeIc(D, "d7-fase-img") : ""} ${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
     const conviteHtml = convites.map((id) => `<div class="d7-dupla d7-convite"><span class="qz-kicker">Convite para dupla</span>
       <div class="d7-cv-top">${avatar(pfDe(id), 44)}<p><b>${d7Nome(id)}</b> te chamou para o ${esc(D.nome)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p></div>
       ${d7Ocupado() ? `<p class="note small">Termine o seu desafio atual para aceitar.</p>` : `<div class="row2"><button class="btn btn-blue" data-d7-aceitar="${id}">Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}">Agora não</button></div>`}</div>`).join("");
@@ -7945,7 +7946,7 @@
     return `<section class="screen quiz d7-tela">${volta}${capa}${conviteHtml}${temGrupo ? avisosCard() : ""}${trilhaFases}
       ${e.fim ? `<div class="d7-fim"><span>🎖️</span><b>${esc(D.titulo)}</b><small>7 dias concluídos em ${ddmm(S.d7.fim)}${S.d7Feito && S.d7Feito.ini !== S.d7.ini ? " · refeito sem XP" : ` · +${d7XpDesde({ d7: S.d7, d7Feito: S.d7Feito })} XP`}</small></div>`
         : `<div class="d7-dia"><div class="sec-head"><h2>Dia ${e.dia} · ${esc(f.nome)}</h2><span>+${f.xp} XP</span></div>
-        ${f.chefe ? `<div class="d7-chefe"><span class="d7-ch-ic">${D.chefe.ic}</span><div><b>${esc(D.chefe.nome)}</b><span class="ch-hp"><i style="width:${hp}%"></i></span><small>HP ${hp}% · cada dia de chefe tira metade${recMax ? ` · seu recorde: ${recMax} flexões` : ""}</small></div></div>` : ""}
+        ${f.chefe ? `<div class="d7-chefe"><span class="d7-ch-ic">${d7ChefeIc(D)}</span><div><b>${esc(D.chefe.nome)}</b><span class="ch-hp"><i style="width:${hp}%"></i></span><small>HP ${hp}% · cada dia de chefe tira metade${recMax ? ` · seu recorde: ${recMax} flexões` : ""}</small></div></div>` : ""}
         <div class="d7-itens">${itens}</div>
         ${e.hojeOk ? `<p class="d7-txt">Missão de hoje cumprida ✓ O dia ${e.dia + 1} abre amanhã.</p>` : `<p class="note small">Toque em cada missão quando terminar. Fechou todas, o dia conta.</p>`}</div>`}
       ${duplaHtml}
@@ -7971,7 +7972,7 @@
     if (e.dia === 7) {
       autoPost(`d7fim:${d.ini}`, du?.venc === "eu" ? `🏆 Completei o ${D.nome} antes da minha dupla, ${(pfDe(du.id)?.nome || "").split(" ")[0]}! Agora sou ${D.titulo}.` : `🎖️ Completei o ${D.nome}: 7 dias sem academia! Agora sou ${D.titulo}.`);
       setTimeout(seqD7, 300);
-      setTimeout(() => dlgGami(`<div class="gami-crest ch-crest">🎖️</div><p class="gami-k">${esc(D.chefe.nome)} derrotado</p><h2>${esc(D.titulo)}</h2><p class="note">Você completou os 7 dias do ${esc(D.nome)}.${du?.venc === "eu" ? ` E chegou antes de ${d7Nome(du.id)}! 🏆` : ""}</p>`), 1500);
+      setTimeout(() => dlgGami(`<div class="gami-crest ch-crest">${D.chefe.img ? `<img src="${D.chefe.img}" alt="">` : "🎖️"}</div><p class="gami-k">${esc(D.chefe.nome)} derrotado</p><h2>${esc(D.titulo)}</h2><p class="note">Você completou os 7 dias do ${esc(D.nome)}.${du?.venc === "eu" ? ` E chegou antes de ${d7Nome(du.id)}! 🏆` : ""}</p>`), 1500);
     } else if (e.dia === 6) { setTimeout(() => toast(`${D.chefe.ic} ${D.chefe.nome} perdeu metade da vida! Amanhã é o golpe final.`), 1600); setTimeout(seqD7, 1700); }
     else seqD7();
     render();
@@ -8047,7 +8048,7 @@
      em S.missoes (data -> quantas cumpridas) assim que são cumpridas, para o XP não mudar depois.
      ========================================================== */
   const pesoCorpo = () => { const p = Number(String(S.perfil.peso || "").replace(",", ".")); return p > 0 ? p : 0; };
-  // Volume do Desafio do Troll → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
+  // Volume do Desafio do Goblin → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
   const D7_REG_NOME = { flex: "flexões", agach: "agachamento livre", abd: "abdominal", prancha: "prancha", max: "flexões" };
   const d7RegVol = (k, dia) => (k === "flex" ? { reps: dia <= 2 ? 20 : 36 } : k === "agach" ? { reps: dia <= 2 ? 30 : dia <= 5 ? 60 : 100 } : k === "abd" && dia >= 3 && dia <= 5 ? { reps: 30 } : k === "prancha" ? { s: dia <= 2 ? 30 : dia <= 5 ? 45 : 60 } : null);
   function d7RegistrosEx(d7) {
@@ -9007,7 +9008,7 @@
     { id: "heroi", nome: "Salão do Herói", sub: "Seu herói e o arsenal", href: "#/arsenal", x: 7, y: 11, w: 47, h: 21 },
     { id: "clas", nome: "Fortaleza dos Clãs", sub: "Seu clã, ranking e chefe da semana", href: "#/cla", x: 57.5, y: 2.5, w: 40.5, h: 18 },
     { id: "dojo", nome: "Dojo", sub: "Técnica e execução", href: "#/dojo", x: 0, y: 31, w: 32, h: 17 },
-    { id: "arena", nome: "Arena", sub: "Chefes e Desafio do Troll", href: "#/arena", x: 58.5, y: 31, w: 41, h: 18 },
+    { id: "arena", nome: "Arena", sub: "Chefes e Desafio do Goblin", href: "#/arena", x: 58.5, y: 31, w: 41, h: 18 },
     { id: "praca", nome: "Praça", sub: "Álbum de cartas", href: "#/album", x: 33, y: 38, w: 33, h: 25 },
     { id: "mercado", nome: "Mercado", sub: "Equipamentos", href: "#/mercado", x: 0, y: 57, w: 37, h: 24 },
     { id: "taverna", nome: "Taverna", sub: "Guildas e ranking", href: "#/grupo", x: 60.5, y: 58.5, w: 39.5, h: 23 },
@@ -9263,7 +9264,7 @@
   }
   const arenaXp = () => (S.arenaXpCong ??= soma(arena().map((c) => c.xp)));
   /* ==========================================================
-     Jornada dos chefes: um chefe por faixa de nível, vencido em 3 etapas (nível, Desafio do Troll, treinos e o
+     Jornada dos chefes: um chefe por faixa de nível, vencido em 3 etapas (nível, Desafio do Goblin, treinos e o
      requisito da classe). Concluir as 3 dá a carta Bronze; Prata, Ouro e Diamante pedem 1,5×, 2× e 2,5× os treinos e km.
      O nível nunca trava: chefe de faixa já passada sem carta fica "pendente" embaixo do atual.
      Contagens = histórico inteiro. Carta ganha fica em S.jornada[k] = { tier, em } (nunca cai) e o XP sai só dali,
@@ -9275,7 +9276,7 @@
     { k: "goblin-taverna", nome: "Goblin da Taverna", faixa: [1, 5], etapas: [
       [{ t: "nivel", v: 2 }, { t: "d7Inicio" }, { t: "treinos", v: 1 }],
       [{ t: "semana", v: 3 }, { t: "nivel", v: 4 }, { t: "classe", v: 3, km: 1 }],
-      [{ t: "nivel", v: 5 }, { t: "d7Feito" }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }],
+      [{ t: "nivel", v: 5 }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }, { t: "d7Feito" }],
     ] },
     { k: "kobold", nome: "Kobold", faixa: [6, 10], etapas: [
       [{ t: "nivel", v: 6 }, { t: "treinos", v: 6 }, { t: "semana", v: 3, vezes: 2 }],
@@ -9299,7 +9300,7 @@
     const m = (v) => Math.ceil(v * x - 1e-9);
     if (q.t === "nivel") return { tem: c.nivel, meta: q.v, txt: `Chegar ao nível ${q.v}`, nivel: true };
     if (q.t === "d7Inicio") return { tem: +c.d7i, meta: 1, txt: `Iniciar o ${D7.recruta.nome}` };
-    if (q.t === "d7Feito") return { tem: +c.d7f, meta: 1, txt: `Concluir o ${D7.recruta.nome}` };
+    if (q.t === "d7Feito") return { tem: +c.d7f, meta: 1, txt: `Derrotar o ${D7.recruta.chefe.nome} no dia 7 do ${D7.recruta.nome}` };
     if (q.t === "treinos") { const v = m(q.v); return { tem: c.treinos, meta: v, txt: v === 1 ? "Registrar o primeiro treino" : `Ter ${v} treinos registrados` }; }
     if (q.t === "semana") { const vz = q.vezes || 1; return { tem: c.semanas.filter((n) => n >= q.v).length, meta: vz, txt: vz > 1 ? `${q.v} treinos numa semana, em ${vz} semanas` : `Registrar ${q.v} treinos numa mesma semana` }; }
     if (q.t === "classe") {
@@ -9400,24 +9401,28 @@
     if (carta && b.tier >= 4) setTimeout(htcInit, 500);
   }
   document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jr]"); if (j) { e.preventDefault(); abrirJornada(j.dataset.jr); } });
-  // Card expansível da Home (modo enxuto): chefe atual com o rosto à direita; aberto, mostra a etapa e os pendentes
-  let enxBossAberto = false;
-  function enxBossHtml() {
-    setTimeout(jAvisos, 0);
-    const l = jornada(), b = jAtual(l), pend = l.filter((x) => x.estado === "pendente" && x !== b), T = jTierNome(b.tier), e = b.etapas[b.etapa];
+  // Cards expansíveis da Home (modo enxuto): o chefe atual e, logo abaixo, cada chefe pendente, com o rosto à direita
+  const enxBossAbertos = new Set();
+  function enxBossCard(b) {
+    const T = jTierNome(b.tier), e = b.etapas[b.etapa], pend = b.estado === "pendente";
     const status = b.tier >= 4 ? "💎 Derrotado no Diamante" : T ? `${T[2]} ${T[1]} · rumo ao ${AR_NIVEIS[b.tier][1]}` : `Etapa ${b.etapa + 1} de ${b.etapas.length}`;
-    return `<details class="enx-boss t${b.tier}"${enxBossAberto ? " open" : ""} data-enx-boss>
+    return `<details class="enx-boss t${b.tier}${pend ? " pend" : ""}"${enxBossAbertos.has(b.k) ? " open" : ""} data-enx-boss="${b.k}">
       <summary>
-        <div class="enx-boss-txt"><p class="enx-k">Chefe · níveis ${b.faixa[0]} a ${b.faixa[1]}</p><b>${esc(b.nome)}</b>
+        <div class="enx-boss-txt"><p class="enx-k">${pend ? "⏳ Chefe pendente" : "Chefe"} · níveis ${b.faixa[0]} a ${b.faixa[1]}</p><b>${esc(b.nome)}</b>
           <span class="enx-boss-hp"><i style="width:${b.hp}%"></i></span><small>HP ${b.hp}% · ${status}</small></div>
         <span class="enx-boss-img"><img src="${jCarta(b.k)}" alt="" loading="lazy"></span>
       </summary>
+      ${pend ? `<p class="enx-boss-nota">Você já passou desta faixa, mas a carta só vem quando completar as etapas.</p>` : ""}
       ${e ? `<div class="enx-ms">${e.reqs.map((r) => `<div class="enx-m${r.ok ? " ok" : ""}"><span class="enx-m-ic">${r.ok ? "✓" : "○"}</span><p>${esc(r.txt)}${!r.nivel && (r.meta > 1 || r.km) ? `<small>${esc(String(r.km ? r.tem : Math.min(r.tem, r.meta)).replace(".", ","))} de ${r.meta}${r.km ? " km" : ""}</small>` : ""}</p></div>`).join("")}</div>` : ""}
-      ${pend.map((x) => `<button type="button" class="enx-boss-pend" data-jr="${x.k}">⏳ ${esc(x.nome)} ainda pendente · etapa ${x.etapa + 1} de ${x.etapas.length} ›</button>`).join("")}
       <button type="button" class="enx-boss-ver" data-jr="${b.k}">Ver etapas e cartas ›</button>
     </details>`;
   }
-  document.addEventListener("toggle", (e) => { if (e.target.matches?.("[data-enx-boss]")) enxBossAberto = e.target.open; }, true);
+  function enxBossHtml() {
+    setTimeout(jAvisos, 0);
+    const l = jornada(), b = jAtual(l);
+    return [b, ...l.filter((x) => x.estado === "pendente" && x !== b)].map(enxBossCard).join("");
+  }
+  document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("[data-enx-boss]")) { if (d.open) enxBossAbertos.add(d.dataset.enxBoss); else enxBossAbertos.delete(d.dataset.enxBoss); } }, true);
   /* ==========================================================
      Incursões: um chefe da Arena enfrentado em guilda (aberta: quem quiser da guilda contribui) ou em dupla, por 3 a 7 dias.
      A vida do chefe é a meta coletiva: aberta = meta por pessoa × metade da guilda (mínimo 2); dupla = meta × 2.
@@ -10092,7 +10097,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     else if (IA[pk] && S[pk].plano) { sem = iaSemana(pk); tot = IA[pk].semanas || null; }
     else if (pk === "plano") { sem = semanaDe(hoje); tot = PROGRAMA.length; }
     if (sem != null && sem >= 0 && tot) out.push({ ic: TRILHAS[trilha()].ic, t: nome, sub: `Semana ${Math.min(sem + 1, tot)} de ${tot}`, pct: Math.round(((Math.min(sem, tot - 1) + feitosSemana() / Math.max(1, metaSemana())) / tot) * 100), fim: "🎓", href: `#/${pk === "plano" ? "plano" : pk}` });
-    // Desafio do Troll
+    // Desafio do Goblin
     if (S.d7 && !S.d7.espera && !S.d7.fim) out.push({ ic: "🎯", t: D7.recruta.nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
     else if (!S.d7Feito) out.push({ ic: "🎯", t: D7.recruta.nome, sub: "7 dias sem academia · sozinho ou em dupla", pct: 0, fim: "🎖️", href: "#/recruta", cta: "Começar" });
     // Missão do Sensei (micro missões do dia — mesma faixa das trilhas)
