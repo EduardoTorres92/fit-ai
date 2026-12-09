@@ -1707,6 +1707,11 @@ button.alb-it:active { transform: scale(0.96); }
 .d7-fim span { font-size: 44px; }
 .d7-fim b { font-size: 20px; color: #ffd76a; }
 .d7-fim small { color: #a9b4e0; }
+.d7-prox { margin-top: 18px; padding: 14px; border-radius: 18px; display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #3a1a0e, #0a1130); border: 1px solid #ff9a4a; }
+.d7-prox img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; border: 2px solid #ff9a4a; flex: none; }
+.d7-prox div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.d7-prox b { font-size: 18px; color: #ffd76a; }
+.d7-prox small { color: #a9b4e0; }
 
 /* Perfil de outra pessoa: carta, álbum */
 .mb-carta { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 18px; background: linear-gradient(120deg, #16245e, #0a1130); color: #f4f6ff; border: 1px solid #8a6d22; }

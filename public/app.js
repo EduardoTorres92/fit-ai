@@ -279,11 +279,11 @@
     const fim = [local.fim, nuvem.fim, base.fim].filter(d7DataOk).sort().pop() || null;
     return { ...base, dias, fim: fim || base.fim || null };
   }
-  const d7DiaFeito = (k) => !!(S.d7 && !S.d7.espera && (S.d7.dias || []).some((x) => x?.em === k && d7DataOk(x.em))); // recruta fechado conta como treino do dia (feito/sequência)
+  const d7DiaFeito = (k) => d7Runs().some(({ run }) => (run.dias || []).some((x) => x?.em === k && d7DataOk(x.em))); // dia de desafio fechado (atual ou arquivado) conta como treino do dia (feito/sequência)
   const feito = (k) => !!(S.logs[k] && S.logs[k].done) || VKEYS.some((p) => insFeito(p, k)) || iaFeito(k) || !!S.cf?.logs[k]?.done || !!(S.livres?.[k] || []).length || !!(S.extras?.[k] || []).length || d7DiaFeito(k);
   const parcial = (k) => !!(S.logs[k] && Object.values(S.logs[k].sets || {}).some((s) => s.length)) || VKEYS.some((p) => insParcial(p, k)) || iaParcial(k) || !!S.cf?.logs[k]?.wod;
   const diasVideo = () => [...VKEYS.flatMap((p) => Object.keys(S[p].logs)), ...iaDiasComLog(), ...Object.keys(S.cf?.logs || {})]; // dias dos programas fora da calistenia
-  const diasTreino = () => [...new Set([...Object.keys(S.logs), ...diasVideo(), ...Object.keys(S.livres || {}), ...Object.keys(S.extras || {}), ...(S.d7?.dias || []).map((x) => x?.em).filter(d7DataOk)])];
+  const diasTreino = () => [...new Set([...Object.keys(S.logs), ...diasVideo(), ...Object.keys(S.livres || {}), ...Object.keys(S.extras || {}), ...d7Runs().flatMap(({ run }) => (run.dias || []).map((x) => x?.em)).filter(d7DataOk)])];
   const principal = () => (S.principal && progDe(S.principal) ? S.principal : "plano");
 
   // Sequência com folga: em todas as modalidades, 1 dia sem treino por semana (seg a dom) é descanso e não quebra a sequência
@@ -913,7 +913,7 @@
           <div class="profile">
             <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(meuNivel().slug)}" alt="" aria-hidden="true"></button>
             <input type="file" id="foto-arquivo" accept="image/*" hidden>
-            <div><button class="nome-btn" id="trocar-nome" ${S.user ? "" : "disabled"}><strong>${esc(nomeCompleto())}</strong></button><span>${uid && S.user?.email ? esc(S.user.email) : `${esc(NOME_PROG)} · Semana ${Math.max(w, 0) + 1}`}</span>${S.d7Feito ? `<span class="pf-titulo">🎖️ ${esc(D7[S.d7Feito.k]?.titulo || "")}</span>` : ""}</div></div>
+            <div><button class="nome-btn" id="trocar-nome" ${S.user ? "" : "disabled"}><strong>${esc(nomeCompleto())}</strong></button><span>${uid && S.user?.email ? esc(S.user.email) : `${esc(NOME_PROG)} · Semana ${Math.max(w, 0) + 1}`}</span>${d7TituloDe(S) ? `<span class="pf-titulo">🎖️ ${esc(d7TituloDe(S))}</span>` : ""}</div></div>
           ${fichaPerfil()}
           ${nivelCard()}
           ${ligasPerfilHtml(linhasLocais(), true, meuOpts())}
@@ -3985,10 +3985,13 @@
       out.push({ data: k, programa: "corrida", titulo: it.map(ativTitulo).join(" + ").slice(0, 120), concluido: true,
         minutos: Math.min(600, Math.round(soma(it.map((a) => a.tempo || 0)) / 60)), detalhes: { itens: it, done: true } });
     }
-    if (S.d7 && !S.d7.espera) for (const [i, x] of (S.d7.dias || []).entries()) {
-      if (!x?.em || !d7DataOk(x.em)) continue;
-      out.push({ data: x.em, programa: "recruta", titulo: `Desafio do Goblin dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
-        detalhes: { d7: true, dia: i + 1, ini: S.d7.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
+    // Dias de desafio (a execução atual primeiro, depois as conclusões arquivadas); uma linha por data
+    const d7Datas = new Set();
+    for (const { D, run } of d7Runs()) for (const [i, x] of (run.dias || []).entries()) {
+      if (!x?.em || !d7DataOk(x.em) || d7Datas.has(x.em)) continue;
+      d7Datas.add(x.em);
+      out.push({ data: x.em, programa: "recruta", titulo: `${D.nome} dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
+        detalhes: { d7: true, k: D.k, dia: i + 1, ini: run.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
     }
     return out;
   }
@@ -4038,7 +4041,7 @@
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
       jSalvar();
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -5404,7 +5407,7 @@
         </div>
         ${E ? `<p class="mb-lema">${g === "f" ? "Mestra" : "Mestre"} <b>${esc(E.mestre[g])}</b> · ${esc(E.lema)}</p>` : ""}
       </div>
-      ${!eu && uid ? (d7Ocupado() ? "" : `<button class="btn btn-blue mb-desafiar" data-d7-convidar="${id}">⚔️ Desafiar ${nome1} no ${esc(D7.recruta.nome)}</button>`) : ""}
+      ${!eu && uid ? (d7Ocupado() ? "" : `<button class="btn btn-blue mb-desafiar" data-d7-convidar="${id}">⚔️ Desafiar ${nome1} no ${esc((S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo()).nome)}</button>`) : ""}
       <div class="ac-card">
         <p class="ac-k">⚡ Esta semana <span>${pos ? `${pos}º de ${rk.length} no ranking` : ""}</span></p>
         <div class="ac-pront">
@@ -5459,9 +5462,9 @@
     } catch { return null; }
   }
   // Perfil de outra pessoa: a carta e o álbum saem do que ela sincronizou (perfis.config) e dos treinos dela
-  const membroCfg = (id) => (id === uid ? { xp: meuNivel().xp, arte: sexoArte(), album: S.album, incCartas: S.incCartas, cartasGuilda: S.cartasGuilda, d7Feito: S.d7Feito } : pfDe(id)?.config || {});
+  const membroCfg = (id) => (id === uid ? { xp: meuNivel().xp, arte: sexoArte(), album: S.album, incCartas: S.incCartas, cartasGuilda: S.cartasGuilda, d7Feito: S.d7Feito, d7FeitoK: S.d7FeitoK } : pfDe(id)?.config || {});
   const membroG = (id) => { const c = membroCfg(id); return id === uid ? sexoArte() : c.arte === "f" || (c.arte !== "m" && c.quiz?.sexo === "f") ? "f" : "m"; };
-  function membroTitulo(id) { const f = membroCfg(id).d7Feito; return f && D7[f.k] ? `<span class="pf-titulo">🎖️ ${esc(D7[f.k].titulo)}</span>` : ""; }
+  function membroTitulo(id) { const t = d7TituloDe(membroCfg(id)); return t ? `<span class="pf-titulo">🎖️ ${esc(t)}</span>` : ""; }
   function cartaMembroHtml(id, rows) {
     const c = membroCfg(id), n = nivelDe(Number(c.xp) || 0, Number(c.nivel_xp) || 1), est = estiloDe(rows), e = est.slug, E = e && ESTILOS[e], g = membroG(id);
     const img = e && NIVEIS_ARTE.has(e) ? cartaDe(e, n.slug, g) : `assets/classes/cartas/${n.slug}-${g}.webp`;
@@ -6445,6 +6448,7 @@
       if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
       if (perfil.config.d7) S.d7 = mesclarD7(S.d7, perfil.config.d7); // desafio de 7 dias: junta progresso, não substitui cegamente
       if (perfil.config.d7Feito && !S.d7Feito) S.d7Feito = perfil.config.d7Feito;
+      if (perfil.config.d7FeitoK) for (const [k, f] of Object.entries(perfil.config.d7FeitoK)) if (f && D7[k] && !S.d7FeitoK?.[k]) S.d7FeitoK = { ...(S.d7FeitoK || {}), [k]: f };
       if (perfil.config.album) { S.album = { ...(S.album || {}) }; for (const [k, v] of Object.entries(perfil.config.album)) S.album[k] = Math.max(S.album[k] ?? -1, Number(v)); }
       if (perfil.config.perfil) for (const [k, v] of Object.entries(perfil.config.perfil)) if (v && !S.perfil[k]) S.perfil[k] = v;
       if (Array.isArray(perfil.config.medidas)) { const por = Object.fromEntries((S.medidas || []).map((m) => [m.d, m])); perfil.config.medidas.forEach((m) => { if (m?.d && !por[m.d]) por[m.d] = m; }); S.medidas = Object.values(por).sort((a, b) => a.d.localeCompare(b.d)); }
@@ -7728,7 +7732,7 @@
   // Data em que o app abriu para todos: quem treinou antes ganhou o bônus de veterano
   const INICIO_ABERTO = "2026-11-23";
   function xpSemanaDe(id) {
-    const seg = semanaAtual(), eu = id === uid, cfg = eu ? { meta: metaSemana(), d7: S.d7, d7Feito: S.d7Feito } : pfDe(id)?.config || {};
+    const seg = semanaAtual(), eu = id === uid, cfg = eu ? { meta: metaSemana(), ...d7Meu() } : pfDe(id)?.config || {};
     const meta = Number(cfg.meta) || 6, rows = linhasDe(id);
     const agua = aguaDe(id).filter((a) => a.data >= seg && a.ml && a.meta);
     const desafios = (G.feitos || []).filter((f) => f.usuario_id === id && f.feito_em && keyOf(new Date(f.feito_em)) >= seg).length;
@@ -7743,8 +7747,8 @@
       ${q ? `<a class="tp-srq" href="#/chefes"><img src="${q.img}" alt=""><span><b>Sr. Q · desafios da guilda</b><span class="ch-hp"><i style="width:${q.hp}%"></i></span></span><em>${q.melhor}/8</em></a>` : ""}
       <ol class="tp-rank">${lista.map((x, i) => `<li class="${x.id === uid ? "eu" : ""}" data-membro="${x.id}" role="link" tabindex="0"><span class="tp-pos">${i + 1}º</span>${avatar(G.perfis[x.id], 32)}<span class="tp-nome"><b>${esc((G.perfis[x.id]?.nome || "Atleta").split(" ")[0])}${x.id === uid ? " (você)" : ""}</b><small>${esc(cfgNivel(x.id)?.nivel_xp ? `Nível ${cfgNivel(x.id).nivel_xp}` : "")}</small></span><strong>${x.xp}<small> XP</small></strong></li>`).join("")}</ol>
       <details class="xp-regras"><summary>Como funciona</summary><ul class="note small">
-        <li>Vale o XP ganho na semana: treinos, recordes, meta da semana batida, água, desafio da guilda e o ${esc(D7.recruta.nome)} (cada dia fechado na semana, + bônus se completar os 7).</li>
-        <li>Refazer o ${esc(D7.recruta.nome)} depois da primeira vez não rende XP de novo, mas os dias da primeira conclusão ainda contam na semana em que caírem.</li>
+        <li>Vale o XP ganho na semana: treinos, recordes, meta da semana batida, água, desafio da guilda e os desafios de 7 dias, ${esc(Object.values(D7).map((D) => D.nome).join(" e "))} (cada dia fechado na semana, + bônus se completar os 7).</li>
+        <li>Refazer um desafio de 7 dias depois da primeira vez não rende XP de novo, mas os dias da primeira conclusão ainda contam na semana em que caírem.</li>
         <li>Zera toda segunda, então quem chegou agora disputa de igual para igual.</li>
         <li>O XP de cada pessoa atualiza quando ela abre o app.</li></ul></details>
     </div>`;
@@ -7774,20 +7778,42 @@
      Desafios de 7 dias (dinâmicas curtas, no lugar da temporada). O primeiro é o Desafio do Goblin:
      Taverna (dias 1-2), Dungeon (3-5) e Arena (6-7), onde o chefe final é o Goblin da Taverna. Um dia por data: as missões do dia
      cumpridas fecham o dia e o próximo abre amanhã. Dá para chamar alguém da guilda para a dupla:
-     quem completar os 7 dias primeiro vence. S.d7 = execução atual; S.d7Feito = a primeira concluída
-     (o XP vale uma vez; refazer é só pelo desafio).
+     quem completar os 7 dias primeiro vence. S.d7 = execução atual (d.k diz qual desafio); a primeira conclusão
+     de cada um fica arquivada (o Goblin em S.d7Feito, os seguintes em S.d7FeitoK[k]) e o XP vale uma vez.
+     O Desafio do Kobold é a continuação: só aparece depois de concluir o do Goblin (requer).
      ========================================================== */
   const D7 = {
-    recruta: { nome: "Desafio do Goblin", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100,
+    recruta: { nome: "Desafio do Goblin", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100, maxRot: "flexões",
       chefe: { nome: "Goblin da Taverna", ic: "👺", img: "assets/chefes/jornada/goblin-taverna-rosto.webp" },
       fases: [
         { nome: "Taverna", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]] },
         { nome: "Dungeon", dias: [3, 4, 5], xp: 45, itens: [["flex", "💪", "3×12 flexões"], ["agach", "🦵", "3×20 agachamentos"], ["abd", "🔥", "3×10 abdominais"], ["prancha", "🧱", "45 s de prancha"]] },
         { nome: "Arena", dias: [6, 7], xp: 60, chefe: true, itens: [["max", "💪", "Flexões seguidas (máx.)", true], ["agach", "🦵", "100 agachamentos no total"], ["prancha", "🧱", "1 min de prancha"]] },
       ] },
+    kobold: { nome: "Desafio do Kobold", sub: "7 dias · sem academia · mais pesado", titulo: "Caçador de Kobolds", bonus: 150, requer: "recruta",
+      capa: "assets/chefes/jornada/kobold.webp", maxNome: "burpee", maxRot: "burpees",
+      chefe: { nome: "Kobold", ic: "🦎", img: "assets/chefes/jornada/kobold-rosto.webp" },
+      fases: [
+        { nome: "Mina", dias: [1, 2], xp: 40, itens: [["flex", "💪", "30 flexões"], ["agach", "🦵", "50 agachamentos"], ["burpee", "🔥", "10 burpees"], ["prancha", "🧱", "45 s de prancha"]],
+          vol: { flex: { reps: 30 }, agach: { reps: 50 }, burpee: { reps: 10 }, prancha: { s: 45 } } },
+        { nome: "Túneis", dias: [3, 4, 5], xp: 55, itens: [["flex", "💪", "4×12 flexões"], ["agach", "🦵", "4×20 agachamentos"], ["burpee", "🔥", "3×10 burpees"], ["prancha", "🧱", "1 min de prancha"]],
+          vol: { flex: { reps: 48 }, agach: { reps: 80 }, burpee: { reps: 30 }, prancha: { s: 60 } } },
+        { nome: "Covil", dias: [6, 7], xp: 75, chefe: true, itens: [["max", "🔥", "Burpees seguidos (máx.)", true], ["agach", "🦵", "150 agachamentos no total"], ["flex", "💪", "50 flexões no total"], ["prancha", "🧱", "90 s de prancha"]],
+          vol: { agach: { reps: 150 }, flex: { reps: 50 }, prancha: { s: 90 } } },
+      ] },
   };
+  for (const [k, D] of Object.entries(D7)) D.k = k;
+  const d7Def = (d) => D7[d?.k] || D7.recruta;
+  // Primeira conclusão de um desafio (c = meu estado ou o config sincronizado de outra pessoa)
+  const d7Concluido = (k, c = S) => (k === "recruta" ? c?.d7Feito : c?.d7FeitoK?.[k]) || null;
+  const d7Liberado = (k) => !D7[k]?.requer || !!d7Concluido(D7[k].requer);
+  // O desafio a oferecer quando não há um em andamento: o primeiro liberado ainda não concluído (ou o último)
+  const d7Proximo = () => { const l = Object.values(D7).filter((D) => d7Liberado(D.k)); return l.find((D) => !d7Concluido(D.k)) || l[l.length - 1]; };
+  const d7Seguinte = (k) => Object.values(D7).find((D) => D.requer === k) || null;
+  // Título mais alto conquistado (o último desafio concluído na ordem)
+  const d7TituloDe = (c) => { const D = [...Object.values(D7)].reverse().find((x) => d7Concluido(x.k, c)); return D ? D.titulo : ""; };
   const d7ChefeIc = (D, cls = "d7-ch-img") => (D.chefe.img ? `<img class="${cls}" src="${D.chefe.img}" alt="">` : D.chefe.ic);
-  const d7Fase = (n, D = D7.recruta) => D.fases.find((f) => f.dias.includes(n));
+  const d7Fase = (n, D = d7Def(S.d7)) => D.fases.find((f) => f.dias.includes(n));
   const d7Teto = (D) => D.fases.reduce((t, f) => t + f.xp * f.dias.length, D.bonus);
   const d7Feitos = (d) => (d?.dias || []).filter((x) => x?.em).length;
   // Run do desafio (d7 ativo ou d7Feito arquivado) para somar XP por dia
@@ -7811,10 +7837,13 @@
     if (run.fim && run.fim >= desde && ok === 7) xp += D.bonus;
     return Math.min(d7Teto(D), xp);
   }
-  // XP de uma pessoa no desafio desde uma data (c = { d7, d7Feito }, o meu ou o sincronizado de outra pessoa)
+  // XP de uma pessoa nos desafios desde uma data (c = { d7, d7Feito, d7FeitoK }, o meu ou o sincronizado de outra pessoa).
+  // Cada desafio soma o seu: a execução atual, se for dele, e a primeira conclusão arquivada.
   function d7XpDesde(c, desde = "0000") {
-    const d = c?.d7, f = c?.d7Feito, D = D7[d?.k || f?.k || "recruta"];
-    if (!D) return 0;
+    return soma(Object.values(D7).map((D) => d7XpUm(D, c?.d7 && d7Def(c.d7) === D ? c.d7 : null, d7Concluido(D.k, c), desde)));
+  }
+  function d7XpUm(D, d, f, desde = "0000") {
+    if (!d && !f) return 0;
     const teto = d7Teto(D), xpSalvo = () => Math.min(teto, Number(f?.xp) || 0);
     if (f && d && d.ini === f.ini) {
       const run = d.dias?.some((x) => x?.em) ? d : d7FeitoRun(f);
@@ -7825,13 +7854,24 @@
     if (d) return d7XpDeRun(d, D, desde);
     return 0;
   }
-  const d7Xp = () => d7XpDesde({ d7: S.d7, d7Feito: S.d7Feito });
+  const d7Meu = () => ({ d7: S.d7, d7Feito: S.d7Feito, d7FeitoK: S.d7FeitoK });
+  const d7Xp = () => d7XpDesde(d7Meu());
+  // Todas as execuções com dias fechados: a atual e as conclusões arquivadas (sem repetir a mesma execução)
+  function d7Runs() {
+    const out = [], d = S.d7 && !S.d7.espera ? S.d7 : null;
+    if (d) out.push({ D: d7Def(d), run: d });
+    for (const D of Object.values(D7)) {
+      const f = d7Concluido(D.k);
+      if (f?.dias?.some((x) => x?.em) && !(d && d7Def(d) === D && d.ini === f.ini)) out.push({ D, run: { k: D.k, ini: f.ini, dias: f.dias } });
+    }
+    return out;
+  }
   // Dia que está valendo: o fechado hoje (para mostrar "volte amanhã") ou o próximo
   function d7Estado(d = S.d7) {
     if (!d) return null;
     const n = d7Feitos(d), hojeOk = d.dias.some((x) => x?.em === hojeKey);
     const dia = d.fim ? 7 : hojeOk ? n : n + 1;
-    return { n, hojeOk, dia, fase: d7Fase(dia), reg: d.dias[dia - 1] || {}, fim: d.fim };
+    return { n, hojeOk, dia, fase: d7Fase(dia, d7Def(d)), reg: d.dias[dia - 1] || {}, fim: d.fim };
   }
   const d7Nome = (id) => esc((pfDe(id)?.nome || "Atleta").split(" ")[0]);
   const pfDe = (id) => G.perfis[id] || G.perfisT?.[id] || CL.perfis[id] || null;
@@ -7839,22 +7879,25 @@
   const d7Ids = () => [...new Set([...(G.todosMembros || []).map((m) => m.usuario_id), ...(G.membros || [])])].filter((id) => id !== uid);
   const d7Cfg = (id) => pfDe(id)?.config || {};
   // Aviso para a dupla (Telegram e push, pelo servidor); falha em silêncio
-  async function d7Avisar(para, tipo, n) {
-    try { const tk = await tokenSB(); if (tk && para) fetch("/api/dupla", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tk}` }, body: JSON.stringify({ para, tipo, n }) }).catch(() => {}); } catch {}
+  async function d7Avisar(para, tipo, n, desafio = d7Def(S.d7).nome) {
+    try { const tk = await tokenSB(); if (tk && para) fetch("/api/dupla", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tk}` }, body: JSON.stringify({ para, tipo, n, desafio }) }).catch(() => {}); } catch {}
   }
+  // Desafio de um convite que chegou (o da execução de quem convidou) e se eu já posso aceitar
+  const d7DoConvite = (id) => d7Def(d7Cfg(id).d7);
+  const d7BloqueioConvite = (id) => { const D = d7DoConvite(id); return d7Liberado(D.k) ? "" : `Conclua o ${D7[D.requer].nome} para aceitar.`; };
   // Pop-up do convite de dupla ao abrir o app (uma vez por abertura, até a pessoa responder)
   function d7PopupConvite() {
     if (!uid || document.getElementById("dupla-pop") || location.hash.startsWith("#/recruta")) return;
     const id = d7Convites().find((x) => { try { return sessionStorage.getItem(`fitai-pop-${x}-${d7Cfg(x).d7?.convidou}`) !== "1"; } catch { return true; } });
     if (!id) return;
     try { sessionStorage.setItem(`fitai-pop-${id}-${d7Cfg(id).d7?.convidou}`, "1"); } catch {}
-    const D = D7.recruta, ocupado = d7Ocupado(), dl = document.createElement("dialog");
+    const D = d7DoConvite(id), trava = d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7BloqueioConvite(id), dl = document.createElement("dialog");
     dl.id = "dupla-pop"; dl.className = "dupla-pop";
     dl.innerHTML = `<div class="dp-arte"><img src="${A("dupla-desafio.webp")}" alt=""><span class="dp-av">${avatar(pfDe(id), 64)}</span></div>
       <div class="dp-txt"><span class="qz-kicker">⚔️ Desafio em dupla</span>
         <h2>${d7Nome(id)} te desafiou!</h2>
         <p>${esc(D.nome)}: ${esc(D.sub)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p>
-        ${ocupado ? `<p class="note small">Termine o seu desafio atual para aceitar.</p><div class="dp-acoes"><button class="btn btn-blue" data-dp-fechar>Entendi</button></div>`
+        ${trava ? `<p class="note small">${esc(trava)}</p><div class="dp-acoes"><button class="btn btn-blue" data-dp-fechar>Entendi</button></div>`
           : `<div class="dp-acoes"><button class="btn btn-blue" data-d7-aceitar="${id}" data-dp-ir>Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}" data-dp-fechar>Agora não</button></div>`}
         <button type="button" class="lnk-btn" data-dp-fechar>Ver depois</button>
         ${avisosLigados() || !pushOk() ? "" : `<button type="button" class="lnk-btn dp-avisos" data-avisos-ligar>🔔 Me avisar no celular nos próximos desafios</button>`}
@@ -7889,20 +7932,24 @@
     return { id, n: dela ? d7Feitos(dela) : 0, junto: !!dela, venc };
   }
   function d7Home() {
-    const D = D7.recruta; d7SyncDupla();
+    d7SyncDupla();
     const cv = d7Convites()[0];
-    if (cv) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cv)} te chamou</b><small>${esc(D.nome)} em dupla · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
-    const e = d7Estado();
+    if (cv) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cv)} te chamou</b><small>${esc(d7DoConvite(cv).nome)} em dupla · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
+    const e0 = d7Estado(), prox = d7Proximo();
+    // Concluiu e o próximo desafio foi liberado: a home passa a oferecer o próximo
+    const novo = e0?.fim && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
+    const D = novo || !S.d7 ? prox : d7Def(S.d7), e = novo ? null : e0;
+    if (novo) return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>Desbloqueado · ${esc(D.sub)}</small></span><strong class="d7-go">Começar ›</strong></a>`;
     if (e?.fim && S.d7.fim < keyOf(addDays(hoje, -7))) return "";
     const du = d7Dupla();
     const txt = !e ? `${D.sub} · sozinho ou em dupla` : S.d7.espera ? `Esperando ${d7Nome(S.d7.dupla)} aceitar` : e.fim ? `Concluído! Título: ${D.titulo}` : e.hojeOk ? `Dia ${e.dia} feito ✓ · o dia ${e.dia + 1} abre amanhã` : `Dia ${e.dia} de 7 · ${e.fase.nome}${du ? ` · ${d7Nome(du.id)} ${du.n}/7` : ""}`;
     return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${e?.fim ? "🎖️" : S.d7?.espera ? "⏳" : "🎯"}</span><span><b>${esc(D.nome)}</b><small>${esc(txt)}</small></span>${e && !S.d7.espera ? `<strong>${e.n}<small>/7</small></strong>` : `<strong class="d7-go">${e ? "Ver" : "Começar"} ›</strong>`}</a>`;
   }
   function d7Contexto() {
-    const e = d7Estado(), D = D7.recruta, du = d7Dupla();
+    const e = d7Estado(), D = S.d7 ? d7Def(S.d7) : d7Proximo(), du = d7Dupla();
     if (!e) return `${D.nome} (${D.sub}): ainda não começou. Dá para sugerir quando a pessoa quiser algo curto e sem equipamento, sozinha ou em dupla com alguém da guilda.`;
     if (S.d7.espera) return `${D.nome}: esperando ${(pfDe(S.d7.dupla)?.nome || "a dupla").split(" ")[0]} aceitar o convite.`;
-    if (e.fim) return `${D.nome}: concluído em ${ddmm(S.d7.fim)}, título ${D.titulo}.`;
+    if (e.fim) { const p = d7Proximo(); return `${D.nome}: concluído em ${ddmm(S.d7.fim)}, título ${D.titulo}.${p !== D && !d7Concluido(p.k) ? ` O ${p.nome} (${p.sub}) já está liberado e ainda não começou.` : ""}`; }
     return `${D.nome}: dia ${e.dia} de 7 (${e.fase.nome})${du ? `, em dupla com ${(pfDe(du.id)?.nome || "").split(" ")[0]} (${du.n}/7)` : ""}${e.hojeOk ? ", o de hoje já foi feito" : `; missões de hoje: ${e.fase.itens.map((x) => x[2]).join(", ")}`}.`;
   }
   // Chips de quem dá para chamar, separados por guilda quando a pessoa tem mais de um (cada um aparece uma vez)
@@ -7918,17 +7965,17 @@
     setToolbar(null);
     if (uid && (!G.grupos || Date.now() - G.carregadoEm > 30000)) carregarGrupos(true);
     d7SyncDupla();
-    const D = D7.recruta, e = d7Estado(), du = d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
-    const capa = `<div class="d7-capa"><img src="${cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
+    const D = S.d7 ? d7Def(S.d7) : d7Proximo(), e = d7Estado(), du = d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
+    const capa = `<div class="d7-capa"><img src="${D.capa || cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
     const ativo = e && !S.d7.espera;
     const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? d7ChefeIc(D, "d7-fase-img") : ""} ${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
     const conviteHtml = convites.map((id) => `<div class="d7-dupla d7-convite"><span class="qz-kicker">Convite para dupla</span>
-      <div class="d7-cv-top">${avatar(pfDe(id), 44)}<p><b>${d7Nome(id)}</b> te chamou para o ${esc(D.nome)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p></div>
-      ${d7Ocupado() ? `<p class="note small">Termine o seu desafio atual para aceitar.</p>` : `<div class="row2"><button class="btn btn-blue" data-d7-aceitar="${id}">Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}">Agora não</button></div>`}</div>`).join("");
+      <div class="d7-cv-top">${avatar(pfDe(id), 44)}<p><b>${d7Nome(id)}</b> te chamou para o ${esc(d7DoConvite(id).nome)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p></div>
+      ${d7Ocupado() || d7BloqueioConvite(id) ? `<p class="note small">${esc(d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7BloqueioConvite(id))}</p>` : `<div class="row2"><button class="btn btn-blue" data-d7-aceitar="${id}">Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}">Agora não</button></div>`}</div>`).join("");
     const volta = `<header class="fc-head"><a href="#/home" class="qz-voltar">← voltar</a></header>`;
     if (!e) return `<section class="screen quiz d7-tela">${volta}${capa}${conviteHtml}${trilhaFases}
       <p class="d7-txt">Uma missão por dia, sem equipamento. Fechou as missões do dia, o próximo abre amanhã. Nos dias 6 e 7 você enfrenta o <b>${esc(D.chefe.nome)}</b>. Completou os 7 dias: <b>+${D.bonus} XP</b> e o título <b>${esc(D.titulo)}</b>.</p>
-      <button class="btn btn-blue fc-btn grande" data-d7-comecar>Começar sozinho 🎯</button>
+      <button class="btn btn-blue fc-btn grande" data-d7-comecar="${D.k}">Começar sozinho 🎯</button>
       ${temGrupo ? `<div class="d7-dupla"><span class="qz-kicker">Ou desafie alguém ${(G.grupos || []).length > 1 ? "dos suas guildas" : "da guilda"}</span><p class="note small">A pessoa recebe o convite no app (e no Telegram ou notificação, se tiver ligado). Vocês largam juntos no dia em que ela aceitar.</p>${d7Chips("data-d7-convidar")}</div>` : uid ? "" : `<p class="note small">Entre com uma conta e participe de uma guilda para desafiar um amigo.</p>`}</section>`;
     if (S.d7.espera) return `<section class="screen quiz d7-tela">${volta}${capa}${trilhaFases}
       <div class="d7-dupla d7-espera"><span class="qz-kicker">Convite enviado</span><div class="d7-cv-top">${avatar(pfDe(S.d7.dupla), 44)}<p>Esperando <b>${d7Nome(S.d7.dupla)}</b> aceitar. Vocês começam juntos no dia do aceite.</p></div>
@@ -7937,20 +7984,23 @@
     const itens = f.itens.map(([k, ic, nome, num]) => { const ok = num ? reg.max > 0 : !!reg.ok?.[k], trava = e.hojeOk || e.fim;
       return num ? `<div class="d7-item${ok ? " on" : ""}"><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}</span>${trava ? `<b>${reg.max || 0}</b>` : `<input type="number" inputmode="numeric" min="1" max="300" class="d7-num" data-d7-max placeholder="reps" value="${reg.max || ""}"><button class="btn btn-outline d7-ok" data-d7-max-ok>OK</button>`}</div>`
         : `<button class="d7-item${ok ? " on" : ""}" data-d7-item="${k}" ${trava ? "disabled" : ""}><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}</span></button>`; }).join("");
-    const recMax = Math.max(0, ...S.d7.dias.map((x) => x?.max || 0));
+    const recMax = Math.max(0, ...S.d7.dias.map((x) => x?.max || 0)), feitoD = d7Concluido(D.k), seg = d7Seguinte(D.k);
+    const proxBtn = e.fim && seg && d7Liberado(seg.k) ? `<div class="d7-prox"><img src="${seg.chefe.img}" alt=""><div><span class="qz-kicker">Próximo desafio desbloqueado</span><b>${esc(seg.nome)}</b><small>${esc(seg.sub)} · +${seg.bonus} XP de bônus e o título ${esc(seg.titulo)}</small></div></div>
+      <button class="btn btn-blue fc-btn grande" data-d7-comecar="${seg.k}">Enfrentar o ${esc(seg.chefe.nome)} ⚔️</button>` : "";
     const duplaHtml = du ? `<div class="d7-dupla"><span class="qz-kicker">Sua dupla</span>
         <div class="d7-vs"><div><b>Você</b><span class="d7-bar"><i style="width:${Math.round((e.n / 7) * 100)}%"></i></span><small>${e.n}/7${e.hojeOk && !e.fim ? " · hoje ✓" : ""}</small></div>
           <a href="#/grupo/membro/${du.id}"><b>${d7Nome(du.id)}</b><span class="d7-bar"><i style="width:${Math.round((du.n / 7) * 100)}%"></i></span><small>${du.junto ? `${du.n}/7` : "atualiza quando abrir o app"}</small></a></div>
         ${du.venc ? `<p class="d7-venc">${du.venc === "eu" ? "🏆 Você completou primeiro!" : du.venc === "ela" ? `🏆 ${d7Nome(du.id)} completou primeiro` : "🤝 Empate: completaram no mesmo dia"}</p>` : `<p class="note small">Quem completar os 7 dias primeiro vence. Cada dia que um fecha, o outro recebe um aviso.</p>`}</div>`
       : temGrupo && !e.fim && e.n === 0 && !e.hojeOk ? `<div class="d7-dupla"><span class="qz-kicker">Chamar uma dupla</span><p class="note small">Ainda dá tempo: chame alguém e vocês largam juntos no dia do aceite.</p>${d7Chips("data-d7-convidar")}</div>` : "";
     return `<section class="screen quiz d7-tela">${volta}${capa}${conviteHtml}${temGrupo ? avisosCard() : ""}${trilhaFases}
-      ${e.fim ? `<div class="d7-fim"><span>🎖️</span><b>${esc(D.titulo)}</b><small>7 dias concluídos em ${ddmm(S.d7.fim)}${S.d7Feito && S.d7Feito.ini !== S.d7.ini ? " · refeito sem XP" : ` · +${d7XpDesde({ d7: S.d7, d7Feito: S.d7Feito })} XP`}</small></div>`
+      ${e.fim ? `<div class="d7-fim"><span>🎖️</span><b>${esc(D.titulo)}</b><small>7 dias concluídos em ${ddmm(S.d7.fim)}${feitoD && feitoD.ini !== S.d7.ini ? " · refeito sem XP" : ` · +${d7XpUm(D, S.d7, feitoD)} XP`}</small></div>`
         : `<div class="d7-dia"><div class="sec-head"><h2>Dia ${e.dia} · ${esc(f.nome)}</h2><span>+${f.xp} XP</span></div>
-        ${f.chefe ? `<div class="d7-chefe"><span class="d7-ch-ic">${d7ChefeIc(D)}</span><div><b>${esc(D.chefe.nome)}</b><span class="ch-hp"><i style="width:${hp}%"></i></span><small>HP ${hp}% · cada dia de chefe tira metade${recMax ? ` · seu recorde: ${recMax} flexões` : ""}</small></div></div>` : ""}
+        ${f.chefe ? `<div class="d7-chefe"><span class="d7-ch-ic">${d7ChefeIc(D)}</span><div><b>${esc(D.chefe.nome)}</b><span class="ch-hp"><i style="width:${hp}%"></i></span><small>HP ${hp}% · cada dia de chefe tira metade${recMax ? ` · seu recorde: ${recMax} ${D.maxRot}` : ""}</small></div></div>` : ""}
         <div class="d7-itens">${itens}</div>
         ${e.hojeOk ? `<p class="d7-txt">Missão de hoje cumprida ✓ O dia ${e.dia + 1} abre amanhã.</p>` : `<p class="note small">Toque em cada missão quando terminar. Fechou todas, o dia conta.</p>`}</div>`}
       ${duplaHtml}
-      ${e.fim ? `<button class="btn btn-blue fc-btn" data-d7-novo>Fazer de novo${S.d7Feito ? " (sem XP)" : ""}</button>` : ""}
+      ${proxBtn}
+      ${e.fim ? `<button class="btn ${proxBtn ? "btn-outline" : "btn-blue"} fc-btn" data-d7-novo>Fazer o ${esc(D.nome)} de novo${feitoD ? " (sem XP)" : ""}</button>` : ""}
     </section>`;
   };
   function d7Fechar() {
@@ -7958,15 +8008,18 @@
     const pronto = f.itens.every(([k, , , num]) => (num ? reg.max > 0 : reg.ok?.[k]));
     if (!pronto) return;
     reg.em = hojeKey; d.dias[e.dia - 1] = reg; evento("recruta_dia", { dia: e.dia });
+    const D = d7Def(d);
     if (e.dia === 7) {
       d.fim = hojeKey;
-      if (!S.d7Feito) S.d7Feito = { k: d.k, ini: d.ini, fim: hojeKey, xp: d7XpDesde({ d7: d }), dias: d.dias.map((x) => (x ? { ...x } : {})) };
-      else if (!S.d7Feito.dias?.length && d.ini === S.d7Feito.ini) S.d7Feito.dias = d.dias.map((x) => (x ? { ...x } : {}));
+      const f0 = d7Concluido(D.k), dias = d.dias.map((x) => (x ? { ...x } : {}));
+      const novo = { k: D.k, ini: d.ini, fim: hojeKey, xp: d7XpUm(D, d, null), dias };
+      if (!f0) { if (D.k === "recruta") S.d7Feito = novo; else S.d7FeitoK = { ...(S.d7FeitoK || {}), [D.k]: novo }; }
+      else if (!f0.dias?.length && d.ini === f0.ini) f0.dias = dias;
     }
-    save(); conferirXp(false, `${D7.recruta.nome} · dia ${e.dia}`);
+    save(); conferirXp(false, `${D.nome} · dia ${e.dia}`);
     hpRegistrarTreinos(); registrarMissoes();
     if (uid) { sincronizar(); if (typeof incSincronizar === "function" && IG.lista) incSincronizar(); }
-    const D = D7.recruta, du = d7Dupla();
+    const du = d7Dupla();
     if (du) d7Avisar(du.id, e.dia === 7 ? (du.venc === "eu" ? "venceu" : "dia") : e.dia === 6 ? "reta" : "dia", e.dia);
     const seqD7 = () => { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
     if (e.dia === 7) {
@@ -7981,17 +8034,23 @@
   document.addEventListener("click", (ev) => {
     const t = ev.target, b = (sel) => t.closest(sel);
     const nome = (id) => (pfDe(id)?.nome || "").split(" ")[0];
-    if (b("[data-d7-comecar]") || b("[data-d7-novo]")) { S.d7 = d7Novo(); save(); render(); scrollTo(0, 0); return; }
+    const cm = b("[data-d7-comecar]");
+    if (cm || b("[data-d7-novo]")) {
+      const k = cm ? cm.dataset.d7Comecar : d7Def(S.d7).k;
+      if (!D7[k] || !d7Liberado(k)) return;
+      S.d7 = d7Novo({ k }); save(); render(); scrollTo(0, 0); return; }
     const cv = b("[data-d7-convidar]");
-    if (cv) { const id = cv.dataset.d7Convidar; S.d7 = d7Novo({ ini: null, dupla: id, espera: true, convidou: hojeKey }); save(); if (location.hash !== "#/recruta") location.hash = "#/recruta"; else render(); scrollTo(0, 0);
-      d7Avisar(id, "convite"); autoPost(`d7conv:${hojeKey}:${id}`, `⚔️ Desafiei ${nome(id)} para o ${D7.recruta.nome}: quem completar os 7 dias primeiro vence!`);
+    if (cv) { const id = cv.dataset.d7Convidar, D = S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo(); S.d7 = d7Novo({ k: D.k, ini: null, dupla: id, espera: true, convidou: hojeKey }); save(); if (location.hash !== "#/recruta") location.hash = "#/recruta"; else render(); scrollTo(0, 0);
+      d7Avisar(id, "convite"); autoPost(`d7conv:${hojeKey}:${id}`, `⚔️ Desafiei ${nome(id)} para o ${D.nome}: quem completar os 7 dias primeiro vence!`);
       toast(`Convite enviado para ${nome(id)}!`); return; }
     if (b("[data-d7-cancelar]") && S.d7?.espera) { S.d7 = null; save(); render(); return; }
     const ac = b("[data-d7-aceitar]");
-    if (ac && !d7Ocupado()) { const id = ac.dataset.d7Aceitar; S.d7 = d7Novo({ dupla: id }); save(); render(); scrollTo(0, 0);
-      d7Avisar(id, "aceitou"); autoPost(`d7dupla:${hojeKey}:${id}`, `🤝 Aceitei o desafio de ${nome(id)}: ${D7.recruta.nome} em dupla, começando hoje!`); toast("Dupla formada! Começa hoje."); return; }
+    if (ac && !d7Ocupado()) { const id = ac.dataset.d7Aceitar, D = d7DoConvite(id);
+      if (d7BloqueioConvite(id)) { toast(d7BloqueioConvite(id)); return; }
+      S.d7 = d7Novo({ k: D.k, dupla: id }); save(); render(); scrollTo(0, 0);
+      d7Avisar(id, "aceitou"); autoPost(`d7dupla:${hojeKey}:${id}`, `🤝 Aceitei o desafio de ${nome(id)}: ${D.nome} em dupla, começando hoje!`); toast("Dupla formada! Começa hoje."); return; }
     const rc = b("[data-d7-recusar]");
-    if (rc) { const id = rc.dataset.d7Recusar; S.d7Recusa = { ...(S.d7Recusa || {}), [id]: d7Cfg(id).d7?.convidou || hojeKey }; save(); render(); d7Avisar(id, "recusou"); return; }
+    if (rc) { const id = rc.dataset.d7Recusar; S.d7Recusa = { ...(S.d7Recusa || {}), [id]: d7Cfg(id).d7?.convidou || hojeKey }; save(); render(); d7Avisar(id, "recusou", 1, d7DoConvite(id).nome); return; }
     const it = b("[data-d7-item]");
     if (it && S.d7 && !S.d7.espera) { const e = d7Estado(); if (e.hojeOk || e.fim) return; const reg = S.d7.dias[e.dia - 1] || (S.d7.dias[e.dia - 1] = {}); reg.ok = { ...(reg.ok || {}), [it.dataset.d7Item]: !reg.ok?.[it.dataset.d7Item] }; save(); d7Fechar(); render(); return; }
     if (b("[data-d7-max-ok]") && S.d7 && !S.d7.espera) { const v = Math.round(Number($("[data-d7-max]")?.value) || 0); if (v < 1) return toast("Quantas flexões seguidas?");
@@ -8049,12 +8108,11 @@
      ========================================================== */
   const pesoCorpo = () => { const p = Number(String(S.perfil.peso || "").replace(",", ".")); return p > 0 ? p : 0; };
   // Volume do Desafio do Goblin → mesmos nomes que Sensei / RECORDES / Arena (não entra em xpLinha)
-  const D7_REG_NOME = { flex: "flexões", agach: "agachamento livre", abd: "abdominal", prancha: "prancha", max: "flexões" };
+  const D7_REG_NOME = { flex: "flexões", agach: "agachamento livre", abd: "abdominal", prancha: "prancha", burpee: "burpee", max: "flexões" };
   const d7RegVol = (k, dia) => (k === "flex" ? { reps: dia <= 2 ? 20 : 36 } : k === "agach" ? { reps: dia <= 2 ? 30 : dia <= 5 ? 60 : 100 } : k === "abd" && dia >= 3 && dia <= 5 ? { reps: 30 } : k === "prancha" ? { s: dia <= 2 ? 30 : dia <= 5 ? 45 : 60 } : null);
   function d7RegistrosEx(d7) {
     if (!d7 || !Array.isArray(d7.dias)) return [];
-    const D = D7[d7.k || "recruta"];
-    if (!D) return [];
+    const D = d7Def(d7);
     const out = [];
     for (let i = 0; i < Math.min(7, d7.dias.length); i++) {
       const reg = d7.dias[i], em = reg?.em;
@@ -8064,10 +8122,10 @@
       for (const [k, , , num] of fase.itens) {
         const feito = num ? reg.max > 0 : !!reg.ok?.[k];
         if (!feito) continue;
-        const nome = D7_REG_NOME[k];
+        const nome = num && D.maxNome ? D.maxNome : D7_REG_NOME[k];
         if (!nome) continue;
         if (num) out.push({ data: em, nome, reps: reg.max });
-        else { const vol = d7RegVol(k, dia); if (vol) out.push({ data: em, nome, ...vol }); }
+        else { const vol = fase.vol ? fase.vol[k] : d7RegVol(k, dia); if (vol) out.push({ data: em, nome, ...vol }); }
       }
     }
     return out;
@@ -8081,9 +8139,7 @@
         out.push(r);
       }
     };
-    const d = S.d7, f = S.d7Feito;
-    if (d && !d.espera) add(d);
-    if (f?.dias?.some((x) => x?.em) && !(d && !d.espera && d.ini === f.ini)) add({ k: f.k, dias: f.dias });
+    for (const { run } of d7Runs()) add(run);
     return out;
   }
   // Todos os registros de exercício: { data, nome, reps, kg, s, km }
@@ -9274,14 +9330,14 @@
   const J_XP = (t) => (t ? XP.chefe + (t - 1) * 50 : 0);
   const JORNADA = [
     { k: "goblin-taverna", nome: "Goblin da Taverna", faixa: [1, 5], etapas: [
-      [{ t: "nivel", v: 2 }, { t: "d7Inicio" }, { t: "treinos", v: 1 }],
+      [{ t: "nivel", v: 2 }, { t: "d7Inicio", k: "recruta" }, { t: "treinos", v: 1 }],
       [{ t: "semana", v: 3 }, { t: "nivel", v: 4 }, { t: "classe", v: 3, km: 1 }],
-      [{ t: "nivel", v: 5 }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }, { t: "d7Feito" }],
+      [{ t: "nivel", v: 5 }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }, { t: "d7Feito", k: "recruta" }],
     ] },
     { k: "kobold", nome: "Kobold", faixa: [6, 10], etapas: [
-      [{ t: "nivel", v: 6 }, { t: "treinos", v: 6 }, { t: "semana", v: 3, vezes: 2 }],
+      [{ t: "nivel", v: 6 }, { t: "treinos", v: 6 }, { t: "semana", v: 3, vezes: 2 }, { t: "d7Inicio", k: "kobold" }],
       [{ t: "nivel", v: 8 }, { t: "classe", v: 7, km: 7 }],
-      [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10, km: 10 }, { t: "semana", v: 3, vezes: 3 }],
+      [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10, km: 10 }, { t: "semana", v: 3, vezes: 3 }, { t: "d7Feito", k: "kobold" }],
     ] },
   ];
   const jCarta = (k, mini = false) => `assets/chefes/jornada/${mini ? "mini/" : ""}${k}.webp`;
@@ -9293,14 +9349,16 @@
     return {
       nivel: meuNivel().nivel, treinos: rows.length, estilo: e, km: Math.round(km * 10) / 10,
       classe: e === "ronin" ? rows.length : rows.filter((r) => MOD_DE(r.programa) === liga).length,
-      semanas: Object.values(sem), d7i: !!((S.d7 && !S.d7.espera) || S.d7Feito), d7f: !!S.d7Feito,
+      semanas: Object.values(sem),
+      d7i: Object.fromEntries(Object.keys(D7).map((k) => [k, !!((S.d7 && !S.d7.espera && d7Def(S.d7).k === k) || d7Concluido(k))])),
+      d7f: Object.fromEntries(Object.keys(D7).map((k) => [k, !!d7Concluido(k)])),
     };
   }
   function jReq(q, c, x = 1) {
     const m = (v) => Math.ceil(v * x - 1e-9);
     if (q.t === "nivel") return { tem: c.nivel, meta: q.v, txt: `Chegar ao nível ${q.v}`, nivel: true };
-    if (q.t === "d7Inicio") return { tem: +c.d7i, meta: 1, txt: `Iniciar o ${D7.recruta.nome}` };
-    if (q.t === "d7Feito") return { tem: +c.d7f, meta: 1, txt: `Derrotar o ${D7.recruta.chefe.nome} no dia 7 do ${D7.recruta.nome}` };
+    if (q.t === "d7Inicio") { const D = D7[q.k] || D7.recruta; return { tem: +c.d7i[D.k], meta: 1, txt: `Iniciar o ${D.nome}` }; }
+    if (q.t === "d7Feito") { const D = D7[q.k] || D7.recruta; return { tem: +c.d7f[D.k], meta: 1, txt: `Derrotar o ${D.chefe.nome} no dia 7 do ${D.nome}` }; }
     if (q.t === "treinos") { const v = m(q.v); return { tem: c.treinos, meta: v, txt: v === 1 ? "Registrar o primeiro treino" : `Ter ${v} treinos registrados` }; }
     if (q.t === "semana") { const vz = q.vezes || 1; return { tem: c.semanas.filter((n) => n >= q.v).length, meta: vz, txt: vz > 1 ? `${q.v} treinos numa semana, em ${vz} semanas` : `Registrar ${q.v} treinos numa mesma semana` }; }
     if (q.t === "classe") {
@@ -9831,7 +9889,7 @@
       <header class="ar-topo"><a class="vl-voltar" href="#/vilarejo" aria-label="Voltar ao vilarejo">‹</a>
         <div><h1>Arena</h1><p>Cada faixa de níveis tem o seu chefe</p></div></header>
       ${jSecao()}
-      <a class="ar-recruta" href="#/recruta"><span>🎯</span><div><b>${esc(D7.recruta.nome)}</b><small>Dungeon de 7 dias · sozinho ou em dupla</small></div><span>›</span></a>
+      <a class="ar-recruta" href="#/recruta"><span>🎯</span><div><b>${esc((S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo()).nome)}</b><small>Dungeon de 7 dias · sozinho ou em dupla</small></div><span>›</span></a>
       ${incSecao()}
     </section>${(jAvisos(), "")}`;
   };
@@ -10026,8 +10084,9 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       </div>
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
-      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
-        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>` : ""}
+      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
+        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
+        : S.d7Feito && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${esc(d7Proximo().nome)}</b><small>Desbloqueado · ${esc(d7Proximo().sub)}</small></a>` : ""}
     </div></div></section>`;
   }
   function acampTopo() {
@@ -10098,8 +10157,8 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     else if (pk === "plano") { sem = semanaDe(hoje); tot = PROGRAMA.length; }
     if (sem != null && sem >= 0 && tot) out.push({ ic: TRILHAS[trilha()].ic, t: nome, sub: `Semana ${Math.min(sem + 1, tot)} de ${tot}`, pct: Math.round(((Math.min(sem, tot - 1) + feitosSemana() / Math.max(1, metaSemana())) / tot) * 100), fim: "🎓", href: `#/${pk === "plano" ? "plano" : pk}` });
     // Desafio do Goblin
-    if (S.d7 && !S.d7.espera && !S.d7.fim) out.push({ ic: "🎯", t: D7.recruta.nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
-    else if (!S.d7Feito) out.push({ ic: "🎯", t: D7.recruta.nome, sub: "7 dias sem academia · sozinho ou em dupla", pct: 0, fim: "🎖️", href: "#/recruta", cta: "Começar" });
+    if (S.d7 && !S.d7.espera && !S.d7.fim) out.push({ ic: "🎯", t: d7Def(S.d7).nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
+    else if (!S.d7?.espera && !d7Concluido(d7Proximo().k)) out.push({ ic: d7Proximo().k === "recruta" ? "🎯" : "⚔️", t: d7Proximo().nome, sub: `${d7Proximo().sub} · sozinho ou em dupla`, pct: 0, fim: "🎖️", href: "#/recruta", cta: "Começar" });
     // Missão do Sensei (micro missões do dia — mesma faixa das trilhas)
     (() => {
       const sn = senseiMissaoDe(hojeKey), ok = sn.filter((m) => m.ok).length, ganho = senseiXpDia(hojeKey), max = senseiXpMaxDia(hojeKey);

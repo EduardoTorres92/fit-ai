@@ -1,5 +1,5 @@
 // /api/dupla — avisos da dupla do desafio de 7 dias (convite, aceite, dia fechado, reta final, vitória).
-// POST { para, tipo, n? } com o token de login. Só avisa quem divide grupo com quem manda (o próprio Supabase
+// POST { para, tipo, n?, desafio? } com o token de login. Só avisa quem divide grupo com quem manda (o próprio Supabase
 // confere: o perfil da outra pessoa só aparece para quem está no mesmo grupo). Os textos são fixos, montados aqui.
 // Vai pelo Telegram (se a pessoa conectou) e por notificação push (aparelhos com o lembrete de água ligado).
 import { usuarioDoToken } from "../lib/dono.mjs";
@@ -12,13 +12,15 @@ const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNL
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Só nomes conhecidos entram no texto (o resto cai no primeiro desafio)
+const DESAFIOS = ["Desafio do Goblin", "Desafio do Kobold"];
 const TEXTOS = {
-  convite: (q) => ["⚔️ Desafio em dupla", `${q} te chamou para o Desafio do Goblin: 7 dias sem academia. Quem completar primeiro vence!`],
-  aceitou: (q) => ["🤝 Dupla formada", `${q} aceitou! O Desafio do Goblin de vocês começa hoje.`],
-  recusou: (q) => ["Convite recusado", `${q} não vai fazer o Desafio do Goblin agora. Dá para chamar outra pessoa.`],
-  dia: (q, n) => ["🎯 Sua dupla avançou", `${q} fechou o dia ${n} de 7 do Desafio do Goblin. Bora fechar o seu?`],
-  reta: (q) => ["🔥 Reta final", `${q} está a um dia de completar o Desafio do Goblin!`],
-  venceu: (q) => ["🏆 Desafio concluído", `${q} completou os 7 dias do Desafio do Goblin primeiro!`],
+  convite: (q, n, d) => ["⚔️ Desafio em dupla", `${q} te chamou para o ${d}: 7 dias sem academia. Quem completar primeiro vence!`],
+  aceitou: (q, n, d) => ["🤝 Dupla formada", `${q} aceitou! O ${d} de vocês começa hoje.`],
+  recusou: (q, n, d) => ["Convite recusado", `${q} não vai fazer o ${d} agora. Dá para chamar outra pessoa.`],
+  dia: (q, n, d) => ["🎯 Sua dupla avançou", `${q} fechou o dia ${n} de 7 do ${d}. Bora fechar o seu?`],
+  reta: (q, n, d) => ["🔥 Reta final", `${q} está a um dia de completar o ${d}!`],
+  venceu: (q, n, d) => ["🏆 Desafio concluído", `${q} completou os 7 dias do ${d} primeiro!`],
 };
 
 async function rest(caminho, token) {
@@ -40,7 +42,8 @@ export default async (req) => {
     if (!(await cabeNoLimite(`dupla:${eu.id}`, 20).catch(() => false))) return json(429, { erro: "limite" });
     const [meu] = await rest(`perfis?select=nome&id=eq.${eu.id}`, token);
     const nome = String(meu?.nome || "Seu amigo").split(" ")[0].slice(0, 40);
-    const [titulo, corpo] = TEXTOS[tipo](nome, n);
+    const desafio = DESAFIOS.includes(c.desafio) ? c.desafio : DESAFIOS[0];
+    const [titulo, corpo] = TEXTOS[tipo](nome, n, desafio);
     const [porTg, porPush] = await Promise.all([tg.avisarUid(para, `${titulo}\n${corpo}`, "#/recruta").catch(() => false), avisarUid(para, titulo, corpo, "#/recruta").catch(() => 0)]);
     return json(200, { ok: true, telegram: !!porTg, push: porPush });
   } catch (e) {
