@@ -9321,23 +9321,24 @@
   const arenaXp = () => (S.arenaXpCong ??= soma(arena().map((c) => c.xp)));
   /* ==========================================================
      Jornada dos chefes: um chefe por faixa de nível, vencido em 3 etapas (nível, Desafio do Goblin, treinos e o
-     requisito da classe). Concluir as 3 dá a carta Bronze; Prata, Ouro e Diamante pedem 1,5×, 2× e 2,5× os treinos e km.
+     requisito da classe). Concluir as 3 dá a carta Bronze; Prata, Ouro e Diamante multiplicam os treinos (b.x),
+     calibrado para o Diamante caber na faixa de quem treina com as missões do dia (~220 XP por treino).
+     Toda classe tem as mesmas metas: o Batedor conta corridas, e os dias dos desafios de 7 dias contam para todas.
      O nível nunca trava: chefe de faixa já passada sem carta fica "pendente" embaixo do atual.
      Contagens = histórico inteiro. Carta ganha fica em S.jornada[k] = { tier, em } (nunca cai) e o XP sai só dali,
      porque o nível entra nos requisitos (calcular o XP pela avaliação criaria um ciclo).
      ========================================================== */
-  const J_X = [1, 1.5, 2, 2.5];
   const J_XP = (t) => (t ? XP.chefe + (t - 1) * 50 : 0);
   const JORNADA = [
-    { k: "goblin-taverna", nome: "Goblin da Taverna", faixa: [1, 5], etapas: [
+    { k: "goblin-taverna", nome: "Goblin da Taverna", faixa: [1, 5], x: [1, 1.2, 1.4, 1.6], etapas: [
       [{ t: "nivel", v: 2 }, { t: "d7Inicio", k: "recruta" }, { t: "treinos", v: 1 }],
-      [{ t: "semana", v: 3 }, { t: "nivel", v: 4 }, { t: "classe", v: 3, km: 1 }],
-      [{ t: "nivel", v: 5 }, { t: "treinos", v: 3 }, { t: "classe", v: 5, km: 5 }, { t: "d7Feito", k: "recruta" }],
+      [{ t: "semana", v: 3 }, { t: "nivel", v: 4 }, { t: "classe", v: 3 }],
+      [{ t: "nivel", v: 5 }, { t: "treinos", v: 3 }, { t: "classe", v: 5 }, { t: "d7Feito", k: "recruta" }],
     ] },
-    { k: "kobold", nome: "Kobold", faixa: [6, 10], etapas: [
+    { k: "kobold", nome: "Kobold", faixa: [6, 10], x: [1, 1.3, 1.6, 2], etapas: [
       [{ t: "nivel", v: 6 }, { t: "treinos", v: 6 }, { t: "semana", v: 3, vezes: 2 }, { t: "d7Inicio", k: "kobold" }],
-      [{ t: "nivel", v: 8 }, { t: "classe", v: 7, km: 7 }],
-      [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10, km: 10 }, { t: "semana", v: 3, vezes: 3 }, { t: "d7Feito", k: "kobold" }],
+      [{ t: "nivel", v: 8 }, { t: "classe", v: 7 }],
+      [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10 }, { t: "semana", v: 3, vezes: 3 }, { t: "d7Feito", k: "kobold" }],
     ] },
   ];
   const jCarta = (k, mini = false) => `assets/chefes/jornada/${mini ? "mini/" : ""}${k}.webp`;
@@ -9345,10 +9346,10 @@
     const rows = feitas(linhasLocais()), e = estiloAtual().slug || ESTILO_DA_TRILHA[trilha()] || "ronin", liga = ESTILOS[e]?.liga;
     const sem = {};
     rows.forEach((r) => { const s = keyOf(mondayOf(parseKey(r.data))); sem[s] = (sem[s] || 0) + 1; });
-    const km = soma(Object.values(S.corrida?.logs || {}).flatMap((l) => l.itens || []).filter((a) => ehCorrida(a.tipo)).map((a) => Number(a.km) || 0));
     return {
-      nivel: meuNivel().nivel, treinos: rows.length, estilo: e, km: Math.round(km * 10) / 10,
-      classe: e === "ronin" ? rows.length : rows.filter((r) => MOD_DE(r.programa) === liga).length,
+      nivel: meuNivel().nivel, treinos: rows.length, estilo: e,
+      // Treinos da classe: os da modalidade da liga, mais os dias dos desafios de 7 dias (valem igual para todas as classes)
+      classe: e === "ronin" ? rows.length : rows.filter((r) => r.programa === "recruta" || MOD_DE(r.programa) === liga).length,
       semanas: Object.values(sem),
       d7i: Object.fromEntries(Object.keys(D7).map((k) => [k, !!((S.d7 && !S.d7.espera && d7Def(S.d7).k === k) || d7Concluido(k))])),
       d7f: Object.fromEntries(Object.keys(D7).map((k) => [k, !!d7Concluido(k)])),
@@ -9362,10 +9363,9 @@
     if (q.t === "treinos") { const v = m(q.v); return { tem: c.treinos, meta: v, txt: v === 1 ? "Registrar o primeiro treino" : `Ter ${v} treinos registrados` }; }
     if (q.t === "semana") { const vz = q.vezes || 1; return { tem: c.semanas.filter((n) => n >= q.v).length, meta: vz, txt: vz > 1 ? `${q.v} treinos numa semana, em ${vz} semanas` : `Registrar ${q.v} treinos numa mesma semana` }; }
     if (q.t === "classe") {
-      if (c.estilo === "batedor") { const v = m(q.km); return { tem: c.km, meta: v, txt: `🏹 Acumular ${v} km de corrida`, km: true }; }
       const v = m(q.v), E = ESTILOS[c.estilo];
-      const qual = c.estilo === "ronin" ? "de qualquer modalidade" : c.estilo === "berserker" ? "WODs" : c.estilo === "gladiador" ? "de academia" : `de ${TIPOS_TREINO.find(([k]) => k === E.liga)?.[1] || E.nome}`;
-      return { tem: c.classe, meta: v, txt: `${E.ic} ${c.estilo === "berserker" ? `Fazer ${v} ${qual}` : `Fazer ${v} treinos ${qual}`}` };
+      const qual = c.estilo === "ronin" ? "de qualquer modalidade" : c.estilo === "berserker" ? "WODs" : c.estilo === "batedor" ? "corridas" : c.estilo === "gladiador" ? "de academia" : `de ${TIPOS_TREINO.find(([k]) => k === E.liga)?.[1] || E.nome}`;
+      return { tem: c.classe, meta: v, txt: `${E.ic} ${c.estilo === "berserker" || c.estilo === "batedor" ? `Fazer ${v} ${qual}` : `Fazer ${v} treinos ${qual}`}` };
     }
     return { tem: 0, meta: 1, txt: "" };
   }
@@ -9375,9 +9375,9 @@
     if (CACHE_JORNADA && CACHE_JORNADA.v === S) return CACHE_JORNADA.l;
     const c = jContagens();
     const l = JORNADA.map((b) => {
-      let t = 0; while (t < 4 && jEtapas(b, c, J_X[t]).every((e) => e.ok)) t++;
+      let t = 0; while (t < 4 && jEtapas(b, c, b.x[t]).every((e) => e.ok)) t++;
       const tier = Math.max(t, S.jornada?.[b.k]?.tier || 0);
-      const etapas = jEtapas(b, c, J_X[Math.min(3, tier)]), nOk = etapas.filter((e) => e.ok).length;
+      const etapas = jEtapas(b, c, b.x[Math.min(3, tier)]), nOk = etapas.filter((e) => e.ok).length;
       const etapa = tier >= 4 ? 0 : Math.max(0, etapas.findIndex((e) => !e.ok));
       const estado = c.nivel < b.faixa[0] ? "bloqueado" : c.nivel > b.faixa[1] ? (tier ? "vencido" : "pendente") : "atual";
       return { ...b, tier, t, etapas, feitas: nOk, etapa, hp: tier >= 4 ? 0 : Math.round(100 * (1 - nOk / etapas.length)), estado };
@@ -9399,7 +9399,7 @@
     if (b.tier >= 4 && grande) return holoCard({ img: jCarta(b.k), tex: jCarta(b.k), back: `<div class="ar-verso"><b>${esc(b.nome)}</b><span>💎 Diamante</span><small>Níveis ${b.faixa[0]} a ${b.faixa[1]}</small></div>`, label: `carta ${b.nome}` }).replace('class="htc"', 'class="htc" data-htc-force="1"');
     return `<div class="ar-carta t${b.tier}"><img src="${jCarta(b.k, !grande)}" alt="Carta ${esc(b.nome)}" loading="lazy">${b.tier ? "" : `<span class="ar-q">?</span>`}</div>`;
   }
-  const jReqHtml = (r) => `<li class="${r.ok ? "ok" : ""}"><span>${r.ok ? "✓" : "○"}</span><b>${esc(r.txt)}</b>${!r.nivel && (r.meta > 1 || r.km) ? `<em>${esc(String(r.km ? r.tem : Math.min(r.tem, r.meta)).replace(".", ","))}/${r.meta}</em>` : ""}</li>`;
+  const jReqHtml = (r) => `<li class="${r.ok ? "ok" : ""}"><span>${r.ok ? "✓" : "○"}</span><b>${esc(r.txt)}</b>${!r.nivel && r.meta > 1 ? `<em>${Math.min(r.tem, r.meta)}/${r.meta}</em>` : ""}</li>`;
   function jDestaque(b) {
     const T = jTierNome(b.tier), prox = b.tier < 4 ? AR_NIVEIS[b.tier] : null, e = b.etapas[b.etapa];
     return `<button type="button" class="jr-boss t${b.tier}" data-jr="${b.k}">
@@ -9431,7 +9431,7 @@
     const etapas = jEtapas(b, c, 1);
     const qs = jDef(b.k).etapas.flat(), maior = (t) => qs.filter((q) => q.t === t).sort((x, y) => y.v - x.v)[0];
     const tiers = AR_NIVEIS.map(([, nome, ic], i) => {
-      const reqs = i ? ["treinos", "classe"].map(maior).filter(Boolean).map((q) => jReq(q, c, J_X[i]).txt) : ["Concluir as 3 etapas"];
+      const reqs = i ? ["treinos", "classe"].map(maior).filter(Boolean).map((q) => jReq(q, c, b.x[i]).txt) : ["Concluir as 3 etapas"];
       return `<li class="${i < b.tier ? "ok" : ""}"><span>${ic}</span><b>${nome}</b><small>${esc(reqs.join(" · "))}</small>${i < b.tier ? "<em>✓</em>" : ""}</li>`;
     }).join("");
     dlgGami(`<div class="ar-dlg">${jCartaHtml(b, true)}
@@ -9439,7 +9439,7 @@
       <p class="note small">Chefe dos níveis ${b.faixa[0]} a ${b.faixa[1]}${b.estado === "pendente" ? " · você já passou da faixa, mas a carta ainda está esperando" : ""}</p>
       ${etapas.map((e, i) => `<div class="jr-etapa${e.ok ? " ok" : ""}"><p>Etapa ${i + 1}${e.ok ? " ✓" : ""}</p><ul class="jr-reqs">${e.reqs.map(jReqHtml).join("")}</ul></div>`).join("")}
       <p class="gami-k jr-tiers-h">Cartas</p><ol class="ar-niveis">${tiers}</ol>
-      <p class="note small">Contam todos os treinos que você já registrou.</p>`, "Fechar");
+      <p class="note small">Contam todos os treinos que você já registrou. Os dias dos desafios de 7 dias valem como treino da classe para todas as classes.</p>`, "Fechar");
     if (b.tier >= 4) setTimeout(htcInit, 50);
   }
   // Ao abrir a Arena: grava cartas novas e avisa uma vez (carta nova ou etapa concluída)
@@ -9471,7 +9471,7 @@
         <span class="enx-boss-img"><img src="${jCarta(b.k)}" alt="" loading="lazy"></span>
       </summary>
       ${pend ? `<p class="enx-boss-nota">Você já passou desta faixa, mas a carta só vem quando completar as etapas.</p>` : ""}
-      ${e ? `<div class="enx-ms">${e.reqs.map((r) => `<div class="enx-m${r.ok ? " ok" : ""}"><span class="enx-m-ic">${r.ok ? "✓" : "○"}</span><p>${esc(r.txt)}${!r.nivel && (r.meta > 1 || r.km) ? `<small>${esc(String(r.km ? r.tem : Math.min(r.tem, r.meta)).replace(".", ","))} de ${r.meta}${r.km ? " km" : ""}</small>` : ""}</p></div>`).join("")}</div>` : ""}
+      ${e ? `<div class="enx-ms">${e.reqs.map((r) => `<div class="enx-m${r.ok ? " ok" : ""}"><span class="enx-m-ic">${r.ok ? "✓" : "○"}</span><p>${esc(r.txt)}${!r.nivel && r.meta > 1 ? `<small>${Math.min(r.tem, r.meta)} de ${r.meta}</small>` : ""}</p></div>`).join("")}</div>` : ""}
       <button type="button" class="enx-boss-ver" data-jr="${b.k}">Ver etapas e cartas ›</button>
     </details>`;
   }
