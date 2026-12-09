@@ -434,3 +434,17 @@ code { font-size: 0.9em; background: var(--secondary); padding: 2px 6px; border-
   .cch-top { flex-wrap: wrap; }
   .cch-busca { max-width: none; width: 100%; order: 3; }
 }
+
+/* Cartões, botões e campos de fundo branco no painel escuro: texto escuro para não sumir */
+.coach-shell .ch-aluno-row, .coach-shell .ch-timeline li, .coach-shell .ch-alerta-linha, .coach-shell .ch-des-card,
+.coach-shell .gr-btn:not(.primario), .coach-shell .ch-chip, .coach-shell .us-busca, .coach-shell .ch-textarea,
+.coach-shell .fld input, .coach-shell .fld select, .coach-shell .fld textarea { color: #0f172a; }
+.coach-shell .ch-aluno-row small, .coach-shell .ch-timeline small, .coach-shell .ch-alerta-corpo p,
+.coach-shell .ch-des-card p, .coach-shell .ch-des-card small, .coach-shell .ch-aluno-meta small, .coach-shell .ch-chip { color: #475569; }
+.coach-shell .ch-timeline li > span { color: #334155; font-size: .85rem; font-weight: 600; }
+.coach-shell .ch-pct { color: #3346d3; }
+.coach-shell .ch-chip.on { color: #3346d3; }
+.coach-shell .gr-btn.primario { background: #4338ca; border-color: #4338ca; }
+.coach-shell .ch-av { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.coach-shell .fld input, .coach-shell .fld select, .coach-shell .us-busca, .coach-shell .ch-textarea { background: #fff; }
+.coach-shell .us-busca::placeholder, .coach-shell .ch-textarea::placeholder, .coach-shell .fld input::placeholder { color: #64748b; }
