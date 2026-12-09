@@ -22,6 +22,8 @@ import { renderCoachDesafios, afterCoachDesafiosPaint } from "./pages/coach-desa
 import { renderCoachVideos, afterCoachVideosPaint } from "./pages/coach-videos.js";
 import { renderCoachCla, afterCoachClaPaint } from "./pages/coach-cla.js";
 import { renderCoachStub, afterCoachStubPaint } from "./pages/coach-stub.js";
+import { renderCoachRanking } from "./pages/coach-ranking.js";
+import { carregarEquipe } from "./data/coach-dados.js";
 
 const app = document.getElementById("app");
 let signModo = "entrar";
@@ -67,10 +69,10 @@ async function renderMain(user, r) {
   if (r.startsWith("#/coach/videos") || r === "#/coach/conteudo") return renderCoachVideos();
   if (r === "#/coach/cla") return renderCoachCla();
   if (r === "#/coach/planos") return renderCoachStub("Planos de treino", "Monte e envie fichas para os seus alunos.");
-  if (r === "#/coach/ranking") return renderCoachStub("Ranking", "Acompanhe o XP e o engajamento do clã.");
-  if (r === "#/coach/analytics") return renderCoachStub("Analytics", "Performance, modalidades e evolução do grupo.");
+  if (r === "#/coach/ranking") return renderCoachRanking();
+  if (r === "#/coach/analytics") return renderCoachStub("Analytics", "Performance, modalidades e evolução da equipe.");
   if (r === "#/coach/config") return renderCoachStub("Configurações", "Workspace, notificações e integrações.");
-  return renderCoachDashboard(user.id);
+  return renderCoachDashboard(user);
 }
 
 function afterMain(r) {
@@ -81,7 +83,8 @@ function afterMain(r) {
   else if (r.startsWith("#/coach/desafios")) afterCoachDesafiosPaint();
   else if (r.startsWith("#/coach/videos")) afterCoachVideosPaint();
   else if (r === "#/coach/cla") afterCoachClaPaint();
-  else if (["#/coach/planos", "#/coach/ranking", "#/coach/analytics", "#/coach/config"].includes(r)) afterCoachStubPaint();
+  else if (["#/coach/planos", "#/coach/analytics", "#/coach/config"].includes(r)) afterCoachStubPaint();
+  else if (r === "#/coach/ranking") return;
   else afterCoachDashboardPaint();
 }
 
@@ -93,7 +96,7 @@ function topbar(user, r) {
     "#/coach/ranking": "Ranking",
     "#/coach/analytics": "Analytics",
     "#/coach/config": "Configurações",
-    "#/coach/cla": "Clã",
+    "#/coach/cla": "Equipe",
     "#/coach/alertas": "Alertas",
   };
   const base = Object.entries(titulos).find(([k]) => r === k || r.startsWith(k + "/"))?.[1] || "Coach";
@@ -133,9 +136,10 @@ async function paint() {
   const r = rota();
   if (r === "#/" || r === "#/") location.replace("#/coach");
   const main = await renderMain(user, r);
+  const equipe = (await carregarEquipe().catch(() => null))?.grupo?.nome || "";
   app.className = "coach-shell cfx";
   app.style.setProperty("--cfx-sprite", 'url("/assets/coach/sprite.png")');
-  app.innerHTML = `${renderSidebar({ user, rota: r })}<div class="cfx-main">${topbar(user, r)}<main class="main cfx-page">${main}</main></div>`;
+  app.innerHTML = `${renderSidebar({ user, rota: r, equipe })}<div class="cfx-main">${topbar(user, r)}<main class="main cfx-page">${main}</main></div>`;
   afterMain(r);
 }
 

@@ -737,6 +737,7 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 .post-del { align-self: center; color: var(--muted); }
 .post-treino { font-size: 12px; font-weight: 600; background: var(--blue-08); color: var(--blue); padding: 6px 10px; border-radius: 10px; align-self: flex-start; }
 .post-txt { font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+.post-video { display: inline-flex; margin: 8px 0 2px; padding: 8px 14px; font-size: 14px; text-decoration: none; }
 .post-foto { width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px; background: var(--secondary); }
 .post-foto.vazia { height: 160px; display: grid; place-items: center; font-size: 28px; }
 .post-reacoes { display: flex; gap: 6px; flex-wrap: wrap; }

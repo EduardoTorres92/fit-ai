@@ -1,53 +1,46 @@
-import { getAlunos, getAlertas } from "../data/mock-coach.js";
+import { alertasAtencao, carregarEquipe, equipeEmCache } from "../data/coach-dados.js";
 import { esc } from "../lib/esc.js";
-import { avatarInicial, badgeAlerta, bannerDemo, ALERTA_TIPOS } from "../lib/coach-ui.js";
+import { avatarAluno, badgeAlerta, semEquipe, ALERTA_TIPOS } from "../lib/coach-ui.js";
 
 let filtroTipo = "todos";
 
-function linhas() {
-  return getAlertas()
-    .filter((a) => filtroTipo === "todos" || a.tipo === filtroTipo)
-    .map((a) => {
-      const al = getAlunos().find((x) => x.id === a.alunoId);
-      return `<div class="ch-alerta-linha">
-        ${avatarInicial(al?.nome, al?.cor)}
+function linhas(eq) {
+  const l = alertasAtencao(eq).filter((a) => filtroTipo === "todos" || a.tipo === filtroTipo);
+  if (!l.length) return `<p class="ch-vazio">Nenhum alerta${filtroTipo === "todos" ? "" : " deste tipo"} agora.</p>`;
+  return l.map((a) => `<div class="ch-alerta-linha">
+        ${avatarAluno(a.aluno)}
         <div class="ch-alerta-corpo">
-          <b>${esc(al?.nome || a.alunoId)}</b>
+          <b>${esc(a.aluno.nome)}</b>
           <p>${esc(a.msg)}</p>
           ${badgeAlerta(a.tipo)}
         </div>
-        <a class="gr-btn" href="#/coach/aluno/${esc(a.alunoId)}">Abrir ficha</a>
-      </div>`;
-    })
+        <a class="gr-btn" href="#/coach/aluno/${esc(a.aluno.id)}">Abrir ficha</a>
+      </div>`).join("");
+}
+
+function chips(eq) {
+  const n = (k) => alertasAtencao(eq).filter((a) => k === "todos" || a.tipo === k).length;
+  return [["todos", "Todos"], ...Object.entries(ALERTA_TIPOS).map(([k, v]) => [k, v.rotulo])]
+    .map(([k, rot]) => `<button type="button" class="ch-chip${filtroTipo === k ? " on" : ""}" data-ch-tipo="${esc(k)}">${esc(rot)} · ${n(k)}</button>`)
     .join("");
 }
 
-function chips() {
-  const tipos = [["todos", "Todos"], ...Object.entries(ALERTA_TIPOS).map(([k, v]) => [k, v.rotulo])];
-  return tipos
-    .map(
-      ([k, rot]) =>
-        `<button type="button" class="ch-chip${filtroTipo === k ? " on" : ""}" data-ch-tipo="${esc(k)}">${esc(rot)}</button>`,
-    )
-    .join("");
-}
-
-export function renderCoachAlertas() {
+export async function renderCoachAlertas() {
+  const eq = await carregarEquipe();
+  if (!eq.grupo) return semEquipe();
   return `<div class="page">
-    ${bannerDemo()}
-    <header class="page-head"><h1>Alertas</h1><p>Fila de atenção do coach — dados simulados.</p></header>
-    <div class="ch-chips">${chips()}</div>
-    <div class="ch-lista-alertas" id="ch-lista-alertas">${linhas()}</div>
+    <header class="page-head"><h1>Alertas</h1><p>Calculados a partir dos treinos que a equipe ${esc(eq.grupo.nome)} registrou.</p></header>
+    <div class="ch-chips">${chips(eq)}</div>
+    <div class="ch-lista-alertas" id="ch-lista-alertas">${linhas(eq)}</div>
   </div>`;
 }
 
 export function afterCoachAlertasPaint() {
   document.getElementById("ch-lista-alertas")?.closest(".page")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-ch-tipo]");
-    if (!btn) return;
+    const btn = e.target.closest("[data-ch-tipo]"), eq = equipeEmCache();
+    if (!btn || !eq) return;
     filtroTipo = btn.dataset.chTipo;
     document.querySelectorAll(".ch-chip").forEach((c) => c.classList.toggle("on", c.dataset.chTipo === filtroTipo));
-    const box = document.getElementById("ch-lista-alertas");
-    if (box) box.innerHTML = linhas();
+    document.getElementById("ch-lista-alertas").innerHTML = linhas(eq);
   });
 }

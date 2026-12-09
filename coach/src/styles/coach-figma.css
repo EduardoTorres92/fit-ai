@@ -132,6 +132,8 @@
 .cfx-kpi-val { position: absolute; left: 20px; right: 10px; top: 76px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .cfx-kpi-val b { font-size: 28px; font-weight: 700; }
 .cfx-kpi-delta { color: var(--kpi-cor); font-size: 14.4px; font-weight: 600; }
+.cfx-kpi-delta.neg { color: #ff7a7a; }
+.cfx-ativos-delta { font-size: 14px; }
 .cfx-kpi-sombra { color: var(--kpi-cor); opacity: .74; font-size: 16px; font-weight: 600; }
 .cfx-kpi--roxo { --kpi-bg: #22163f; --kpi-emb: #3c2661; --kpi-cor: var(--cfx-purple); }
 .cfx-kpi--verde { --kpi-bg: #101f2a; --kpi-emb: #164539; --kpi-cor: var(--cfx-green); }
