@@ -1,0 +1,212 @@
+/* Layout do coach a partir do frame Figma "FIT.AI · Coach Dashboard" (675×446), em escala 2×.
+   Recortes do sprite: background-position = −(x, y) do elemento no frame × 2. */
+
+.cfx {
+  --cfx-bg: #06091b;
+  --cfx-txt: #f3f4fc;
+  --cfx-muted: #a7b3d4;
+  --cfx-gold: #ffd36f;
+  --cfx-green: #60e3ac;
+  --cfx-purple: #c287fc;
+  --cfx-orange: #ff9d54;
+  --cfx-blue: #62aaff;
+  --cfx-line: #212b50;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--cfx-bg);
+  color: var(--cfx-txt);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.21;
+}
+.cfx a { color: inherit; text-decoration: none; }
+/* --cfx-sprite vem do main.js: o caminho fica fora do CSS para o Vite não prefixar com /coach/ */
+.cfx-sprite { background-image: var(--cfx-sprite); background-repeat: no-repeat; background-size: 1350px 892px; }
+
+/* ——— Navegação lateral ——— */
+.cfx-side {
+  position: sticky; top: 0; height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: 32px 16px 20px 10px;
+  background: #090e24;
+  border-right: 2px solid #151c37;
+}
+.cfx-logo { display: block; width: 178px; height: 60px; margin: 0 0 26px 26px; border-radius: 4px; background-position: -36px -32px; }
+.cfx-nav { display: flex; flex-direction: column; }
+.cfx-nav-i {
+  position: relative; display: flex; align-items: center; gap: 16px;
+  height: 54px; padding-left: 22px; border-radius: 10px; border: 1.6px solid transparent;
+  color: var(--cfx-muted); font-size: 18px; font-weight: 500; white-space: nowrap;
+}
+.cfx-nav-i img { width: 28px; height: 28px; }
+.cfx-nav-i:hover { color: var(--cfx-txt); background: rgba(36, 41, 65, .5); }
+.cfx-nav-i.on { background: #242941; border-color: var(--cfx-line); color: var(--cfx-txt); font-weight: 600; }
+.cfx-nav-i.on::before { content: ""; position: absolute; left: -1.6px; top: 0; width: 4px; height: 50px; border-radius: 2px; background: var(--cfx-gold); }
+.cfx-pro {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 214px; height: 60px; margin: 46px 0 0 12px;
+  background: #252033; border: 1.6px solid #b49950; border-radius: 12px;
+  color: var(--cfx-gold); font-size: 18px; font-weight: 600;
+}
+.cfx-perfil {
+  display: grid; grid-template-columns: 74px 1fr; column-gap: 14px; align-items: center;
+  margin-top: auto; padding: 20px 0 0 12px; border-top: 2px solid #1b2543;
+}
+.cfx-av {
+  position: relative; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: linear-gradient(135deg, #2a427d, #3c2661); border: 2px solid #2c3e62;
+  color: #fff; font-weight: 700;
+}
+.cfx-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cfx-perfil-av { width: 74px; height: 74px; font-size: 24px; }
+.cfx-perfil-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cfx-perfil-txt strong { font-size: 20px; font-weight: 700; }
+.cfx-perfil-txt small { font-size: 16px; color: var(--cfx-muted); }
+.cfx-online { font-size: 14px; font-weight: 500; color: var(--cfx-green); }
+.cfx-sair { grid-column: 1 / -1; justify-self: start; margin-top: 12px; padding: 4px 0; border: 0; background: none; color: var(--cfx-muted); font: inherit; font-size: 13px; cursor: pointer; opacity: .7; }
+.cfx-sair:hover { opacity: 1; color: var(--cfx-txt); }
+
+/* ——— Barra superior ——— */
+.cfx-main { min-width: 0; }
+.cfx-top {
+  display: flex; align-items: center; gap: 20px;
+  height: 76px; margin: 20px 26px 0 24px;
+  border-bottom: 2px solid #151e3a;
+}
+.cfx-busca {
+  display: flex; align-items: center; gap: 14px;
+  width: min(626px, 60%); height: 54px; padding-left: 16px; margin-bottom: 12px;
+  background: #101731; border: 1.6px solid #1a2446; border-radius: 14px;
+}
+.cfx-busca input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; color: var(--cfx-txt); font: inherit; font-size: 17px; }
+.cfx-busca input::placeholder { color: var(--cfx-muted); }
+.cfx-sino, .cfx-conta { display: flex; align-items: center; gap: 20px; border: 0; background: none; padding: 0; cursor: pointer; margin-bottom: 12px; }
+.cfx-sino { margin-left: auto; margin-right: 44px; }
+.cfx-conta-av { width: 52px; height: 52px; font-size: 18px; }
+.cfx-page { padding: 18px 26px 36px 24px; }
+
+/* ——— Home ——— */
+.cfx-home { display: flex; flex-direction: column; gap: 18px; }
+.cfx-linha { display: grid; gap: 20px; }
+.cfx-linha--topo { grid-template-columns: minmax(0, 385fr) minmax(0, 125fr); }
+.cfx-linha--base { grid-template-columns: minmax(0, 326fr) minmax(0, 185fr); gap: 18px; }
+
+.cfx-hero {
+  position: relative; overflow: hidden; height: 220px;
+  background: #101632; border: 1.6px solid #24224c; border-radius: 18px;
+}
+.cfx-hero-coach {
+  position: absolute; left: 0; top: 0; width: 244px; height: 220px; overflow: hidden;
+  background: radial-gradient(70% 75% at 50% 40%, #3a2a78 0%, #1d1a4c 55%, #101632 100%);
+}
+.cfx-hero-coach img { position: absolute; left: 50%; top: 8px; height: 440px; width: auto; transform: translateX(-50%); image-rendering: pixelated; }
+.cfx-hero-coach::after { content: ""; position: absolute; right: 0; top: 0; width: 58px; height: 100%; background: linear-gradient(90deg, rgba(16,22,50,0), rgba(16,22,50,.1) 65%, #101632); }
+.cfx-hero-cena { position: absolute; right: 0; top: 0; width: 44px; height: 220px; background-position: -1012px -114px; }
+.cfx-hero-cena::before { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 100%; background: linear-gradient(90deg, #101632, rgba(16,22,50,0)); }
+.cfx-hero-txt { position: relative; padding: 44px 60px 0 260px; }
+.cfx-hero-txt h1 { margin: 0 0 22px; color: var(--cfx-gold); font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
+.cfx-hero-txt p { margin: 0; color: var(--cfx-muted); font-size: 22px; font-weight: 500; }
+
+.cfx-ativos {
+  position: relative; overflow: hidden; height: 220px; padding: 44px 22px 0;
+  background: #1a1640; border: 1.6px solid #392759; border-radius: 18px;
+}
+.cfx-ativos-silh { position: absolute; right: 0; bottom: 0; width: 76px; height: 126px; background-position: -1238px -206px; }
+.cfx-ativos-silh::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 36px; background: linear-gradient(90deg, #1a1640, rgba(26,22,64,0)); }
+.cfx-ativos-silh::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 42px; background: linear-gradient(180deg, #1a1640, rgba(26,22,64,0)); }
+.cfx-ativos-tit { position: relative; margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap; }
+.cfx-ativos-num { position: relative; display: flex; align-items: center; gap: 22px; margin-top: 4px; }
+.cfx-ativos-num b { font-size: 50px; font-weight: 700; }
+.cfx-ativos-delta { position: relative; display: block; margin-top: 4px; color: var(--cfx-green); font-size: 16px; font-weight: 600; }
+
+.cfx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.cfx-kpi {
+  position: relative; height: 136px; padding: 18px 14px 0 82px;
+  border: 1.6px solid var(--cfx-line); border-radius: 16px; background: var(--kpi-bg);
+}
+.cfx-kpi-emb {
+  position: absolute; left: 14px; top: 14px; width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--kpi-emb); border: 1.6px solid var(--kpi-cor);
+}
+.cfx-kpi-tit { margin: 0; color: var(--cfx-muted); font-size: 18px; font-weight: 500; white-space: nowrap; }
+.cfx-kpi-val { position: absolute; left: 20px; right: 10px; top: 76px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.cfx-kpi-val b { font-size: 28px; font-weight: 700; }
+.cfx-kpi-delta { color: var(--kpi-cor); font-size: 14.4px; font-weight: 600; }
+.cfx-kpi-sombra { color: var(--kpi-cor); opacity: .74; font-size: 16px; font-weight: 600; }
+.cfx-kpi--roxo { --kpi-bg: #22163f; --kpi-emb: #3c2661; --kpi-cor: var(--cfx-purple); }
+.cfx-kpi--verde { --kpi-bg: #101f2a; --kpi-emb: #164539; --kpi-cor: var(--cfx-green); }
+.cfx-kpi--laranja { --kpi-bg: #271c29; --kpi-emb: #583423; --kpi-cor: var(--cfx-orange); }
+.cfx-kpi--azul { --kpi-bg: #131e3d; --kpi-emb: #203a67; --kpi-cor: var(--cfx-blue); }
+
+.cfx-card { background: #101831; border: 1.6px solid var(--cfx-line); border-radius: 16px; }
+
+.cfx-chart { display: flex; flex-direction: column; min-height: 346px; padding: 16px 16px 14px 16px; }
+.cfx-chart-head { display: flex; align-items: center; gap: 24px; }
+.cfx-chart-head h2 { margin: 0; font-size: 21px; font-weight: 700; }
+.cfx-periodo { display: flex; gap: 6px; margin-left: 80px; }
+.cfx-periodo button { width: 40px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--cfx-muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.cfx-periodo button.on { background: #2a427d; color: #fff; }
+.cfx-leg { display: flex; justify-content: flex-end; gap: 12px; margin: 10px 0 6px; color: var(--cfx-muted); font-size: 14px; font-weight: 500; }
+.cfx-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.cfx-leg i { width: 10px; height: 10px; border-radius: 50%; }
+.cfx-plot-wrap { flex: 1; display: grid; grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: minmax(150px, 1fr) auto; column-gap: 0; }
+.cfx-eixo-y { display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 0 2px; margin: -8px 0; color: var(--cfx-muted); font-size: 14.6px; font-weight: 500; }
+.cfx-plot { position: relative; background: #0d1430; border-radius: 4px; }
+.cfx-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cfx-grid { stroke: #263454; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.cfx-grid--v { stroke-width: 1; }
+.cfx-tip {
+  position: absolute; transform: translate(calc(-100% - 12px), -50%);
+  padding: 8px 12px; white-space: nowrap;
+  background: #080d23; border: 1.6px solid #2c3e62; border-radius: 10px;
+  font-size: 14px; font-weight: 600;
+}
+.cfx-eixo-x { grid-column: 2; display: flex; justify-content: space-between; padding-top: 10px; color: var(--cfx-muted); font-size: 14.6px; font-weight: 500; }
+
+.cfx-desafios { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px 16px 12px; }
+.cfx-desafios-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+.cfx-desafios-head h2 { margin: 0; font-size: 20.4px; font-weight: 700; white-space: nowrap; }
+.cfx-desafios-head a { display: inline-flex; align-items: center; gap: 4px; color: var(--cfx-blue) !important; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.cfx-des {
+  display: flex; gap: 20px; align-items: center; padding: 14px 10px 14px 8px;
+  background: #0c132d; border: 1.6px solid #192442; border-radius: 14px;
+}
+.cfx-des:hover { border-color: #2c3e62; }
+.cfx-des-emb { flex: 0 0 90px; height: 86px; display: grid; place-items: center; border-radius: 14px; background: var(--des-emb); }
+.cfx-des-corpo { flex: 1; min-width: 0; }
+.cfx-des-corpo strong { display: block; font-size: 18px; font-weight: 700; }
+.cfx-des-corpo p { margin: 6px 0 10px; color: var(--cfx-muted); font-size: 16.6px; }
+.cfx-des-prog { display: flex; align-items: center; gap: 8px; }
+.cfx-des-trilha { flex: 1; height: 10px; border-radius: 6px; background: #222d50; overflow: hidden; }
+.cfx-des-trilha i { display: block; height: 100%; border-radius: inherit; background: var(--des-cor); }
+.cfx-des-prog b { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.cfx-des--roxo { --des-emb: #211443; --des-cor: var(--cfx-purple); }
+.cfx-des--verde { --des-emb: #102931; --des-cor: var(--cfx-green); }
+
+/* Outras páginas dentro do mesmo shell */
+.cfx .page-head h1 { color: var(--cfx-txt); }
+.cfx .painel-sec { background: #101831; border-color: var(--cfx-line); }
+
+@media (max-width: 1280px) {
+  .cfx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cfx-hero-txt h1 { font-size: 28px; }
+  .cfx-hero-txt p { font-size: 18px; }
+  .cfx-periodo { margin-left: auto; }
+}
+@media (max-width: 1024px) {
+  .cfx-linha--topo, .cfx-linha--base { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .cfx { grid-template-columns: 1fr; }
+  .cfx-side { position: static; height: auto; padding: 16px; }
+  .cfx-nav { flex-direction: row; flex-wrap: wrap; }
+  .cfx-nav-i { height: 44px; font-size: 15px; }
+  .cfx-pro { margin: 16px 0; }
+  .cfx-perfil { margin-top: 0; }
+  .cfx-top, .cfx-page { margin-left: 16px; margin-right: 16px; padding-left: 0; padding-right: 0; }
+  .cfx-busca { width: 100%; }
+  .cfx-sino { margin-right: 0; }
+  .cfx-hero-coach { opacity: .35; }
+  .cfx-hero-txt { padding: 32px 24px 0 24px; }
+  .cfx-kpis { grid-template-columns: 1fr; }
+}

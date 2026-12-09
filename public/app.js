@@ -4727,7 +4727,10 @@
     if (silencioso || !antes) return;
     const ganho = n.xp - antes.xp;
     if (ganho > 0) xpToast(ganho, n, det);
-    if (n.nivel > antes.nivel) setTimeout(() => modalNivel(n, n.ci > antes.ci, novas.length > 0), 1400);
+    if (n.nivel > antes.nivel) {
+      setTimeout(() => modalNivel(n, n.ci > antes.ci, novas.length > 0), 1400);
+      setTimeout(() => cgChecar(), 3200);
+    }
     else if (novas.length && feitas(linhasLocais()).length) { // trocou de estilo: abriu outra coleção (antes do 1º treino, a carta entra em silêncio)
       setTimeout(() => modalCartasNovas(novas), 1400);
       const E = ESTILOS[novas[0][0]];
@@ -9328,8 +9331,14 @@
       missao: "Corra 5 km de uma vez ou participe de uma prova de corrida",
       vale: (a) => a.prova || Number(a.km) >= 5,
       post: "🦅 Cumpri a missão da Equipe Águia e ganhei a carta O Caminho da Águia!" },
+    { k: "assa-abloy", nome: "Together We Are", guilda: "Assa Abloy", grupoNome: "Assa Abloy", ic: "🔐", holo: true, nivelMin: 10,
+      img: "assets/guildas/assa-abloy-together.jpg", tex: "assets/guildas/assa-abloy-together-g.webp", mini: "assets/guildas/mini/assa-abloy-together.jpg",
+      missao: "Chegue ao nível 10 do personagem",
+      post: "🔐 Cheguei ao nível 10 na guilda Assa Abloy e ganhei a carta holográfica Together We Are!" },
   ];
-  const cgMembro = (x) => (G.grupos || []).some((g) => g.id === x.grupo);
+  const cgNomeGuilda = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const cgGrupoOk = (x, g) => (x.grupo && g.id === x.grupo) || (x.grupoNome && (cgNomeGuilda(g.nome) === cgNomeGuilda(x.grupoNome) || cgNomeGuilda(g.nome).includes("assa abloy") && cgNomeGuilda(x.grupoNome).includes("assa abloy")));
+  const cgMembro = (x) => (G.grupos || []).some((g) => cgGrupoOk(x, g));
   const cgTem = (x) => !!S.cartasGuilda?.[x.k];
   const cgFase = (x) => (!x.evento ? "missao" : hojeKey < x.evento.data ? "antes" : hojeKey <= x.evento.ate ? "aberto" : "fim");
   const cgFaltam = (x) => diffDays(hoje, parseKey(x.evento.data));
@@ -9354,16 +9363,27 @@
     cgChecando = true;
     try {
       for (const x of pend) {
+        const gid = (G.grupos || []).find((g) => cgGrupoOk(x, g))?.id;
+        if (x.nivelMin != null) {
+          const nv = meuNivel().nivel;
+          if (nv < x.nivelMin || !gid) continue;
+          S.cartasGuilda = { ...(S.cartasGuilda || {}), [x.k]: hojeKey }; save();
+          if (S.autoPost !== false) sb.from("posts").insert({ grupo_id: gid, usuario_id: uid, texto: `${x.post} (nível ${nv})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
+          dlgGami(`${cgCartaGrande(x)}<p class="gami-k">Carta ${x.holo ? "holográfica " : ""}exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
+            <p class="note">Você chegou ao <b>nível ${nv}</b> sendo membro da guilda. A carta foi para o seu álbum.${x.holo ? " Incline ou arraste para ver o brilho." : ""}</p>`, `${x.ic} Juntos somos fortes`);
+          render(); break;
+        }
         if (!x.evento && !S.cgEntrou?.[x.k]) {
-          const { data } = await sb.from("membros").select("entrou_em").eq("grupo_id", x.grupo).eq("usuario_id", uid).maybeSingle();
+          if (!gid) continue;
+          const { data } = await sb.from("membros").select("entrou_em").eq("grupo_id", gid).eq("usuario_id", uid).maybeSingle();
           if (!data?.entrou_em) continue;
           S.cgEntrou = { ...(S.cgEntrou || {}), [x.k]: keyOf(new Date(data.entrou_em)) }; save();
         }
         const c = cgCorridaQueVale(x); if (!c) continue;
         S.cartasGuilda = { ...(S.cartasGuilda || {}), [x.k]: c.data }; save();
-        if (S.autoPost !== false) sb.from("posts").insert({ grupo_id: x.grupo, usuario_id: uid, texto: `${x.post} (${c.prova || x.evento ? "prova" : "corrida"}${cgKm(c)})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
+        if (S.autoPost !== false && gid) sb.from("posts").insert({ grupo_id: gid, usuario_id: uid, texto: `${x.post} (${c.prova || x.evento ? "prova" : "corrida"}${cgKm(c)})`, foto: null, treino: { auto: true } }).then(() => {}, () => {});
         dlgGami(`${cgCartaGrande(x)}<p class="gami-k">Carta ${x.holo ? "holográfica " : ""}exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
-          <p class="note">${x.evento ? `Você competiu na ${esc(x.nome)} em ${ddmm(c.data)}` : `Missão cumprida com a sua ${c.prova ? "prova" : "corrida"}${cgKm(c)} em ${ddmm(c.data)}`}. A carta foi para o seu álbum.${x.holo ? " Incline ou arraste para ver o brilho." : ""}</p>`, "Voar alto 🦅");
+          <p class="note">${x.evento ? `Você competiu na ${esc(x.nome)} em ${ddmm(c.data)}` : `Missão cumprida com a sua ${c.prova ? "prova" : "corrida"}${cgKm(c)} em ${ddmm(c.data)}`}. A carta foi para o seu álbum.${x.holo ? " Incline ou arraste para ver o brilho." : ""}</p>`, x.ic === "🦅" ? "Voar alto 🦅" : `${x.ic} Carta conquistada`);
         render(); break;
       }
     } catch (e) { console.error("cartas de guilda", e); }
@@ -9373,7 +9393,7 @@
     const x = CARTAS_GUILDA.find((c) => c.k === k); if (!x) return;
     const tem = cgTem(x);
     dlgGami(`${cgCartaGrande(x, tem)}<p class="gami-k">Carta ${x.holo ? "holográfica " : ""}exclusiva da ${esc(x.guilda)}</p><h2>${esc(x.nome)}</h2>
-      <p class="note">${tem ? `Conquistada em ${ddmm(S.cartasGuilda[x.k])}.` : x.evento ? `${esc(x.evento.desc)} em ${cgDiaTxt(x.evento.data)}, ${esc(x.evento.sub.replace(/ \d{4}$/, ""))}. Quem competir e registrar a prova leva a carta.` : `Missão: ${esc(x.missao)}. Vale a partir do dia em que você entrou na guilda.`}</p>`, "Fechar");
+      <p class="note">${tem ? `Conquistada em ${ddmm(S.cartasGuilda[x.k])}.` : x.nivelMin != null ? `Missão: ${esc(x.missao)} (nível ${x.nivelMin}). Só quem é da ${esc(x.guilda)}. Agora você está no nível ${meuNivel().nivel}.` : x.evento ? `${esc(x.evento.desc)} em ${cgDiaTxt(x.evento.data)}, ${esc(x.evento.sub.replace(/ \d{4}$/, ""))}. Quem competir e registrar a prova leva a carta.` : `Missão: ${esc(x.missao)}. Vale a partir do dia em que você entrou na guilda.`}</p>`, "Fechar");
   }
   // Quem confirmou presença no evento (posts da guilda marcados com o evento)
   const CG_VAO = {};
@@ -9410,11 +9430,14 @@
   }
   function cgMissaoCard(x) {
     const tem = cgTem(x);
+    const nv = meuNivel().nivel;
+    const holoCls = x.holo ? " cg-holo" : "";
     return `<div class="ac-card cg-missao${tem ? " feita" : ""}">
-      <button type="button" class="cg-poster" data-cg-carta="${x.k}" aria-label="Ver a carta ${esc(x.nome)}"><img src="${x.mini}" alt="">${tem ? "" : `<span class="carta-lock">🔒</span>`}</button>
-      <div><p class="ac-k dourado">${x.ic} Missão exclusiva da guilda</p><b>${esc(x.nome)}</b>
+      <button type="button" class="cg-poster${holoCls}" data-cg-carta="${x.k}" aria-label="Ver a carta ${esc(x.nome)}"><img src="${x.mini}" alt="">${tem ? "" : `<span class="carta-lock">🔒</span>`}</button>
+      <div><p class="ac-k dourado">${x.ic} Missão exclusiva da guilda${x.holo ? " · holográfica" : ""}</p><b>${esc(x.nome)}</b>
         <small>${tem ? `✓ Cumprida em ${ddmm(S.cartasGuilda[x.k])}. A carta está no seu álbum.` : `${esc(x.missao)} e ganhe esta carta. Só quem é da ${esc(x.guilda)} pode conquistar.`}</small>
-        ${tem ? "" : `<button type="button" class="btn btn-blue cg-btn" data-cg-registrar>🏃 Registrar corrida ou prova</button>`}</div>
+        ${tem || x.nivelMin == null ? "" : `<small class="cg-vao">Nível do personagem: <b>${nv}</b> / ${x.nivelMin}</small>`}
+        ${tem ? "" : x.nivelMin != null ? "" : `<button type="button" class="btn btn-blue cg-btn" data-cg-registrar>🏃 Registrar corrida ou prova</button>`}</div>
     </div>`;
   }
   // Cards na Taverna, só na guilda dona da carta: eventos primeiro, depois as missões
@@ -9423,7 +9446,9 @@
     const ev = CARTAS_GUILDA.find((c) => c.evento && cgMembro(c) && !cgTem(c) && (cgFase(c) === "aberto" || (cgFase(c) === "antes" && cgFaltam(c) <= 14)));
     if (ev) return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${ev.grupo}"><span>${ev.ic}</span><b>${esc(ev.nome)} · ${cgFase(ev) === "antes" ? (cgFaltam(ev) === 1 ? "amanhã" : `em ${cgFaltam(ev)} dias`) : "registre sua prova"}</b><small>Quem competir leva a carta holográfica da ${esc(ev.guilda)}</small></a>`;
     const x = CARTAS_GUILDA.find((c) => !c.evento && cgMembro(c) && !cgTem(c)); if (!x) return "";
-    return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${x.grupo}"><span>${x.ic}</span><b>Missão da ${esc(x.guilda)}</b><small>${esc(x.missao)} e leve a carta ${esc(x.nome)}</small></a>`;
+    const gid = (G.grupos || []).find((g) => cgGrupoOk(x, g))?.id; if (!gid) return "";
+    const sub = x.nivelMin != null ? `${esc(x.missao)} · nível ${meuNivel().nivel}/${x.nivelMin}` : `${esc(x.missao)} e leve a carta ${esc(x.nome)}`;
+    return `<a class="enx-link enx-fora" href="#/grupo" data-cg-sel="${gid}"><span>${x.ic}</span><b>Missão da ${esc(x.guilda)}</b><small>${sub}</small></a>`;
   }
   // Álbum: aparece para quem tem a carta ou é da guilda
   function cgAlbumHtml() {

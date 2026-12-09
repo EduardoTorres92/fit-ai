@@ -8,7 +8,7 @@ export function renderSignIn({ modo = "entrar", erro = "" }) {
     <section class="sign-panel" aria-labelledby="sign-titulo">
       <img src="/assets/icone-192.png" width="72" height="72" alt="FIT.AI" class="sign-logo">
       <h1 id="sign-titulo">Console FIT.AI</h1>
-      <p class="sign-sub">Coach e operação da plataforma.</p>
+      <p class="sign-sub">Administração da plataforma (usuários, grupos, métricas).</p>
       <div class="sign-tabs" role="tablist">
         <button type="button" role="tab" data-modo="entrar" aria-selected="${!cad}">Entrar</button>
         <button type="button" role="tab" data-modo="cadastro" aria-selected="${cad}">Criar conta</button>
@@ -23,7 +23,7 @@ export function renderSignIn({ modo = "entrar", erro = "" }) {
       <button type="button" class="btn btn-google" id="btn-google">
         <img src="/assets/google.svg" width="18" height="18" alt=""> Continuar com Google
       </button>
-      <p class="sign-hint">Atletas usam o app em <a href="/app">fit.ai/app</a>. Aqui é só para coach aprovado ou equipe admin.</p>
+      <p class="sign-hint">Atletas: <a href="/app">/app</a> · Coach: <a href="/coach/">/coach</a></p>
     </section>
   </div>`;
 }

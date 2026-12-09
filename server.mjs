@@ -30,7 +30,9 @@ const { iniciarAgendador } = await import("./api/lib/agua.mjs");
 
 const RAIZ = fileURLToPath(new URL("./public/", import.meta.url));
 const CONSOLE_RAIZ = fileURLToPath(new URL("./console/dist/", import.meta.url));
+const COACH_RAIZ = fileURLToPath(new URL("./coach/dist/", import.meta.url));
 const CONSOLE_PREFIX = "/console";
+const COACH_PREFIX = "/coach";
 const PORTA = Number(process.env.PORT) || 3000;
 const ROTAS = { "/api/auth": auth, "/api/coach": coach, "/api/videos": videos, "/api/hiper": hiper, "/api/agua": agua, "/api/wod": wod, "/api/evolucao": evolucao, "/api/telegram": telegram, "/api/desafio": desafio, "/api/corrida": corrida, "/api/dupla": dupla, "/api/conta": conta, "/api/mestre-arte": mestreArte };
 const MAX_CORPO = 1600 * 1024; // o Coach manda programa + contexto; a foto do WOD vai em base64 (até ~1,4 MB)
@@ -113,31 +115,33 @@ createServer(async (req, res) => {
     const funcao = ROTAS[url.pathname];
     if (funcao) { await chamaFuncao(funcao, req, res); return; }
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, SEGURANCA).end(); return; }
-    if (url.pathname === CONSOLE_PREFIX || url.pathname.startsWith(`${CONSOLE_PREFIX}/`)) {
-      const sub = url.pathname.slice(CONSOLE_PREFIX.length) || "/";
-      const achadoConsole = await arquivoEm(CONSOLE_RAIZ, sub, true);
-      if (achadoConsole) {
-        const tam = achadoConsole.info.size;
-        const cab = {
-          ...SEGURANCA,
-          "content-type": TIPOS[extname(achadoConsole.caminho).toLowerCase()] || "application/octet-stream",
-          "content-length": tam,
-          "cache-control": achadoConsole.spaFallback || extname(achadoConsole.caminho).toLowerCase() === ".html"
-            ? "no-store"
-            : "public, max-age=31536000, immutable",
-        };
-        if (extname(achadoConsole.caminho).toLowerCase() === ".html") {
-          const corpo = await readFile(achadoConsole.caminho, "utf8");
-          res.writeHead(200, { ...cab, "content-length": Buffer.byteLength(corpo) });
-          res.end(req.method === "HEAD" ? undefined : corpo);
-          return;
-        }
-        res.writeHead(200, cab);
-        if (req.method === "HEAD") { res.end(); return; }
-        createReadStream(achadoConsole.caminho).pipe(res);
-        return;
+    const servirSpa = async (raiz, prefix) => {
+      if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) return false;
+      const sub = url.pathname.slice(prefix.length) || "/";
+      const achadoSpa = await arquivoEm(raiz, sub, true);
+      if (!achadoSpa) return false;
+      const tam = achadoSpa.info.size;
+      const cab = {
+        ...SEGURANCA,
+        "content-type": TIPOS[extname(achadoSpa.caminho).toLowerCase()] || "application/octet-stream",
+        "content-length": tam,
+        "cache-control": achadoSpa.spaFallback || extname(achadoSpa.caminho).toLowerCase() === ".html"
+          ? "no-store"
+          : "public, max-age=31536000, immutable",
+      };
+      if (extname(achadoSpa.caminho).toLowerCase() === ".html") {
+        const corpo = await readFile(achadoSpa.caminho, "utf8");
+        res.writeHead(200, { ...cab, "content-length": Buffer.byteLength(corpo) });
+        res.end(req.method === "HEAD" ? undefined : corpo);
+        return true;
       }
-    }
+      res.writeHead(200, cab);
+      if (req.method === "HEAD") { res.end(); return true; }
+      createReadStream(achadoSpa.caminho).pipe(res);
+      return true;
+    };
+    if (await servirSpa(CONSOLE_RAIZ, CONSOLE_PREFIX)) return;
+    if (await servirSpa(COACH_RAIZ, COACH_PREFIX)) return;
     const vers = VERSIONADO.exec(url.pathname);
     const achado = await arquivo(vers ? vers[1] + vers[2] : url.pathname);
     if (!achado) { res.writeHead(404, { ...SEGURANCA, "content-type": "text/plain; charset=utf-8" }).end("Página não encontrada."); return; }

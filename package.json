@@ -8,7 +8,9 @@
   },
   "scripts": {
     "build:console": "npm ci --prefix console && npm run build --prefix console",
-    "prestart": "npm run build:console",
+    "build:coach": "npm ci --prefix coach && npm run build --prefix coach",
+    "build:apps": "npm run build:console && npm run build:coach",
+    "prestart": "npm run build:apps",
     "start": "node server.mjs"
   },
   "engines": {

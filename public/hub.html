@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FIT.AI — Mapa (referência)</title>
+  <meta name="theme-color" content="#0f1428">
+  <link rel="icon" href="/assets/icone-64.png" type="image/png">
+  <style>
+    :root { font-family: "Segoe UI", system-ui, sans-serif; color: #0f172a; background: #eef1f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+    .hub { width: min(920px, 100%); display: flex; flex-direction: column; gap: 20px; }
+    .hub-hero { background: linear-gradient(145deg, #0f1428, #1a2347); color: #fff; border-radius: 20px; padding: 28px 32px; text-align: center; }
+    .hub-hero h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: -.03em; }
+    .hub-hero p { margin: 8px 0 0; opacity: .85; }
+    .hub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .hub-card { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; padding: 28px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; text-decoration: none; color: inherit; transition: transform .12s, box-shadow .12s; }
+    .hub-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(15,23,42,.08); }
+    .hub-card span { font-size: 2rem; }
+    .hub-card strong { font-size: 1.1rem; }
+    .hub-card small { color: #64748b; line-height: 1.45; max-width: 28ch; }
+    .hub-wide { grid-column: 1 / -1; }
+    @media (max-width: 640px) { .hub-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="hub">
+    <header class="hub-hero">
+      <h1>FIT.AI</h1>
+      <p>Mapa das áreas (não é a página inicial · app em <a href="/app" style="color:#93c5fd">/app</a>)</p>
+    </header>
+    <div class="hub-grid">
+      <a class="hub-card" href="/app">
+        <span>🏋️</span>
+        <strong>Área do aluno</strong>
+        <small>Treinos, XP, evolução, desafios e comunidade.</small>
+      </a>
+      <a class="hub-card" href="/coach/">
+        <span>📋</span>
+        <strong>Área do coach</strong>
+        <small>Alunos, planos, vídeos, métricas e desafios.</small>
+      </a>
+      <a class="hub-card hub-wide" href="/console/">
+        <span>🛡️</span>
+        <strong>Administração</strong>
+        <small>Usuários, grupos, permissões e indicadores da plataforma.</small>
+      </a>
+    </div>
+  </main>
+</body>
+</html>
