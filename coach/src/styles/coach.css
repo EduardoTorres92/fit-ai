@@ -435,6 +435,53 @@ code { font-size: 0.9em; background: var(--secondary); padding: 2px 6px; border-
   .cch-busca { max-width: none; width: 100%; order: 3; }
 }
 
+/* Planos de treino */
+.ch-pl-meta { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 14px 0 12px; }
+.ch-pl-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ch-pl-ia { margin-top: 14px; padding: 16px; border-radius: 16px; background: #fff; display: flex; flex-direction: column; gap: 12px; }
+.ch-pl-ia-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ch-pl-dias-ia { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .88rem; }
+.ch-pl-dias-ia legend { font-weight: 600; font-size: .85rem; margin-bottom: 6px; }
+.ch-pl-dias-ia label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.ch-pl-iamsg { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #eef2ff; border: 1px solid #c7d2fe; }
+.ch-pl-iamsg p { margin: 4px 0 0; font-size: .9rem; }
+.ch-pl-abas { margin: 12px 0 14px; }
+.ch-chip.treino:not(.on) { background: #f1f5f9; border-color: #94a3b8; }
+.ch-pl-descanso { padding: 18px; border-radius: 16px; background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ch-pl-descanso p { margin: 0; }
+.ch-pl-dia-cab { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+.ch-pl-exs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ch-pl-ex { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; }
+.ch-pl-ex-top { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+.ch-pl-ord { width: 26px; height: 26px; border-radius: 50%; background: #e0e7ff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; }
+.ch-pl-ex-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-pl-ex-nome small { font-size: .78rem; }
+.ch-pl-ex-bts { display: flex; gap: 4px; }
+.ch-pl-ex-bts .gr-btn { padding: 5px 9px; }
+.ch-pl-campos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ch-pl-campos .fld { flex: 0 0 104px; }
+.ch-pl-campos .fld.ch-pl-obs { flex: 1 1 240px; }
+.ch-pl-campos .fld input { padding: 7px 9px; min-width: 0; width: 100%; box-sizing: border-box; }
+.ch-pl-busca { margin-top: 16px; padding: 14px; border-radius: 16px; background: #fff; }
+.ch-pl-busca h3 { margin: 0 0 10px; font-size: .95rem; }
+.ch-pl-filtros { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.ch-pl-filtros select, .ch-pl .fld select { border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 10px; font: inherit; background: #fff; }
+.ch-pl-res { list-style: none; margin: 10px 0 0; padding: 0; max-height: 360px; overflow: auto; display: flex; flex-direction: column; }
+.ch-pl-res li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #f1f5f9; }
+.ch-pl-res li div { display: flex; flex-direction: column; min-width: 0; }
+.ch-pl-res small { font-size: .78rem; }
+.ch-pl-rodape { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: #0b1020; z-index: 2; }
+@media (max-width: 760px) {
+  .ch-pl-meta, .ch-pl-dia-cab, .ch-pl-filtros { grid-template-columns: 1fr; }
+  .ch-pl-campos .fld { flex: 1 1 40%; }
+}
+.coach-shell .ch-pl-ia, .coach-shell .ch-pl-iamsg, .coach-shell .ch-pl-descanso, .coach-shell .ch-pl-ex, .coach-shell .ch-pl-busca,
+.coach-shell .ch-pl-ia .fld, .coach-shell .ch-pl-busca select, .coach-shell .ch-pl .fld select { color: #0f172a; }
+.coach-shell .ch-pl-ex small, .coach-shell .ch-pl-res small, .coach-shell .ch-pl-ia .painel-sub, .coach-shell .ch-pl-busca .painel-sub, .coach-shell .ch-pl-ex .fld { color: #475569; }
+.coach-shell .ch-pl-ult { color: #3346d3 !important; }
+.coach-shell .ch-pl-ord { color: #3346d3; }
+.coach-shell .ch-chip.treino:not(.on) { color: #0f172a; }
+
 /* Cartões, botões e campos de fundo branco no painel escuro: texto escuro para não sumir */
 .coach-shell .ch-aluno-row, .coach-shell .ch-timeline li, .coach-shell .ch-alerta-linha, .coach-shell .ch-des-card,
 .coach-shell .gr-btn:not(.primario), .coach-shell .ch-chip, .coach-shell .us-busca, .coach-shell .ch-textarea,

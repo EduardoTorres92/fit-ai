@@ -17,7 +17,7 @@ const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${
 const CORES = ["#2b54ff", "#7c3aed", "#059669", "#dc2626", "#d97706", "#0891b2", "#be185d", "#4f46e5", "#65a30d", "#0f766e"];
 const corDe = (id) => CORES[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length];
 
-const PROG = { corrida: "Corrida", recruta: "Desafio de 7 dias", cf: "CrossFit", hiper: "Academia", calistenia: "Calistenia", c21: "Calistenia", xt: "Insanity", run: "Corrida" };
+const PROG = { coach: "Plano do coach", corrida: "Corrida", recruta: "Desafio de 7 dias", cf: "CrossFit", hiper: "Academia", calistenia: "Calistenia", c21: "Calistenia", xt: "Insanity", run: "Corrida" };
 export const progNome = (p) => PROG[p] || (/^livre-/.test(p) ? `Livre · ${p.slice(6)}` : /^extra-/.test(p) ? "Treino extra" : p || "Treino");
 
 // Supabase devolve no máximo 1000 linhas por consulta: pagina até acabar
@@ -183,6 +183,93 @@ export async function videosPostados(eq) {
   const { data, error } = await sb.from("posts").select("id, texto, treino, criado_em").eq("grupo_id", eq.grupo.id).eq("usuario_id", eq.uid).eq("treino->>coach", "video").order("criado_em", { ascending: false }).limit(30);
   if (error) throw error;
   return data || [];
+}
+
+/* Planos de treino (tabela planos_coach): o coach monta o plano semanal de cada aluno e o app mostra como
+   o programa "Plano do coach". dados = { nome, divisao, resumo, progressao, dias: [{ dia, titulo, foco, exercicios: [{ id, series, reps, carga?, descanso, obs? }] }] } */
+export const DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+// Catálogo do app (academia.js e calistenia21.js, servidos na raiz do site): carrega uma vez como script
+let catalogo = null;
+const script = (src) => new Promise((ok, erro) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => erro(new Error(`catálogo ${src}`)); document.head.appendChild(s); });
+export function carregarCatalogo() {
+  return (catalogo ||= (async () => {
+    if (!window.FITAI_ACADEMIA) await script("/academia.js");
+    if (!window.FITAI_CAL21) await script("/calistenia21.js");
+    const cal = (window.FITAI_CAL21 || []).map((e) => ({ ...e, cat: "cal" })), ids = new Set(cal.map((e) => e.id));
+    const lista = [...(window.FITAI_ACADEMIA || []).filter((e) => !ids.has(e.id)).map((e) => ({ ...e, cat: "ac" })), ...cal];
+    return { lista, porId: Object.fromEntries(lista.map((e) => [e.id, e])) };
+  })().catch((e) => { catalogo = null; throw e; }));
+}
+export const temPeso = (e) => ["barra", "halter", "maquina", "polia"].includes(e?.equip) && e?.cat !== "cal";
+
+export async function planosDaEquipe(eq) {
+  const { data, error } = await sb.from("planos_coach").select("id, coach_id, aluno_id, nome, dados, ativo, criado_em, atualizado_em").eq("grupo_id", eq.grupo.id).eq("ativo", true);
+  if (error) throw error;
+  return Object.fromEntries((data || []).map((p) => [p.aluno_id, p]));
+}
+
+export async function planoDe(alunoId) {
+  const { data, error } = await sb.from("planos_coach").select("id, coach_id, aluno_id, nome, dados, ativo, criado_em, atualizado_em").eq("aluno_id", alunoId).eq("ativo", true).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+const limparPlano = (p) => ({
+  nome: String(p.nome || "Plano do coach").trim().slice(0, 60) || "Plano do coach",
+  divisao: String(p.divisao || "").slice(0, 30), resumo: String(p.resumo || "").slice(0, 400), progressao: String(p.progressao || "").slice(0, 300),
+  dias: (p.dias || []).filter((d) => d.exercicios?.length).sort((a, b) => a.dia - b.dia).map((d) => ({
+    dia: d.dia, titulo: String(d.titulo || `Treino de ${DIAS_SEMANA[d.dia]}`).slice(0, 60), foco: String(d.foco || "").slice(0, 20),
+    exercicios: d.exercicios.slice(0, 12).map((e) => ({
+      id: e.id, series: Math.min(10, Math.max(1, Math.round(Number(e.series) || 3))), reps: String(e.reps || "10").slice(0, 20),
+      descanso: Math.min(600, Math.max(0, Math.round(Number(e.descanso) || 0))),
+      ...(Number(e.carga) > 0 ? { carga: Math.min(500, Math.round(Number(e.carga) * 2) / 2) } : {}),
+      ...(String(e.obs || "").trim() ? { obs: String(e.obs).trim().slice(0, 160) } : {}),
+    })),
+  })),
+});
+
+// Edita o plano ativo do mesmo coach; senão arquiva o ativo (de quem for) e cria um novo
+export async function salvarPlano(eq, alunoId, plano, atual) {
+  const dados = limparPlano(plano);
+  if (!dados.dias.length) throw new Error("vazio");
+  if (atual?.id && atual.coach_id === eq.uid) {
+    const { error } = await sb.from("planos_coach").update({ nome: dados.nome, dados }).eq("id", atual.id);
+    if (error) throw error;
+    return;
+  }
+  if (atual?.id) { const { error } = await sb.rpc("coach_arquivar_plano", { p_aluno: alunoId, p_grupo: eq.grupo.id }); if (error) throw error; }
+  const { error } = await sb.from("planos_coach").insert({ coach_id: eq.uid, aluno_id: alunoId, grupo_id: eq.grupo.id, nome: dados.nome, dados });
+  if (error) throw error;
+}
+
+export async function arquivarPlano(eq, alunoId) {
+  const { error } = await sb.rpc("coach_arquivar_plano", { p_aluno: alunoId, p_grupo: eq.grupo.id });
+  if (error) throw error;
+}
+
+// Última série registrada de cada exercício (carga e repetições), de qualquer programa com registro por série
+export async function ultimasCargas(alunoId) {
+  const { data, error } = await sb.from("treinos").select("data, programa, detalhes").eq("usuario_id", alunoId).not("detalhes", "is", null).order("data", { ascending: false }).limit(60);
+  if (error) throw error;
+  const out = {};
+  for (const t of data || []) for (const [id, sets] of Object.entries(t.detalhes?.sets || {})) {
+    if (out[id] || !Array.isArray(sets)) continue;
+    const ok = sets.filter((s) => s && (Number(s.kg) > 0 || Number(s.r) > 0));
+    if (!ok.length) continue;
+    const kg = Math.max(0, ...ok.map((s) => Number(s.kg) || 0));
+    out[id] = { data: t.data, kg, reps: ok.map((s) => Number(s.r) || 0).join("/"), series: ok.length };
+  }
+  return out;
+}
+
+// Rascunho pela IA (/api/hiper, programa coach); conta no limite diário do coach
+export async function gerarPlanoIA(perfil) {
+  const token = (await sb.auth.getSession()).data.session?.access_token;
+  const r = await fetch("/api/hiper", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ programa: "coach", acao: "plano", perfil }) });
+  const j = await r.json().catch(() => ({ erro: "ia" }));
+  if (j.erro || !j.plano) throw new Error(j.erro || "ia");
+  return j;
 }
 
 // Notas privadas do coach sobre cada atleta (ficam neste navegador)

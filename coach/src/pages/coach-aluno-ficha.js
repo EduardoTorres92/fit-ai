@@ -1,6 +1,7 @@
 import { alunoDe, carregarEquipe, notaDe, progNome, salvarNota } from "../data/coach-dados.js";
 import { esc, dataLonga } from "../lib/esc.js";
 import { avatarAluno, badgeAlerta, semEquipe, toast } from "../lib/coach-ui.js";
+import { resumoPlanoAluno } from "./coach-planos.js";
 
 let alunoAberto = null;
 
@@ -29,13 +30,18 @@ export async function renderCoachAlunoFicha(id) {
       </div>
     </header>
     <div class="ch-acoes-rapidas">
-      <a class="gr-btn primario" href="#/coach/videos">Enviar vídeo à equipe</a>
+      <a class="gr-btn primario" href="#/coach/planos/${encodeURIComponent(a.id)}">Plano de treino</a>
+      <a class="gr-btn" href="#/coach/videos">Enviar vídeo à equipe</a>
       <a class="gr-btn" href="#/coach/desafios">Criar desafio da semana</a>
     </div>
     <div class="ch-ficha-grid">
       <section class="painel-sec">
         <h2>Treinos recentes</h2>
         <ol class="ch-timeline">${treinos}</ol>
+      </section>
+      <section class="painel-sec">
+        <h2>Plano de treino</h2>
+        ${await resumoPlanoAluno(a.id)}
       </section>
       <section class="painel-sec">
         <h2>Frequência</h2>

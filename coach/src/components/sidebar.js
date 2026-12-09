@@ -6,7 +6,7 @@ const F = "/assets/coach/";
 const NAV = [
   { hash: "#/coach", label: "Coach Dashboard", icon: "home", match: (r) => r === "#/coach" },
   { hash: "#/coach/alunos", label: "Meus Alunos", icon: "users", match: (r) => r === "#/coach/alunos" || r.startsWith("#/coach/aluno/") },
-  { hash: "#/coach/planos", label: "Planos de Treino", icon: "cal", match: (r) => r === "#/coach/planos" },
+  { hash: "#/coach/planos", label: "Planos de Treino", icon: "cal", match: (r) => r.startsWith("#/coach/planos") },
   { hash: "#/coach/desafios", label: "Desafios da Equipe", icon: "shield", match: (r) => r.startsWith("#/coach/desafios") },
   { hash: "#/coach/ranking", label: "Ranking", icon: "trophy", match: (r) => r === "#/coach/ranking" },
   { hash: "#/coach/analytics", label: "Analytics", icon: "bars", match: (r) => r === "#/coach/analytics" },

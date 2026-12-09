@@ -23,6 +23,7 @@ import { renderCoachVideos, afterCoachVideosPaint } from "./pages/coach-videos.j
 import { renderCoachCla, afterCoachClaPaint } from "./pages/coach-cla.js";
 import { renderCoachStub, afterCoachStubPaint } from "./pages/coach-stub.js";
 import { renderCoachRanking } from "./pages/coach-ranking.js";
+import { renderCoachPlanos, afterCoachPlanosPaint } from "./pages/coach-planos.js";
 import { carregarEquipe } from "./data/coach-dados.js";
 
 const app = document.getElementById("app");
@@ -68,7 +69,7 @@ async function renderMain(user, r) {
   if (r.startsWith("#/coach/desafios")) return renderCoachDesafios();
   if (r.startsWith("#/coach/videos") || r === "#/coach/conteudo") return renderCoachVideos();
   if (r === "#/coach/cla") return renderCoachCla();
-  if (r === "#/coach/planos") return renderCoachStub("Planos de treino", "Monte e envie fichas para os seus alunos.");
+  if (r === "#/coach/planos" || r.startsWith("#/coach/planos/")) return renderCoachPlanos(r);
   if (r === "#/coach/ranking") return renderCoachRanking();
   if (r === "#/coach/analytics") return renderCoachStub("Analytics", "Performance, modalidades e evolução da equipe.");
   if (r === "#/coach/config") return renderCoachStub("Configurações", "Workspace, notificações e integrações.");
@@ -83,7 +84,8 @@ function afterMain(r) {
   else if (r.startsWith("#/coach/desafios")) afterCoachDesafiosPaint();
   else if (r.startsWith("#/coach/videos")) afterCoachVideosPaint();
   else if (r === "#/coach/cla") afterCoachClaPaint();
-  else if (["#/coach/planos", "#/coach/analytics", "#/coach/config"].includes(r)) afterCoachStubPaint();
+  else if (r === "#/coach/planos" || r.startsWith("#/coach/planos/")) afterCoachPlanosPaint();
+  else if (["#/coach/analytics", "#/coach/config"].includes(r)) afterCoachStubPaint();
   else if (r === "#/coach/ranking") return;
   else afterCoachDashboardPaint();
 }

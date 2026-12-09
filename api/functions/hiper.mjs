@@ -35,6 +35,12 @@ const RUN_CAT = (() => {
   return [...run, ...cal, ...ac.filter((e) => !ids.has(e.id))];
 })();
 
+// Plano do coach: calistenia + academia (sem ids repetidos)
+const COACH_CAT = (() => {
+  const cal = globalThis.FITAI_CAL21 || [], ac = globalThis.FITAI_ACADEMIA || [], ids = new Set(cal.map((e) => e.id));
+  return [...cal, ...ac.filter((e) => !ids.has(e.id))];
+})();
+
 // De qual catálogo veio cada exercício (o mesmo equip quer dizer coisas diferentes: "barra" na academia é a barra olímpica)
 const ORIGEM = new Map([["ac", globalThis.FITAI_ACADEMIA], ["cal", globalThis.FITAI_CAL21], ["run", globalThis.FITAI_CORRIDA], ["xt", globalThis.FITAI_XTREME]].flatMap(([o, cat]) => (cat || []).map((e) => [e, o])));
 const INV = globalThis.FITAI_INVENTARIO;
@@ -111,6 +117,20 @@ ${ROTEIRO_FORTALECIMENTO}
 ${CALENDARIO_CALISTENICO}
 </calendario>`,
   },
+  // Plano montado no painel do coach para um aluno da equipe: academia e calistenia juntas; o coach revisa e ajusta antes de enviar
+  coach: {
+    cat: COACH_CAT, semanas: 0, maxEx: 10, carga: true,
+    sistema: `Você é o assistente de um personal trainer no FIT.AI. O coach informou os dados de um aluno da equipe dele e você monta um RASCUNHO de plano que ele vai revisar e ajustar antes de enviar.
+Regras:
+- O plano é SEMANAL (repete toda semana): um item em "dias" por dia de treino, sem o campo semana. Use os dias preferidos quando informados.
+- Pode misturar academia (barra, halter, máquina, polia) e calistenia (peso do corpo, barra fixa, paralelas). Respeite o local: só peso do corpo → exercícios com equip "corpo"; barra fixa → "corpo" e "barra"; em casa com halteres → "halter", "corpo" e "cardio"; academia → tudo.
+- Divisão pela experiência: iniciante → full body ou AB; intermediário → AB, ABC ou Upper/Lower; avançado → ABC, ABCD ou Push/Pull/Legs. Em geral 4 a 7 exercícios por dia, no tempo informado (cerca de 1 série a cada 2–3 min, contando o descanso).
+- Hipertrofia: 6–12 repetições nos compostos, 10–15 nos isoladores, descanso 60–120 s. Força: 4–6 repetições, descanso 2–3 min. Perda de gordura: musculação + cardio ou circuitos. Exercícios de tempo usam reps em segundos ("30-45 s") e cardio em minutos ("20 min").
+- "carga" = carga sugerida em kg só para exercícios com peso (barra, halter, máquina, polia), coerente com o nível, o sexo e o peso do aluno; deixe de fora no peso do corpo. Na dúvida, prefira uma carga conservadora.
+- "obs" = dica de execução curta quando ajudar (ex.: "desça em 3 s", "cotovelos junto ao corpo").
+- A mensagem é para o COACH (não para o aluno): explique em 2 a 4 frases a lógica do plano e o que ele pode querer ajustar.
+${COMUM}`,
+  },
   xt: {
     cat: globalThis.FITAI_XTREME || [], semanas: 0, maxEx: 14, ciclos: true,
     sistema: `Você é o Coach AI do FIT.AI e monta o XTREME WORKOUT: treinos em CICLOS com halteres leves e barra fixa, no ritmo de HIIT, do estilo Ninja do app. A base é o material do treinador (<como_treinar> e <referencia>, as 21 fichas originais).
@@ -178,6 +198,7 @@ const FERRAMENTA = {
                       reps: { type: "string", description: "Ex.: '8-12', '15', 'máx', '30 s', '20 min' (cardio e corrida) ou '400 m' (tiro)" },
                       descanso: { type: "integer", description: "Descanso em segundos" },
                       obs: { type: "string", description: "Observação curta opcional" },
+                      carga: { type: "number", description: "Só no plano do coach: carga sugerida em kg (exercícios com peso)" },
                       ciclo: { type: "integer", minimum: 0, maximum: 3, description: "Só no xTreme Workout: índice do ciclo (0 = primeiro)" },
                     },
                     required: ["id", "series", "reps", "descanso"],
@@ -228,6 +249,7 @@ function limparPlano(p, P) {
     const ex = (Array.isArray(d.exercicios) ? d.exercicios : []).filter((e) => P.ci[e?.id]).slice(0, P.maxEx).map((e) => ({
       id: e.id, series: num(rodadas || e.series, 1, P.ci[e.id].equip === "tiro" ? 12 : 6, 3), reps: txt(e.reps, 20) || "10", descanso: num(e.descanso, 0, circuito ? 60 : 300, circuito ? 15 : 90),
       ...(txt(e.obs, 160) ? { obs: txt(e.obs, 160) } : {}),
+      ...(P.carga && Number(e.carga) > 0 ? { carga: Math.min(500, Math.round(Number(e.carga) * 2) / 2) } : {}),
     }));
     if (!ex.length) return null;
     vistos.add(chave);

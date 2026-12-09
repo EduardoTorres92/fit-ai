@@ -155,7 +155,7 @@
   const VKEYS = VPROGS.map((p) => p.k);
   const vazioVP = () => ({ inicio: null, logs: {} });
   const vazioIA = () => ({ perfil: {}, etapa: 0, plano: null, inicio: null, logs: {}, checkins: [], msgs: [] });
-  const IA_KEYS = ["hiper", "c21", "run", "xt"]; // programas montados pelo Coach AI (o motor fica mais abaixo)
+  const IA_KEYS = ["hiper", "c21", "run", "xt", "coach"]; // programas montados pelo Coach AI e o plano do coach da equipe (o motor fica mais abaixo)
   // Catálogo em ordem de nível: o caminho natural é do primeiro ao último (MAX:30 → Insanity → calistenia)
   // Hipertrofia (academia) é um programa à parte: entra no catálogo (dá para escolher como principal), mas não no caminho de níveis
   const HIPER = { k: "hiper", nome: "Hipertrofia", curto: "Hipertrofia", nivel: "Academia", ordem: 99, extra: true,
@@ -1058,6 +1058,16 @@
       ],
     };
   }
+  // Plano do coach: montado pelo coach da equipe no painel /coach (tabela planos_coach) com exercícios de academia e
+  // calistenia. Sem entrevista nem revisão pela IA; chega pelo sync e o coach ajusta séries, cargas e execução por lá.
+  if (ACAD.length || CAL21.length) {
+    const ids = new Set(CAL21.map((e) => e.id)), deAcad = new Set(ACAD.filter((e) => !ids.has(e.id)).map((e) => e.id));
+    IA.coach = {
+      k: "coach", nome: "Plano do coach", rotulo: "Plano do coach", cat: [...CAL21, ...ACAD.filter((e) => deAcad.has(e.id))], banner: "cards/academia-costas.jpg", semanas: 0, carga: true, doCoach: true,
+      cargaEx: (c) => deAcad.has(c?.id) && ["barra", "halter", "maquina", "polia"].includes(c?.equip),
+      convite: "Plano montado pelo seu coach", resumoConvite: "", intro: "", oQue: "", passos: [],
+    };
+  }
   const IAK = Object.keys(IA);
   for (const I of Object.values(IA)) I.ci = Object.fromEntries(I.cat.map((e) => [e.id, e]));
   const exDe = (pk, id) => IA[pk]?.ci[id] || null;
@@ -1547,7 +1557,9 @@
     return `<section class="screen has-toolbar">
       ${iaBanner(pk, pl.nome, pl.divisao || I.rotulo)}
       ${progSwitch(pk)}
-      ${msg ? `<div class="section"><div class="note-box hx-coach"><p><b>${icon("sparkles-blue.svg", 14)} Coach AI · ${msg.k === hojeKey ? "hoje" : ddmm(msg.k)}</b></p>${md(msg.txt)}
+      ${I.doCoach ? `<div class="section"><div class="note-box hx-coach"><p><b>🧑‍🏫 Plano montado pelo seu coach${St.coachNome ? `, ${esc(St.coachNome)}` : ""}</b>${St.planoEm ? ` · atualizado em ${ddmm(String(St.planoEm).slice(0, 10))}` : ""}</p>
+        <p>As séries, cargas e observações de cada exercício vêm do coach. Anote o que você fez: ele acompanha os seus registros e ajusta o plano.</p></div></div>` : ""}
+      ${msg && !I.doCoach ? `<div class="section"><div class="note-box hx-coach"><p><b>${icon("sparkles-blue.svg", 14)} Coach AI · ${msg.k === hojeKey ? "hoje" : ddmm(msg.k)}</b></p>${md(msg.txt)}
         ${msg.tipo === "revisao" && St.anterior ? `<button class="lnk-btn" data-ia-desfazer="${pk}">Voltar ao plano anterior</button>` : ""}</div></div>` : ""}
       ${I.semanas ? `<div class="week-tabs" role="tablist">${Array.from({ length: I.semanas }, (_, i) => `<button role="tab" aria-selected="${i === w}" class="wtab${i === w ? " on" : ""}" data-ia-sem="${i}" data-pk="${pk}">
         <strong>Semana ${i + 1}${i === wAtual ? " •" : ""}</strong><span>Dias ${i * 7 + 1}–${i * 7 + 7}</span></button>`).join("")}</div>` : ""}
@@ -1557,7 +1569,7 @@
       ${extras.length ? `<div class="section" style="padding-top:0"><div class="note-box">${extras.join("")}</div></div>` : ""}
       <div class="section">
         <div class="sec-head"><h2>Acompanhamento</h2></div>
-        ${revisar && !acabou && !I.fixo ? `<div class="note-box"><p><b>Hora da revisão!</b> Você fez ${novos} treinos desde a última análise. O Coach olha seus números e ajusta o plano.</p></div>` : ""}
+        ${revisar && !acabou && !I.fixo && !I.doCoach ? `<div class="note-box"><p><b>Hora da revisão!</b> Você fez ${novos} treinos desde a última análise. O Coach olha seus números e ajusta o plano.</p></div>` : ""}
         <div class="stats-row">
           ${stat("circle-check.svg", total, pk === "hiper" ? "Treinos na academia" : "Treinos feitos")}
           ${stat("weight.svg", ckUlt ? `${fmtKg(Number(ckUlt.peso))}` : "—", ckUlt && ck0 && ck.length > 1 ? `kg (${Number(ckUlt.peso) - Number(ck0.peso) >= 0 ? "+" : ""}${fmtKg(Number(ckUlt.peso) - Number(ck0.peso))})` : "kg · peso")}
@@ -1566,10 +1578,10 @@
         ${barras(iaPorSemana(pk), { fmt: (v) => String(v).replace(".", ","), aria: I.carga ? "Volume de treino por semana" : "Repetições por semana" })}
         ${pesoSerie.length > 1 ? `<p class="note hx-graf">Peso corporal nos check-ins (kg)</p>${barras(pesoSerie, { fmt: (v) => fmtKg(v), aria: "Peso nos check-ins" })}` : ""}
         <div class="hx-acoes">
-          ${I.fixo ? (acabou ? `<button class="btn btn-blue" data-mestre-recomecar>Recomeçar o Treino do Mestre Ronin</button>` : "") : `<button class="btn btn-blue" data-ia-revisar="${pk}" ${iaRevisando ? "disabled" : ""}>${iaRevisando ? "Coach analisando seus treinos…" : acabou ? "Montar o próximo ciclo com o Coach" : "Revisar meu treino com o Coach"}</button>`}
+          ${I.doCoach ? "" : I.fixo ? (acabou ? `<button class="btn btn-blue" data-mestre-recomecar>Recomeçar o Treino do Mestre Ronin</button>` : "") : `<button class="btn btn-blue" data-ia-revisar="${pk}" ${iaRevisando ? "disabled" : ""}>${iaRevisando ? "Coach analisando seus treinos…" : acabou ? "Montar o próximo ciclo com o Coach" : "Revisar meu treino com o Coach"}</button>`}
           <button class="btn btn-outline" data-ia-checkin="${pk}">Check-in de peso</button>
           <button class="btn btn-outline" data-ia-perguntar="${pk}">Perguntar ao Coach</button>
-          ${I.fixo ? `<button class="lnk-btn" data-mestre-recomecar>Mudar o nível ou os dias (recomeça da ficha 1)</button>` : `<button class="lnk-btn" data-ia-refazer="${pk}">Refazer a entrevista e montar outro treino</button>`}
+          ${I.doCoach ? "" : I.fixo ? `<button class="lnk-btn" data-mestre-recomecar>Mudar o nível ou os dias (recomeça da ficha 1)</button>` : `<button class="lnk-btn" data-ia-refazer="${pk}">Refazer a entrevista e montar outro treino</button>`}
         </div>
       </div></section>`;
   }
@@ -1638,7 +1650,7 @@
     const c = exDe(pk, ex.id) || { nome: ex.id, musculos: "", exec: "", erros: "" }, un = unDe(pk, ex), carga = un !== "min" && (IA[pk].cargaEx ? IA[pk].cargaEx(c) : IA[pk].carga);
     const sets = editavel ? (iaLogHoje(pk)?.sets?.[ex.id] || []) : [];
     const prev = iaAnterior(pk, ex.id), meta = iaMeta(pk, ex), ult = sets[sets.length - 1];
-    const kgSug = ult ? ult.kg || "" : meta?.kg ?? (prev ? maxKg(prev.sets) || "" : "");
+    const kgSug = ult ? ult.kg || "" : (carga && ex.carga) || (meta?.kg ?? (prev ? maxKg(prev.sets) || "" : ""));
     const plan = carga && un === "reps" ? iaPlanilha(pk, ex.id) : null;
     const [a, b] = faixa(ex.reps);
     const rSug = ult ? ult.r : un === "min" ? a || 10 : b || (ehMax(ex.reps) ? iaRecorde(pk, ex.id) || "" : 10);
@@ -1648,11 +1660,11 @@
       <div class="ex-top"><span class="ex-name"><span class="ex-check">${check}</span>${esc(c.nome)}</span>
         <button class="ask" data-ia-ask="${ex.id}" data-pk="${pk}" aria-label="Perguntar ao Coach AI sobre ${esc(c.nome)}">${icon("circle-question.svg", 20)}</button></div>
       ${c.musculos ? `<p class="ia-musc">💪 ${esc(c.musculos)}</p>` : ""}
-      <div class="ex-tags"><span class="pill gray">${ex.series} × ${esc(ex.reps)}</span>${ex.descanso ? `<span class="pill gray">${icon("timer.svg")}${fmtDesc(ex.descanso)}</span>` : ""}
+      <div class="ex-tags"><span class="pill gray">${ex.series} × ${esc(ex.reps)}</span>${carga && ex.carga ? `<span class="pill gray">🏋️ Carga sugerida: ${fmtKg(ex.carga)} kg</span>` : ""}${ex.descanso ? `<span class="pill gray">${icon("timer.svg")}${fmtDesc(ex.descanso)}</span>` : ""}
         ${prev ? `<span class="pill gray">Última: ${esc(prev.sets.map((s) => fmtSet(s, un)).join(" · "))}</span>` : ""}</div>
       ${plan ? `<div class="hx-plan"><span><small>Recorde</small><b>${fmtKg(plan.rec)} kg</b></span><span><small>1RM estimado</small><b>${fmtKg(plan.rm)} kg</b></span>${meta?.kg ? `<span class="${meta.kg > maxKg(prev.sets) ? "sobe" : ""}"><small>Hoje</small><b>${fmtKg(meta.kg)} kg${meta.kg > maxKg(prev.sets) ? " ↑" : ""}</b></span>` : ""}</div>` : ""}
       ${meta && editavel ? `<p class="hx-meta">🎯 ${esc(meta.txt)}</p>` : ""}
-      ${ex.obs ? `<p class="ex-obs">${esc(ex.obs)}</p>` : ""}
+      ${ex.obs ? `<p class="ex-obs">${IA[pk].doCoach ? "<b>Coach:</b> " : ""}${esc(ex.obs)}</p>` : ""}
       ${mercadoCta(equipDoEx(`${ex.id} ${c.nome}`, origemEx(pk, ex.id), c))}
       ${pxDe(pk, ex.id) ? `<div class="hx-px" aria-label="Mestre Ronin mostrando ${esc(c.nome)}">
         <figure><img src="assets/mestre/${ex.id}-1.webp" alt="Início do movimento" loading="lazy"><figcaption>1 · Início</figcaption></figure>
@@ -1910,8 +1922,29 @@
     const sem = iaSessoesSemana(pk, iaSemana(pk)), prox = sem.find((x) => x.dia > hojeDia) || iaSessoesSemana(pk, iaSemana(pk) + 1)[0] || sem[0];
     return head + `<a class="emerg" href="#/${pk}"><span>${icon("calendar-14.svg", 20)}</span><div><strong>Hoje é dia de descanso</strong><small>${prox ? `Próximo treino: ${DIAS[prox.dia]} · ${esc(prox.titulo)}` : "Veja o plano da semana"}</small></div></a>`;
   }
+  function telaCoachSemPlano() {
+    return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
+      <div class="page-head"><a class="icon-btn" href="#/" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a><h1>Plano do coach</h1><span class="spacer"></span></div>
+      <div class="note-box"><p><b>Você não tem um plano do coach agora.</b></p><p>Quando o coach da sua equipe montar ou reativar o seu plano, ele aparece aqui e na tela inicial. Os treinos que você já registrou continuam no histórico.</p></div>
+    </div></section>`;
+  }
+  // Tela inicial: treino de hoje do plano do coach e o aviso quando ele manda um plano novo ou atualizado
+  function coachPlanoHome() {
+    if (!IA.coach || !S.coach?.plano) return "";
+    const St = S.coach, h = iaHoje("coach"), t = iaTreinoDe("coach", h);
+    const aviso = St.novo ? `<a class="emerg" href="#/coach"><span>🧑‍🏫</span><div><strong>Seu coach ${St.primeiro ? "montou" : "atualizou"} o seu treino</strong><small>${esc(St.plano.nome)} · toque para ver</small></div></a>` : "";
+    if (t) return `<div class="section">${aviso}<div class="sec-head"><h2>Treino do seu coach</h2><a href="#/coach">${esc(St.plano.nome)}</a></div>${iaCard("coach", t)}</div>`;
+    if (aviso) return `<div class="section">${aviso}</div>`;
+    const sem = iaSessoesSemana("coach", 0), prox = sem.find((x) => x.dia > hojeDia) || sem[0];
+    return `<div class="section"><a class="emerg" href="#/coach"><span>🧑‍🏫</span><div><strong>Plano do coach: descanso hoje</strong><small>${prox ? `Próximo treino: ${DIAS[prox.dia]} · ${esc(prox.titulo)}` : "Veja o plano da semana"}</small></div></a></div>`;
+  }
   function iaProgramaTexto(pk) {
     const I = IA[pk], St = S[pk], pl = St.plano;
+    if (I.doCoach) {
+      if (!pl) return "";
+      return [`# Plano do coach da equipe: "${pl.nome}"${pl.divisao ? ` (${pl.divisao})` : ""}, montado pelo coach humano da pessoa (não pelo Coach AI). Não mude o plano: se a pessoa quiser ajustes, oriente a falar com o coach.`, pl.resumo, pl.progressao && `Progressão: ${pl.progressao}`,
+        ...pl.dias.map((t) => `## ${DIAS[t.dia]} · ${t.titulo}\n${t.exercicios.map((e) => `- ${exDe(pk, e.id)?.nome || e.id} [${e.id}]: ${e.series}×${e.reps}${e.carga ? ` com ${e.carga} kg` : ""}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`)].filter(Boolean).join("\n");
+    }
     if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Calistenia 21 dias"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
       ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
@@ -1931,7 +1964,8 @@
       setToolbar("plano");
       if (pk === "hiper" && p1 === "prontos") return telaHiperProntos(pk);
       if (pk === "hiper" && p1 === "pronto" && circuitoDe(p2)) return telaIaDia(pk, hojeDia, 0, p2);
-      if (!S[pk].plano) return IA[pk].fixo ? telaMestreComecar() : telaIaComecar(pk);
+      if (!S[pk].plano) return IA[pk].doCoach ? telaCoachSemPlano() : IA[pk].fixo ? telaMestreComecar() : telaIaComecar(pk);
+      if (IA[pk].doCoach && S[pk].novo) { S[pk].novo = false; save(); }
       const d = Number(p1), w = Number(p2 ?? 0);
       if (p1 !== undefined && !Number.isNaN(d) && iaSessao(pk, d, w)) return telaIaDia(pk, d, w);
       return telaIaPlano(pk);
@@ -4022,7 +4056,8 @@
         const { error } = await sb.from("treinos").upsert(linhas.map((r) => ({ ...r, usuario_id: uid, atualizado_em: agora })));
         if (!error) { linhas.forEach((r) => (enviados[chave(r)] = JSON.stringify(r))); guardarEnviados(); G.carregadoEm = 0; }
       }
-      for (const pk of IAK) { // planos dos programas do Coach (tabela "hiper", uma linha por programa)
+      for (const pk of IAK) { // planos dos programas do Coach (tabela "hiper", uma linha por programa); o do coach da equipe vem de planos_coach
+        if (IA[pk].doCoach) continue;
         const dd = iaDados(pk);
         if (!dd || enviados[`${uid}|ia|${pk}`] === JSON.stringify(dd)) continue;
         const { error } = await sb.from("hiper").upsert({ usuario_id: uid, programa: pk, dados: dd, atualizado_em: new Date().toISOString() });
@@ -4064,14 +4099,37 @@
   let puxadoEm = 0;
   async function atualizarDaConta() {
     if (!uid || !sb || document.visibilityState !== "visible" || Date.now() - puxadoEm < 60000) return;
-    const antes = JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs)]);
+    const antes = JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]);
     await puxarTreinos();
     await tgSincronizar(true);
-    if (JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs)]) !== antes) { G.carregadoEm = 0; render(); }
+    if (JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]) !== antes) { G.carregadoEm = 0; render(); }
   }
   document.addEventListener("visibilitychange", atualizarDaConta);
   window.addEventListener("focus", atualizarDaConta);
   setInterval(atualizarDaConta, 5 * 60 * 1000);
+  // Plano do coach (tabela planos_coach, escrita só pelo coach): troca o plano quando chega um novo ou editado; os registros ficam
+  async function puxarPlanoCoach() {
+    if (!uid || !sb || !IA.coach) return false;
+    try {
+      const { data: p, error } = await sb.from("planos_coach").select("id, coach_id, nome, dados, atualizado_em").eq("aluno_id", uid).eq("ativo", true).maybeSingle();
+      if (error) return false;
+      const St = S.coach;
+      if (!p) {
+        if (!St.plano) return false;
+        Object.assign(St, { plano: null, planoId: null, planoEm: null, novo: false });
+        return true;
+      }
+      if (St.planoId === p.id && St.planoEm === p.atualizado_em && St.plano) return false;
+      const dias = (Array.isArray(p.dados?.dias) ? p.dados.dias : []).map((d) => ({ ...d, exercicios: (d.exercicios || []).filter((e) => exDe("coach", e?.id)) })).filter((d) => d.exercicios.length && d.dia >= 0 && d.dia <= 6);
+      if (!dias.length) return false;
+      let coachNome = St.coachNome || "";
+      if (St.coachId !== p.coach_id) { const { data: pf } = await sb.from("perfis").select("nome").eq("id", p.coach_id).maybeSingle(); coachNome = String(pf?.nome || "").trim().split(/\s+/)[0] || ""; }
+      const primeiro = !St.planoId;
+      Object.assign(St, { plano: { ...p.dados, nome: p.dados.nome || p.nome, dias }, inicio: St.planoId === p.id && St.inicio ? St.inicio : hojeKey, atualizado: Date.now(),
+        planoId: p.id, planoEm: p.atualizado_em, coachId: p.coach_id, coachNome, novo: true, primeiro });
+      return true;
+    } catch { return false; }
+  }
   async function puxarTreinos() {
     if (!uid || !sb) return;
     const { data, error } = await sb.from("treinos").select("data, programa, detalhes").eq("usuario_id", uid);
@@ -4147,7 +4205,7 @@
           enviados[`${uid}|ia|cf`] = JSON.stringify({ prs: S.cf.prs || [], atualizado: S.cf.prsEm || 0 });
           continue;
         }
-        if (!IA[pk] || !r) continue;
+        if (!IA[pk] || IA[pk].doCoach || !r) continue;
         if ((r.plano || r.etapa) && (!S[pk].plano || (r.atualizado || 0) > (S[pk].atualizado || 0))) {
           Object.assign(S[pk], { perfil: r.perfil || {}, etapa: r.etapa || 0, plano: r.plano || null, inicio: r.inicio || null, checkins: r.checkins || [], msgs: r.msgs || [], atualizado: r.atualizado || 0 });
           mudou = true;
@@ -4155,6 +4213,7 @@
         enviados[`${uid}|ia|${pk}`] = JSON.stringify(iaDados(pk));
       }
     } catch {}
+    if (await puxarPlanoCoach()) mudou = true;
     // Registro que este aparelho já tinha enviado e que não está mais na conta: foi apagado ou mudado de data
     // (em outro aparelho ou pelo suporte). Apaga aqui também, senão ele contaria em dobro neste aparelho.
     const naContaTodos = new Set(data.map((r) => `${r.data}|${r.programa}`));
@@ -4703,6 +4762,7 @@
   }
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
   function liberado(k) {
+    if (k === "coach") return !!S.coach?.plano;
     if (k === "plano" || donoAtivo()) return true;
     if (VP[k]?.aberto) return true; // Caminho do Ninja: sem direitos de terceiros, liberado para todos
     if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
@@ -6211,7 +6271,7 @@
     else if (!telas[rota] || rota === "login" || rota === "onboarding") rota = "home";
     if (ENXUTO && ENX_ESCONDIDAS[rota]) { rota = ENX_ESCONDIDAS[rota]; p1 = p2 = undefined; }
     if (ENXUTO && rota === "dojo" && !(p1 && DOJO_MOV[p1])) { rota = telas[principal()] || VP[principal()] || IA[principal()] ? principal() : "plano"; p1 = p2 = undefined; }
-    if ((VP[rota] || IA[rota]) && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
+    if ((VP[rota] || IA[rota]) && !IA[rota]?.doCoach && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
     if (rota === "treino" && (p2 === undefined || !treino(p1 === "E" ? "E" : Number(p1), Number(p2)))) rota = "home";
     let alvo = `#/${rota}`;
     if (rota === "treino") alvo += `/${p1}/${p2}`;
@@ -10083,7 +10143,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
      Herói e nível numa faixa, a missão principal com um botão só, o progresso da semana e as missões recolhidas. */
   let enxMsAberto = false;
   document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("enx-missoes")) enxMsAberto = e.target.open; }, true);
-  function coachAvisoHome() { return window.fitaiCoachAvisos?.html?.() || ""; }
+  function coachAvisoHome() { return (window.fitaiCoachAvisos?.html?.() || "") + coachPlanoHome(); }
   function homeEnxuta() {
     const { w, d } = ativoHoje(), n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = Math.min(feitosSemana(), meta);
     const a = (() => { try { return tgDia(hoje); } catch { return null; } })(), pk = principal(), feitoHoje = feito(hojeKey), pend = desafioPendente(hojeKey);
