@@ -9,7 +9,7 @@
 
   // cartas dos mestres: só os seis da arte, sem alternância mestres/mestras
   const MESTRES = [
-    { nome: "Orion", ic: "🛡️", estilo: "Gladiador", trilha: "Academia", lema: "Arena, carga e glória.", img: "./assets/login-hero.svg", classe: " mestre__carta--orion" },
+    { nome: "Orion", ic: "🛡️", estilo: "Gladiador", trilha: "Academia", lema: "Arena, carga e glória.", img: "./assets/orion-carta.svg" },
     { nome: "Mei", ic: "🥋", estilo: "Monge", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita.", img: "./assets/estilos/monge-f.webp" },
     { nome: "Takeshi", ic: "⚔️", estilo: "Ronin", trilha: "Híbridos", lema: "Sem mestre, sem caminho único.", img: "./assets/estilos/ronin-m.webp" },
     { nome: "Freya", ic: "🪓", estilo: "Berserker", trilha: "Cross", lema: "Fúria nórdica em cada WOD.", img: "./assets/estilos/berserker-f.webp" },

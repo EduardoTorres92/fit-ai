@@ -104,8 +104,6 @@ a { color: inherit; }
 .mestre__carta { position: relative; transition: transform 0.25s; }
 .mestre__carta img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; image-rendering: pixelated; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5); }
 .mestre:hover .mestre__carta { transform: translateY(-8px) rotate(-1.5deg); }
-/* Orion não tem carta individual no repo: recorte da arte dos mestres */
-.mestre__carta--orion img { object-position: 16% 30%; }
 .mestre h3 { margin: 12px 0 2px; font: 700 22px/1.1 "Pixelify", monospace; color: var(--ouro); }
 .mestre small { display: block; font: 400 11px/1.3 "Silk", monospace; text-transform: uppercase; color: var(--lilas); }
 .mestre p { margin: 6px 0 0; font-size: 14px; color: var(--mudo); }
