@@ -1,55 +1,25 @@
-/* FIT.AI · página de entrada RPG: herói animado que troca de mestre, cartas dos mestres e entradas suaves */
+/* Nexus Quest · página de entrada RPG: cartas dos mestres e entradas suaves */
 (function () {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const SPR = (e, g, c) => `./assets/estilos/sprites/${e}-${g}-${c}.webp`;
-  const ESTILOS = [
-    { k: "ninja", nome: "Ninja", ic: "🥷", m: "Kenji", f: "Yuna", trilha: "HIIT e cardio", lema: "Rápidos e explosivos, vivem do cardio." },
-    { k: "monge", nome: "Monge", ic: "🥋", m: "Tenzin", f: "Mei", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita." },
-    { k: "gladiador", nome: "Gladiador", ic: "🛡️", m: "Tito", f: "Lívia", trilha: "Academia", lema: "Arena, carga e glória." },
-    { k: "batedor", nome: "Batedor", ic: "🏹", m: "Zion", f: "Kaya", trilha: "Corrida", lema: "Os primeiros a chegar, os últimos a cansar." },
-    { k: "berserker", nome: "Berserker", ic: "🪓", m: "Bjorn", f: "Freya", trilha: "Cross", lema: "Fúria nórdica em cada WOD." },
-    { k: "ronin", nome: "Ronin", ic: "⚔️", m: "Takeshi", f: "Ayame", trilha: "Híbridos", lema: "Sem mestre, sem caminho único." },
-  ];
-  const CLASSES = [["recruta", "Recruta"], ["escudeiro", "Escudeiro"], ["guerreiro", "Guerreiro"], ["cavaleiro", "Cavaleiro"], ["paladino", "Paladino"],
-    ["campeao", "Campeão"], ["mestre-de-armas", "Mestre de Armas"], ["tita", "Titã"], ["lenda", "Lenda"], ["imortal", "Imortal"]];
-  // Combinações que ainda não têm personagem animado: mostra o anterior que existe
-  const FALTA = new Set(["batedor-f-campeao", "berserker-f-mestre-de-armas", "berserker-m-tita", "gladiador-f-guerreiro", "gladiador-m-cavaleiro"]);
-  const sprite = (e, g, i) => { let j = i; while (j > 0 && FALTA.has(`${e}-${g}-${CLASSES[j][0]}`)) j--; return SPR(e, g, CLASSES[j][0]); };
-  const trocar = (img, src, alt) => {
-    if (img.getAttribute("src") === src) return;
-    const pre = new Image(); pre.onload = () => { img.classList.add("troca"); setTimeout(() => { img.src = src; if (alt) img.alt = alt; img.classList.remove("troca"); }, reduzido ? 0 : 300); }; pre.src = src;
-  };
-
   // topo fica sólido ao rolar
   const topo = $("[data-topo]");
   const rolar = () => topo.classList.toggle("solido", scrollY > 30);
   addEventListener("scroll", rolar, { passive: true }); rolar();
 
-  // herói do topo: passa pelos mestres (mestre e mestra alternados) em classes altas
-  const hImg = $("[data-hero-sprite]"), hNome = $("[data-hero-nome]"), hEst = $("[data-hero-estilo]");
-  const ROTA = [["ninja", "m", 0], ["gladiador", "f", 4], ["monge", "m", 6], ["batedor", "f", 8], ["berserker", "m", 9], ["ronin", "f", 9]];
-  let hi = 0;
-  if (hImg && hNome && hEst && !reduzido) setInterval(() => {
-    if (document.hidden) return;
-    hi = (hi + 1) % ROTA.length;
-    const [e, g, c] = ROTA[hi], E = ESTILOS.find((x) => x.k === e);
-    trocar(hImg, sprite(e, g, c), `${E[g]}, ${g === "f" ? "a mestra" : "o mestre"} ${E.nome}, em pixel art animado`);
-    setTimeout(() => { hNome.textContent = E[g]; hEst.textContent = `${E.nome} · ${CLASSES[c][1]}`; }, 300);
-  }, 4200);
-
-  // cartas dos mestres
+  // cartas dos mestres: só os seis da arte, sem alternância mestres/mestras
+  const MESTRES = [
+    { nome: "Orion", ic: "🛡️", estilo: "Gladiador", trilha: "Academia", lema: "Arena, carga e glória.", img: "./assets/login-hero.svg", classe: " mestre__carta--orion" },
+    { nome: "Mei", ic: "🥋", estilo: "Monge", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita.", img: "./assets/estilos/monge-f.webp" },
+    { nome: "Takeshi", ic: "⚔️", estilo: "Ronin", trilha: "Híbridos", lema: "Sem mestre, sem caminho único.", img: "./assets/estilos/ronin-m.webp" },
+    { nome: "Freya", ic: "🪓", estilo: "Berserker", trilha: "Cross", lema: "Fúria nórdica em cada WOD.", img: "./assets/estilos/berserker-f.webp" },
+    { nome: "Zion", ic: "🏹", estilo: "Batedor", trilha: "Corrida", lema: "Os primeiros a chegar, os últimos a cansar.", img: "./assets/estilos/batedor-m.webp" },
+    { nome: "Kaya", ic: "🏹", estilo: "Batedora", trilha: "Corrida", lema: "O Caminho da Águia, um quilômetro de cada vez.", img: "./assets/estilos/batedor-f.webp" },
+  ];
   const lista = $("[data-mestres]");
-  let sexo = "m";
-  const desenharMestres = () => {
-    lista.innerHTML = ESTILOS.map((E) => `<li class="mestre surge on">
-      <div class="mestre__carta"><img src="./assets/estilos/${E.k}-${sexo}.webp" alt="Carta do estilo ${E.nome}, com ${E[sexo]}" width="600" height="900" loading="lazy"></div>
-      <h3>${E[sexo]}</h3><small>${E.ic} ${E.nome} · ${E.trilha}</small><p>${E.lema}</p></li>`).join("");
-  };
-  desenharMestres();
-  $$("[data-sexo]").forEach((b) => b.addEventListener("click", () => {
-    sexo = b.dataset.sexo; $$("[data-sexo]").forEach((x) => x.setAttribute("aria-pressed", x === b)); desenharMestres();
-  }));
+  if (lista) lista.innerHTML = MESTRES.map((M) => `<li class="mestre surge on">
+      <div class="mestre__carta${M.classe || ""}"><img src="${M.img}" alt="Carta de ${M.nome}, ${M.estilo} do Nexus Quest" width="600" height="900" loading="lazy"></div>
+      <h3>${M.nome}</h3><small>${M.ic} ${M.estilo} · ${M.trilha}</small><p>${M.lema}</p></li>`).join("");
 
   // entradas suaves
   if (!reduzido && "IntersectionObserver" in window) {
