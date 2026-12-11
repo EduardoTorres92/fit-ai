@@ -10,3 +10,5 @@ landing/node_modules/
 landing/dist/
 console/node_modules/
 # console/dist entra no git: a Hostinger não roda o build do console no deploy
+
+dist-vercel/
