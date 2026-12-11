@@ -764,16 +764,18 @@
       setToolbar(null);
       if (loginModo) return telaLoginEmail();
       return `<section class="screen login">
-        <div class="login-photo"><img src="${A("login-hero.svg")}" alt="Mestres do Nexus Quest"></div>
-        <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
+        <div class="login-photo"><img src="${A("login-muralha.svg")}" alt="Mestres do Nexus Quest na muralha olhando a cidade à noite"></div>
+        <div class="login-topo">
+          <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
+          <h1>Seu treino virou uma quest.</h1>
+        </div>
         <div class="login-panel">
           <div class="top">
-            <h1>Seu treino virou uma quest.</h1>
             <button class="btn btn-google" id="google">${icon("google.svg", 16)}Fazer login com Google</button>
             <button class="btn btn-email" id="email-login">Entrar com e-mail e senha</button>
             <button class="visitante" id="visitante">Entrar como visitante</button>
           </div>
-          <small>©2026 Copyright Nexus Quest. Todos os direitos reservados</small>
+          <small>©2026 Nexus Quest</small>
         </div></section>`;
     },
 
@@ -6391,8 +6393,10 @@
   function telaLoginEmail() {
     const cad = loginModo === "cadastro";
     return `<section class="screen login">
-      <div class="login-photo"><img src="${A("login-hero.svg")}" alt=""></div>
-      <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
+      <div class="login-photo"><img src="${A("login-muralha.svg")}" alt=""></div>
+      <div class="login-topo">
+        <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
+      </div>
       <div class="login-panel form-mode">
         <div class="seg seg-login" role="tablist">
           <button type="button" role="tab" aria-selected="${!cad}" class="${cad ? "" : "on"}" data-modo="entrar">Entrar</button>
