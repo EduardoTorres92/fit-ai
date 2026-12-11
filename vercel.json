@@ -4,21 +4,42 @@
   "outputDirectory": "dist-vercel",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://fitai.eduardotorres-dev.com.br/api/:path*" },
-    { "source": "/console/:path*", "destination": "/console/index.html" },
-    { "source": "/coach/:path*", "destination": "/coach/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://fitai.eduardotorres-dev.com.br/api/:path*"
+    },
+    {
+      "source": "/console/:path*",
+      "destination": "/console/index.html"
+    },
+    {
+      "source": "/coach/:path*",
+      "destination": "/coach/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
-  ]
+  ],
+  "framework": null
 }
