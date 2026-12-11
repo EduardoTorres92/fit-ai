@@ -1,0 +1,12 @@
+# A Vercel publica so o site/app (public + console/coach via scripts/vercel-build.mjs).
+# A API continua no servidor atual; sem isto a Vercel tenta virar serverless a pasta api/.
+api/
+server.mjs
+landing/
+supabase/
+tools/
+docs/
+coach/src/
+console/src/
+node_modules/
+dist-vercel/
