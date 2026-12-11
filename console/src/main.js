@@ -38,7 +38,7 @@ function renderAcessoNegado(papeis) {
     <span class="wait-ico">🛡️</span>
     <h1>Console administrativo</h1>
     <p class="sign-sub">Só administradores entram aqui. ${coach ? "Você é coach — use a área do coach." : "Se você é coach, acesse a área dedicada."}</p>
-    <p><a class="btn btn-primary" href="/coach/">Abrir FIT.AI Coach</a></p>
+    <p><a class="btn btn-primary" href="/coach/">Abrir Nexus Quest Coach</a></p>
     <p><a class="btn btn-ghost" href="/app">Ir para o app</a></p>
     <button type="button" class="btn btn-ghost" id="btn-sair">Sair</button>
   </section></div>`;

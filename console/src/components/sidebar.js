@@ -31,13 +31,13 @@ export function renderSidebar({ user, rota }) {
   const nome = user?.user_metadata?.nome || user?.email?.split("@")[0] || "Admin";
   return `<aside class="csb" aria-label="Menu do console">
     <div class="csb-brand">
-      <img src="/assets/icone-64.png" width="36" height="36" alt="">
-      <div><strong>FIT.AI</strong><small>Console · Admin</small></div>
+      <img src="/assets/logo-nexus-quest.svg" width="36" height="36" alt="">
+      <div><strong>Nexus Quest</strong><small>Console · Admin</small></div>
     </div>
     <nav class="csb-nav">${navHtml(ADMIN_OPS, rota)}</nav>
     <div class="csb-foot">
       <p class="csb-user">${nome}</p>
-      <a class="csb-link" href="/app" style="margin-bottom:8px">App FIT.AI</a>
+      <a class="csb-link" href="/app" style="margin-bottom:8px">App Nexus Quest</a>
       <button type="button" class="csb-sair" id="btn-sair">Sair</button>
     </div>
   </aside>`;

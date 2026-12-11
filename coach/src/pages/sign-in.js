@@ -6,8 +6,8 @@ export function renderSignIn({ modo = "entrar", erro = "" }) {
       <img src="/assets/login-hero.webp" alt="" class="sign-photo">
     </div>
     <section class="sign-panel" aria-labelledby="sign-titulo">
-      <img src="/assets/icone-192.png" width="72" height="72" alt="FIT.AI" class="sign-logo">
-      <h1 id="sign-titulo">FIT.AI Coach</h1>
+      <img src="/assets/logo-nexus-quest.svg" width="72" height="72" alt="Nexus Quest" class="sign-logo">
+      <h1 id="sign-titulo">Nexus Quest Coach</h1>
       <p class="sign-sub">Alunos, planos, desafios e métricas do seu clã.</p>
       <div class="sign-tabs" role="tablist">
         <button type="button" role="tab" data-modo="entrar" aria-selected="${!cad}">Entrar</button>

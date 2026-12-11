@@ -58,7 +58,7 @@ export function painelHtml(p) {
       </div>
     </section>
     ${p.pro ? `<section class="painel-sec">
-      <h2>FIT.AI Pro</h2>
+      <h2>Nexus Quest Pro</h2>
       <p class="painel-sub">Ainda sem cobrança: mede o interesse. O Pro é liberado à mão em Usuários.</p>
       <div class="kp-grid">
         ${kpi("Viram a tela do Pro", p.pro.viram ?? 0)}
