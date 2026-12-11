@@ -30,7 +30,7 @@
   const hImg = $("[data-hero-sprite]"), hNome = $("[data-hero-nome]"), hEst = $("[data-hero-estilo]");
   const ROTA = [["ninja", "m", 0], ["gladiador", "f", 4], ["monge", "m", 6], ["batedor", "f", 8], ["berserker", "m", 9], ["ronin", "f", 9]];
   let hi = 0;
-  if (!reduzido) setInterval(() => {
+  if (hImg && hNome && hEst && !reduzido) setInterval(() => {
     if (document.hidden) return;
     hi = (hi + 1) % ROTA.length;
     const [e, g, c] = ROTA[hi], E = ESTILOS.find((x) => x.k === e);
@@ -70,7 +70,7 @@
 
   // entradas suaves
   if (!reduzido && "IntersectionObserver" in window) {
-    const alvos = $$(".secao__cab, .fase, .quest, .trilha, .coach__txt, .coach__tela, .faq details, .final__txt");
+    const alvos = $$(".secao__cab, .fase, .quest, .trilha, .coach__txt, .coach__tela, .faq details, .final__txt, .jogue__cartao, .goblin__carta, .goblin__txt");
     alvos.forEach((el) => el.classList.add("surge"));
     const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("on"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px" });
     alvos.forEach((el) => io.observe(el));
