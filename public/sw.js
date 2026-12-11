@@ -1,4 +1,4 @@
-/* FIT.AI — service worker: mostra o lembrete de água que chega por push, mesmo com o app fechado.
+/* Nexus Quest — service worker: mostra o lembrete de água que chega por push, mesmo com o app fechado.
    "Bebi" anota a água no app (abre ou foca a aba) e avisa o servidor para recomeçar a contagem. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -6,8 +6,8 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
-  if (d.tipo === "aviso") { // aviso do FIT.AI para todos
-    e.waitUntil(self.registration.showNotification(d.titulo || "FIT.AI", { body: d.corpo || "", icon: "assets/agua-192.png", badge: "assets/agua-96.png", tag: d.link ? `fitai-${d.link}` : "fitai-aviso", data: { aviso: true, link: d.link || "" } }));
+  if (d.tipo === "aviso") { // aviso do Nexus Quest para todos
+    e.waitUntil(self.registration.showNotification(d.titulo || "Nexus Quest", { body: d.corpo || "", icon: "assets/agua-192.png", badge: "assets/agua-96.png", tag: d.link ? `fitai-${d.link}` : "fitai-aviso", data: { aviso: true, link: d.link || "" } }));
     return;
   }
   const ml = d.ml || 300;

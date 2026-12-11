@@ -1,11 +1,12 @@
 {
-  "name": "FIT.AI — Seu personal com IA",
-  "short_name": "FIT.AI",
+  "name": "Nexus Quest — Seu treino virou uma quest",
+  "short_name": "Nexus Quest",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#0b0b0d",
   "theme_color": "#0b0b0d",
   "icons": [
+    { "src": "assets/logo-nexus-quest.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "maskable" }
