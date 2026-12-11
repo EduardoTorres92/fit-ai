@@ -1,4 +1,4 @@
-/* FIT.AI · página de entrada RPG: herói animado que troca de mestre, cartas dos mestres, evolução de classe e entradas suaves */
+/* FIT.AI · página de entrada RPG: herói animado que troca de mestre, cartas dos mestres e entradas suaves */
 (function () {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,25 +48,8 @@
   };
   desenharMestres();
   $$("[data-sexo]").forEach((b) => b.addEventListener("click", () => {
-    sexo = b.dataset.sexo; $$("[data-sexo]").forEach((x) => x.setAttribute("aria-pressed", x === b)); desenharMestres(); evo.g = sexo; evoDesenhar();
+    sexo = b.dataset.sexo; $$("[data-sexo]").forEach((x) => x.setAttribute("aria-pressed", x === b)); desenharMestres();
   }));
-
-  // evolução: estilo + classe
-  const evo = { e: "ninja", g: "m", i: 0 };
-  const eImg = $("[data-evo-sprite]"), eCarta = $("[data-evo-carta]"), eNome = $("[data-evo-nome]"), eNivel = $("[data-evo-nivel]"), eRange = $("[data-evo-range]");
-  const eChips = $("[data-evo-estilos]");
-  eChips.innerHTML = ESTILOS.map((E) => `<button type="button" data-evo-e="${E.k}" aria-pressed="${E.k === evo.e}">${E.ic} ${E.nome}</button>`).join("");
-  function evoDesenhar() {
-    const E = ESTILOS.find((x) => x.k === evo.e), [slug, nome] = CLASSES[evo.i];
-    trocar(eImg, sprite(evo.e, evo.g, evo.i), `${E[evo.g]} como ${nome}`);
-    eCarta.src = `./assets/estilos/niveis/${evo.e}-${evo.g}-${slug}.webp`; eCarta.alt = `Carta ${E.nome} ${nome}`;
-    eNome.textContent = nome; eNivel.textContent = `Níveis ${evo.i * 5 + 1} a ${evo.i * 5 + 5} · ${E[evo.g]}`;
-    $$("[data-evo-e]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.evoE === evo.e));
-  }
-  eChips.addEventListener("click", (ev) => { const b = ev.target.closest("[data-evo-e]"); if (b) { evo.e = b.dataset.evoE; evoDesenhar(); } });
-  eRange.addEventListener("input", () => { evo.i = Number(eRange.value); evoDesenhar(); });
-  // o personagem do palco só carrega quando a seção chega perto da tela
-  new IntersectionObserver(([en], o) => { if (en.isIntersecting) { evoDesenhar(); o.disconnect(); } }, { rootMargin: "400px" }).observe($("[data-evo]"));
 
   // entradas suaves
   if (!reduzido && "IntersectionObserver" in window) {
