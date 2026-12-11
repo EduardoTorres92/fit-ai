@@ -1,4 +1,4 @@
-/* Por dentro do app: seis telas do FIT.AI em molduras de celular; no celular, um trilho que rola de lado. */
+/* Por dentro do app: seis telas do Nexus Quest em molduras de celular; no celular, um trilho que rola de lado. */
 .telas__cabeca { position: relative; }
 .vaga--telas {
   position: absolute; right: calc(40 * var(--su)); top: calc(-56 * var(--su));

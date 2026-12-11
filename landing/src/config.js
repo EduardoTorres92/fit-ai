@@ -1,4 +1,4 @@
-// Conteúdo da landing do FIT.AI: a semana de exemplo do Coach.
+// Conteúdo da landing do Nexus Quest: a semana de exemplo do Coach.
 export const CONFIG = {
   // WhatsApp que recebe o pedido de aula experimental: só números, com 55 e o DDD ("5511999990000").
   // Vazio (a demo), o formulário só mostra a mensagem de pedido anotado.
@@ -32,7 +32,7 @@ export const CONFIG = {
     ],
     sab: [
       ['01', 'Corrida leve e constante', 'Longão · Corrida', '60 min'],
-      ['02', 'Mande o print da corrida', 'XP · FIT.AI', '1 min'],
+      ['02', 'Mande o print da corrida', 'XP · Nexus Quest', '1 min'],
     ],
   },
 };
