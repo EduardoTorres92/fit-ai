@@ -764,7 +764,7 @@
       setToolbar(null);
       if (loginModo) return telaLoginEmail();
       return `<section class="screen login">
-        <div class="login-photo"><img src="${A("login-hero.jpg")}" alt="Atleta fazendo flexão"></div>
+        <div class="login-photo"><img src="${A("login-hero.svg")}" alt="Mestres do Nexus Quest"></div>
         <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
         <div class="login-panel">
           <div class="top">
@@ -6391,7 +6391,7 @@
   function telaLoginEmail() {
     const cad = loginModo === "cadastro";
     return `<section class="screen login">
-      <div class="login-photo"><img src="${A("login-hero.jpg")}" alt=""></div>
+      <div class="login-photo"><img src="${A("login-hero.svg")}" alt=""></div>
       <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
       <div class="login-panel form-mode">
         <div class="seg seg-login" role="tablist">
