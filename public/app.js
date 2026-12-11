@@ -715,15 +715,15 @@
       if (loginModo) return telaLoginEmail();
       return `<section class="screen login">
         <div class="login-photo"><img src="${A("login-hero.jpg")}" alt="Atleta fazendo flexão"></div>
-        <img class="login-logo" src="assets/icone-192.png" width="88" height="88" alt="FIT.AI">
+        <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
         <div class="login-panel">
           <div class="top">
-            <h1>O app que vai transformar a forma como você treina.</h1>
+            <h1>Seu treino virou uma quest.</h1>
             <button class="btn btn-google" id="google">${icon("google.svg", 16)}Fazer login com Google</button>
             <button class="btn btn-email" id="email-login">Entrar com e-mail e senha</button>
             <button class="visitante" id="visitante">Entrar como visitante</button>
           </div>
-          <small>©2026 Copyright FIT.AI. Todos os direitos reservados</small>
+          <small>©2026 Copyright Nexus Quest. Todos os direitos reservados</small>
         </div></section>`;
     },
 
@@ -5822,7 +5822,7 @@
     const cad = loginModo === "cadastro";
     return `<section class="screen login">
       <div class="login-photo"><img src="${A("login-hero.jpg")}" alt=""></div>
-      <img class="login-logo" src="assets/icone-192.png" width="88" height="88" alt="FIT.AI">
+      <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
       <div class="login-panel form-mode">
         <div class="seg seg-login" role="tablist">
           <button type="button" role="tab" aria-selected="${!cad}" class="${cad ? "" : "on"}" data-modo="entrar">Entrar</button>
