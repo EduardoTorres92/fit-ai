@@ -34,7 +34,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </aside>`}function Ko({modo:e=`entrar`,erro:t=``}){let n=e===`cadastro`;return`<div class="sign-wrap">
     <div class="sign-visual" aria-hidden="true">
       <div class="sign-glow"></div>
-      <img src="/assets/login-hero.webp" alt="" class="sign-photo">
+      <img src="/assets/login-hero.svg" alt="" class="sign-photo">
     </div>
     <section class="sign-panel" aria-labelledby="sign-titulo">
       <img src="/assets/logo-nexus-quest.svg" width="72" height="72" alt="Nexus Quest" class="sign-logo">
