@@ -7,14 +7,14 @@
   const rolar = () => topo.classList.toggle("solido", scrollY > 30);
   addEventListener("scroll", rolar, { passive: true }); rolar();
 
-  // cartas dos mestres: só os seis da arte, sem alternância mestres/mestras
+  // cartas dos mestres: seis cartões, com Zion e Kaya juntos na carta dos Batedores
   const MESTRES = [
     { nome: "Orion", ic: "🛡️", estilo: "Gladiador", trilha: "Academia", lema: "Arena, carga e glória.", img: "./assets/orion-carta.svg" },
     { nome: "Mei", ic: "🥋", estilo: "Monge", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita.", img: "./assets/estilos/monge-f.webp" },
     { nome: "Takeshi", ic: "⚔️", estilo: "Ronin", trilha: "Híbridos", lema: "Sem mestre, sem caminho único.", img: "./assets/estilos/ronin-m.webp" },
+    { nome: "Kenji", ic: "🥷", estilo: "Ninja", trilha: "Artes marciais e agilidade", lema: "Silêncio, velocidade e precisão em cada golpe.", img: "./assets/kenji-carta.svg" },
+    { nome: "Zion e Kaya", ic: "🏹", estilo: "Batedores", trilha: "Corrida", lema: "O Caminho da Águia, um quilômetro de cada vez.", img: "./assets/batedores-carta.svg" },
     { nome: "Freya", ic: "🪓", estilo: "Berserker", trilha: "Cross", lema: "Fúria nórdica em cada WOD.", img: "./assets/estilos/berserker-f.webp" },
-    { nome: "Zion", ic: "🏹", estilo: "Batedor", trilha: "Corrida", lema: "Os primeiros a chegar, os últimos a cansar.", img: "./assets/estilos/batedor-m.webp" },
-    { nome: "Kaya", ic: "🏹", estilo: "Batedora", trilha: "Corrida", lema: "O Caminho da Águia, um quilômetro de cada vez.", img: "./assets/estilos/batedor-f.webp" },
   ];
   const lista = $("[data-mestres]");
   if (lista) lista.innerHTML = MESTRES.map((M) => `<li class="mestre surge on">
