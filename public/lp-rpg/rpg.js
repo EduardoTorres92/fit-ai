@@ -13,7 +13,7 @@
     { nome: "Mei", ic: "🥋", estilo: "Monge", trilha: "Calistenia", lema: "Calma, controle, cada repetição perfeita.", img: "./assets/mei-carta.svg" },
     { nome: "Takeshi", ic: "⚔️", estilo: "Ronin", trilha: "Híbridos", lema: "Sem mestre, sem caminho único.", img: "./assets/takeshi-carta.svg" },
     { nome: "Kenji", ic: "🥷", estilo: "Ninja", trilha: "Artes marciais e agilidade", lema: "Silêncio, velocidade e precisão em cada golpe.", img: "./assets/kenji-carta.svg" },
-    { nome: "Zion e Kaya", ic: "🏹", estilo: "Batedores", trilha: "Corrida", lema: "O Caminho da Águia, um quilômetro de cada vez.", img: "./assets/batedores-carta.svg" },
+    { nome: "Zion e Kaya", ic: "🏹", estilo: "Batedores", trilha: "Corrida", lema: "O Caminho da Águia, um quilômetro de cada vez.", img: "./assets/zion-kaya-carta.svg" },
     { nome: "Freya", ic: "🪓", estilo: "Berserker", trilha: "Cross", lema: "Fúria nórdica em cada WOD.", img: "./assets/freya-carta.svg" },
   ];
   const lista = $("[data-mestres]");
