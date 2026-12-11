@@ -1,4 +1,4 @@
-/* FIT.AI — caderno de treino de calistenia (HTML/CSS/JS puro) */
+/* Nexus Quest — caderno de treino de calistenia (HTML/CSS/JS puro) */
 (() => {
   "use strict";
 
@@ -449,7 +449,7 @@
       const s = l.sets[e.id], u = UN[e.un];
       return e.un === "tiro" ? `${e.nome}: ${s.map((n) => n + "s").join(" · ")} (melhor ${Math.min(...s)}s)` : `${e.nome}: ${s.join("+")}${u ? " " + u : ""} = ${soma(s)}${u}`;
     });
-    return [`${t.titulo} — ${nomeSemana(l.w)}`, ...linhas, l.dur ? `Tempo: ${fmtDur(l.dur)}` : "", "Registrado no FIT.AI 🔥"].filter(Boolean).join("\n");
+    return [`${t.titulo} — ${nomeSemana(l.w)}`, ...linhas, l.dur ? `Tempo: ${fmtDur(l.dur)}` : "", "Registrado no Nexus Quest 🔥"].filter(Boolean).join("\n");
   }
 
   /* ---------- Helpers ---------- */
@@ -499,7 +499,7 @@
     if (!window.CircularNav) return;
     const itens = MENU_ITENS();
     menuNav = window.CircularNav.criar({
-      itens, label: "Navegação do Fit.ai", closeLabel: "Fechar navegação",
+      itens, label: "Navegação do Nexus Quest", closeLabel: "Fechar navegação",
       onNavigate: (item, e) => {
         if (item.tab === "coach") { e.preventDefault(); setTimeout(() => openChat(), 420); }
       },
@@ -715,15 +715,15 @@
       if (loginModo) return telaLoginEmail();
       return `<section class="screen login">
         <div class="login-photo"><img src="${A("login-hero.jpg")}" alt="Atleta fazendo flexão"></div>
-        <img class="login-logo" src="assets/icone-192.png" width="88" height="88" alt="FIT.AI">
+        <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
         <div class="login-panel">
           <div class="top">
-            <h1>O app que vai transformar a forma como você treina.</h1>
+            <h1>Seu treino virou uma quest.</h1>
             <button class="btn btn-google" id="google">${icon("google.svg", 16)}Fazer login com Google</button>
             <button class="btn btn-email" id="email-login">Entrar com e-mail e senha</button>
             <button class="visitante" id="visitante">Entrar como visitante</button>
           </div>
-          <small>©2026 Copyright FIT.AI. Todos os direitos reservados</small>
+          <small>©2026 Copyright Nexus Quest. Todos os direitos reservados</small>
         </div></section>`;
     },
 
@@ -761,7 +761,7 @@
       return `<section class="screen has-toolbar">
         <div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
           <div class="banner-bg"><img class="plano-img" src="${A("banner-plano.jpg")}" alt=""></div>
-          <span class="logo-txt">Fit.ai</span>
+          <span class="logo-txt">Nexus Quest</span>
           <div class="plano-title">
             <span class="pill blue">${icon("goal.svg", 16)}${esc(NOME_PROG)}</span>
             <h1>Plano de Treino</h1>
@@ -811,7 +811,7 @@
       setToolbar("evolucao");
       const seq = sequencia();
       return `<section class="screen has-toolbar">
-        <header class="header"><span class="logo-txt dark">Fit.ai</span></header>
+        <header class="header"><span class="logo-txt dark">Nexus Quest</span></header>
         ${evoSwitch("eu")}
         <div style="padding:16px 20px 0">
           <div class="streak">
@@ -854,7 +854,7 @@
       const w = semanaDe(hoje);
       const P = S.perfil;
       return `<section class="screen has-toolbar">
-        <header class="header"><span class="logo-txt dark">Fit.ai</span></header>
+        <header class="header"><span class="logo-txt dark">Nexus Quest</span></header>
         <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
           <div class="profile">
             <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(meuNivel().slug)}" alt="" aria-hidden="true"></button>
@@ -1132,7 +1132,7 @@
   }
   const iaBanner = (pk, titulo, selo) => `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
       <div class="banner-bg"><img class="plano-img" src="${A(IA[pk].banner)}" alt=""></div>
-      <span class="logo-txt">Fit.ai</span>
+      <span class="logo-txt">Nexus Quest</span>
       <div class="plano-title"><span class="pill blue">${icon("goal.svg", 16)}${esc(selo)}</span><h1>${esc(titulo)}</h1></div></div>`;
 
   /* ---------- Entrevista no chat do Coach ---------- */
@@ -2872,7 +2872,7 @@
     if (S.aguaLembrete?.canal === "telegram" && S.aguaLembrete.on) tgApi("agua", { on: false }).catch(() => {});
     if (!pushOk()) {
       L.push = false; S.aguaLembrete = L; save(); render();
-      toast(/iphone|ipad/i.test(navigator.userAgent) ? "No iPhone, adicione o FIT.AI à tela de início (Compartilhar → Adicionar à Tela de Início) para receber notificações. Por enquanto aviso só com o app aberto." : "Este navegador não recebe notificações. Vou avisar enquanto o app estiver aberto.", 6000);
+      toast(/iphone|ipad/i.test(navigator.userAgent) ? "No iPhone, adicione o Nexus Quest à tela de início (Compartilhar → Adicionar à Tela de Início) para receber notificações. Por enquanto aviso só com o app aberto." : "Este navegador não recebe notificações. Vou avisar enquanto o app estiver aberto.", 6000);
       return;
     }
     const perm = await Notification.requestPermission();
@@ -2945,7 +2945,7 @@
     const tot = aguaHoje(), pct = Math.min(100, Math.round((tot / M.agua) * 100)), copos = S.agua?.[hojeKey] || [];
     const sel = (nome, ops, v) => `<select name="${nome}">${ops.map(([val, txt]) => `<option value="${esc(val)}"${String(v ?? "") === String(val) ? " selected" : ""}>${esc(txt)}</option>`).join("")}</select>`;
     return `<section class="screen has-toolbar">
-      <header class="header"><span class="logo-txt dark">Fit.ai</span></header>
+      <header class="header"><span class="logo-txt dark">Nexus Quest</span></header>
       <div class="section nutri">
         <div class="sec-head"><h2>Água de hoje</h2><span>${copos.length} ${copos.length === 1 ? "copo" : "copos"}</span></div>
         <div class="agua-card">
@@ -2965,7 +2965,7 @@
           <button class="btn btn-blue" type="submit">${L.on ? "Salvar lembrete" : L.canal === "telegram" && S.tg?.ligado ? "Ligar lembrete no Telegram" : "Ligar lembrete no celular"}</button>
           ${L.on ? `<button class="btn btn-outline" type="button" data-agua-desligar>Desligar lembrete</button>` : ""}
         </form>
-        <p class="note">${L.on && L.canal === "telegram" ? "Os lembretes chegam no Telegram. Toque em <b>Bebi</b> na mensagem para anotar; a água entra aqui quando você abrir o app." : L.on && L.push ? "As notificações chegam mesmo com o app fechado. Toque em <b>Bebi</b> na notificação para anotar." : L.on ? "Este aparelho só recebe o aviso com o app aberto." : "O celular vai pedir permissão para mostrar notificações."}${/iphone|ipad/i.test(navigator.userAgent) ? " No iPhone, as notificações só funcionam com o FIT.AI adicionado à tela de início." : ""}</p>
+        <p class="note">${L.on && L.canal === "telegram" ? "Os lembretes chegam no Telegram. Toque em <b>Bebi</b> na mensagem para anotar; a água entra aqui quando você abrir o app." : L.on && L.push ? "As notificações chegam mesmo com o app fechado. Toque em <b>Bebi</b> na notificação para anotar." : L.on ? "Este aparelho só recebe o aviso com o app aberto." : "O celular vai pedir permissão para mostrar notificações."}${/iphone|ipad/i.test(navigator.userAgent) ? " No iPhone, as notificações só funcionam com o Nexus Quest adicionado à tela de início." : ""}</p>
       </div>
       <div class="section">
         <div class="sec-head"><h2>Suas metas de hoje</h2><span>estimativa</span></div>
@@ -3084,7 +3084,7 @@
     return `<section class="screen has-toolbar">
       <div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
         <div class="banner-bg"><img class="plano-img" src="${A(P.banner || "banner-home.jpg")}" alt=""></div>
-        <span class="logo-txt">Fit.ai</span>
+        <span class="logo-txt">Nexus Quest</span>
         <div class="plano-title"><span class="pill blue">${icon("goal.svg", 16)}${esc(P.selo || "")}</span><h1>${esc(P.nome)}</h1></div>
       </div>
       ${progSwitch(p)}
@@ -4311,7 +4311,7 @@
   const carregarImg = (src) => new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
   // Gera a imagem: "carta" (só a carta) ou "story" (1080x1920 com nome, nível e números reais, para Instagram/WhatsApp)
   async function cartaExportar(e, ci, modo) {
-    const [slug, nome] = CLASSES[ci], E = ESTILOS[e], arq = `fitai-${e}-${slug}`;
+    const [slug, nome] = CLASSES[ci], E = ESTILOS[e], arq = `nexus-quest-${e}-${slug}`;
     try {
       const img = await carregarImg(cartaDe(e, slug));
       const c = document.createElement("canvas"), x = c.getContext("2d");
@@ -4334,14 +4334,14 @@
         x.fillStyle = "#ffffff"; x.font = `800 60px ${fonte}`; x.fillText(nomeCompleto().split(" ")[0], W / 2, cy + ch + 110);
         x.fillStyle = "#b9c3ff"; x.font = `600 36px ${fonte}`;
         x.fillText(k.treinos ? `Nível ${n.nivel} · ${k.treinos} ${k.treinos === 1 ? "treino" : "treinos"} · ${k.dias} ${k.dias === 1 ? "dia" : "dias"} de treino` : `Nível ${n.nivel}`, W / 2, cy + ch + 170);
-        x.fillStyle = "#ffd76a"; x.font = `700 32px ${fonte}`; x.fillText("FIT.AI · fitai.eduardotorres-dev.com.br", W / 2, H - 90);
+        x.fillStyle = "#ffd76a"; x.font = `700 32px ${fonte}`; x.fillText("NEXUS QUEST · fitai.eduardotorres-dev.com.br", W / 2, H - 90);
       }
       const tipo = modo === "carta" ? "image/png" : "image/jpeg";
       const blob = await new Promise((ok) => c.toBlob(ok, tipo, 0.92));
       if (!blob) throw new Error("imagem");
       const file = new File([blob], `${arq}.${modo === "carta" ? "png" : "jpg"}`, { type: tipo });
       if (modo === "story" && navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: "FIT.AI", text: `Minha carta ${E.nome} ${nome} no FIT.AI 🃏` }); return; } catch (err) { if (err?.name === "AbortError") return; }
+        try { await navigator.share({ files: [file], title: "Nexus Quest", text: `Minha carta ${E.nome} ${nome} no Nexus Quest 🃏` }); return; } catch (err) { if (err?.name === "AbortError") return; }
       }
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -4665,8 +4665,8 @@
   }
   function convidar(g) {
     const link = `${location.origin}/#/grupo/entrar/${g.codigo}`;
-    const txt = `Bora treinar comigo no FIT.AI? 💪 Entra na guilda "${g.nome}": ${link} (código ${g.codigo})`;
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "FIT.AI", text: txt }).catch(() => {});
+    const txt = `Bora treinar comigo no Nexus Quest? 💪 Entra na guilda "${g.nome}": ${link} (código ${g.codigo})`;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "Nexus Quest", text: txt }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Convite copiado. Cole no WhatsApp. 📲"), () => prompt("Copie o convite:", txt));
     else prompt("Copie o convite:", txt);
   }
@@ -4756,7 +4756,7 @@
     setToolbar("evolucao");
     if (p1 === "entrar" && p2) { setTimeout(() => entrarComCodigo(p2), 0); return `<section class="screen has-toolbar"><p class="note" style="padding:40px 20px">Entrando na guilda…</p></section>`; }
     if (p1 === "membro" && p2 && uid && G.grupos) return telaMembro(p2);
-    const head = `<header class="header"><span class="logo-txt dark">Fit.ai</span></header>${evoSwitch("grupo")}`;
+    const head = `<header class="header"><span class="logo-txt dark">Nexus Quest</span></header>${evoSwitch("grupo")}`;
     if (!uid) return `<section class="screen has-toolbar">${head}<div class="section">
       <p class="note">As guildas juntam amigos num ranking de treinos, tempo, sequência, Max Out e água. Para participar, entre com uma conta.</p>
       <button class="btn btn-blue" id="ir-login" style="width:100%">Entrar ou criar conta</button></div></section>`;
@@ -5822,7 +5822,7 @@
     const cad = loginModo === "cadastro";
     return `<section class="screen login">
       <div class="login-photo"><img src="${A("login-hero.jpg")}" alt=""></div>
-      <img class="login-logo" src="assets/icone-192.png" width="88" height="88" alt="FIT.AI">
+      <img class="login-logo" src="assets/logo-nexus-quest.svg" width="88" height="88" alt="Nexus Quest">
       <div class="login-panel form-mode">
         <div class="seg seg-login" role="tablist">
           <button type="button" role="tab" aria-selected="${!cad}" class="${cad ? "" : "on"}" data-modo="entrar">Entrar</button>
@@ -6312,7 +6312,7 @@
     } else if (t.id === "resumo") {
       const txt = resumoTreino(hojeKey);
       const ok = () => toast("Resumo copiado. Cole na descrição da atividade ou peça ao Claude para postar.");
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "Treino FIT.AI", text: txt }).catch(() => {});
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "Treino Nexus Quest", text: txt }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, () => prompt("Copie o resumo:", txt));
       else prompt("Copie o resumo:", txt);
     } else if (t.dataset.del !== undefined) {
@@ -6341,7 +6341,7 @@
     } else if (t.id === "exportar") {
       const blob = new Blob([JSON.stringify({ app: "fitai", versao: 1, inicio: S.inicio, perfil: S.perfil, logs: S.logs, ...Object.fromEntries(VKEYS.map((p) => [p, S[p]])), ...Object.fromEntries(IAK.map((k) => [k, S[k]])), conquistas: S.conquistas || {} }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = `fitai-backup-${hojeKey}.json`; a.click();
+      a.href = URL.createObjectURL(blob); a.download = `nexus-quest-backup-${hojeKey}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } else if (t.id === "importar") {
       $("#arquivo").click();
@@ -6911,7 +6911,7 @@
     }
     if (t.includes("comec") || t.includes("nivel") || t.includes("qual programa") || t.includes("qual treino") || t.includes("iniciante") || t.includes("proximo programa")) {
       const r = recomendado(S.nivel || "Iniciante");
-      return { html: `O caminho natural no FIT.AI é <b>${esc(caminhoTxt())}</b>.<br>${TRILHA.map((x, i) => `${i + 1}. <b>${esc(x.nome)}</b> (${esc(x.nivel)}): ${esc(x.sobre)}`).join("<br>")}<br><br>${S.nivel ? `Pelo seu nível (${esc(S.nivel)}), comece pelo <b>${esc(r.nome)}</b>.` : `Começando ou voltando? Vá de <b>${esc(TRILHA[0].nome)}</b>.`} Prefere academia? O <b>${esc(HIPER.nome)}</b> monta um treino de musculação só para você. E a <b>${esc(C21.nome)}</b> monta circuitos de calistenia no seu nível. Para trocar: Perfil → Seu programa principal.` };
+      return { html: `O caminho natural no Nexus Quest é <b>${esc(caminhoTxt())}</b>.<br>${TRILHA.map((x, i) => `${i + 1}. <b>${esc(x.nome)}</b> (${esc(x.nivel)}): ${esc(x.sobre)}`).join("<br>")}<br><br>${S.nivel ? `Pelo seu nível (${esc(S.nivel)}), comece pelo <b>${esc(r.nome)}</b>.` : `Começando ou voltando? Vá de <b>${esc(TRILHA[0].nome)}</b>.`} Prefere academia? O <b>${esc(HIPER.nome)}</b> monta um treino de musculação só para você. E a <b>${esc(C21.nome)}</b> monta circuitos de calistenia no seu nível. Para trocar: Perfil → Seu programa principal.` };
     }
     if (t.includes("programa") || t.includes("funciona") || t.includes("semana")) {
       return { html: `O <b>${esc(NOME_PROG)}</b> tem ${PROGRAMA.length} semanas: ${PROGRAMA.map((s, i) => `<b>${i + 1}. ${s.nome}</b>`).join(", ")}. Você está na <b>Semana ${Math.max(0, semanaDe(hoje)) + 1}</b>${cicloDe(hoje) > 1 ? ` do ciclo ${cicloDe(hoje)}` : ""}. ${esc(CICLO)} Só aumente a dificuldade quando ficar claramente fácil.` };
@@ -7323,9 +7323,9 @@
   // Pop-up do convite de dupla ao abrir o app (uma vez por abertura, até a pessoa responder)
   function d7PopupConvite() {
     if (!uid || document.getElementById("dupla-pop") || location.hash.startsWith("#/recruta")) return;
-    const id = d7Convites().find((x) => { try { return sessionStorage.getItem(`fitai-pop-${x}-${d7Cfg(x).d7?.convidou}`) !== "1"; } catch { return true; } });
+    const id = d7Convites().find((x) => { try { return sessionStorage.getItem(`nexus-quest-pop-${x}-${d7Cfg(x).d7?.convidou}`) !== "1"; } catch { return true; } });
     if (!id) return;
-    try { sessionStorage.setItem(`fitai-pop-${id}-${d7Cfg(id).d7?.convidou}`, "1"); } catch {}
+    try { sessionStorage.setItem(`nexus-quest-pop-${id}-${d7Cfg(id).d7?.convidou}`, "1"); } catch {}
     const D = D7.recruta, ocupado = d7Ocupado(), dl = document.createElement("dialog");
     dl.id = "dupla-pop"; dl.className = "dupla-pop";
     dl.innerHTML = `<div class="dp-arte"><img src="${A("dupla-desafio.webp")}" alt=""><span class="dp-av">${avatar(pfDe(id), 64)}</span></div>
@@ -8530,7 +8530,7 @@
         <h1 class="lj-titulo rp-rebites">Mercado</h1>
         ${lojaFala(MERC_FALA[mercCat] || "Arsenal completo na barraca. Escolha bem, aventureiro.", " na-cena")}</header>
       ${lojaVitrine("mk")}
-      <p class="mk-nota">Links de afiliado: o FIT.AI ganha uma comissão e o preço para você não muda. Suplemento só com orientação de um nutricionista.</p>
+      <p class="mk-nota">Links de afiliado: o Nexus Quest ganha uma comissão e o preço para você não muda. Suplemento só com orientação de um nutricionista.</p>
     </section>`;
   };
   // Na mesma tela, cada equipamento aparece só no primeiro exercício que o usa (sem repetir a chamada em todo card)
@@ -8812,7 +8812,7 @@
       const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
       c.getContext("2d").drawImage(bmp, 0, 0);
       const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
-      return blob ? new File([blob], `fitai-incursao-${k}.jpg`, { type: "image/jpeg" }) : null;
+      return blob ? new File([blob], `nexus-quest-incursao-${k}.jpg`, { type: "image/jpeg" }) : null;
     } catch { return null; }
   }
   const INC_ARQ = {};
@@ -8822,7 +8822,7 @@
     const e = incEstado(i), x = e.x, g = i.cla ? null : (G.grupos || []).find((gg) => gg.id === i.grupo_id);
     const link = i.cla ? `${location.origin}/#/cla` : `${location.origin}/#/grupo/missoes/${i.grupo_id}`;
     const falta = Math.max(0, i.hp - e.dano);
-    const txt = `👹 ${x.nome} invadiu ${i.cla ? `o ${CLAS[i.cla]?.nome || "clã"}` : `a guilda${g ? ` "${g.nome}"` : ""}`}! Faltam ${incFmt(x, falta)} para derrubar o chefe e ${e.diasRest === 1 ? "hoje é o último dia" : `restam ${e.diasRest} dias`}. ${i.modo === "dupla" ? "Bora fechar essa dupla" : "Entra e ataca comigo"} no FIT.AI ⚔️ ${link}${g ? `\nAinda não está na guilda? Código ${g.codigo}` : ""}`;
+    const txt = `👹 ${x.nome} invadiu ${i.cla ? `o ${CLAS[i.cla]?.nome || "clã"}` : `a guilda${g ? ` "${g.nome}"` : ""}`}! Faltam ${incFmt(x, falta)} para derrubar o chefe e ${e.diasRest === 1 ? "hoje é o último dia" : `restam ${e.diasRest} dias`}. ${i.modo === "dupla" ? "Bora fechar essa dupla" : "Entra e ataca comigo"} no Nexus Quest ⚔️ ${link}${g ? `\nAinda não está na guilda? Código ${g.codigo}` : ""}`;
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       // Com arte: manda a carta junto (em JPEG, que o WhatsApp aceita sempre); sem suporte a arquivo, só o texto
       const f = INC_ARQ[incArteKey(i.chefe) || i.chefe]; // preparado quando o card apareceu: o Safari só abre o compartilhar logo depois do toque
@@ -9201,7 +9201,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     const sp = meuSprite(), n = meuNivel();
     return `<div class="banner com-sprite" style="--grad: linear-gradient(242.47deg, rgba(0,0,0,0) 34.46%, #000 100%)">
           <div class="banner-bg"><img class="home-img" src="${A("banner-home-cena.jpg")}" alt=""><img class="home-sprite" src="${sp}" alt="${esc(n.classe)} animado"></div>
-          <span class="logo-txt">Fit.ai</span>
+          <span class="logo-txt">Nexus Quest</span>
           <div class="banner-row">
             <div class="hello"><h1>Olá, ${esc(primeiroNome())}</h1><p>${sub}</p></div>
             <a class="btn btn-blue" href="${linkBora(w, d)}">Bora!</a>
