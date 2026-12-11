@@ -109,9 +109,28 @@ const VERSAO = Date.now().toString(36);
 const VERSIONADO = /^(.*?)\/v-[a-z0-9]+(\/.*)$/;
 const versionar = (html) => html.replace(/(<(?:script|link)\b[^>]*?\s(?:src|href)=")(?!https?:|\/\/|data:|#)([^"]+\.(?:js|css))"/g, `$1v-${VERSAO}/$2"`);
 
+// Domínio antigo -> novo: quem tem o link antigo cai no site novo (Vercel), mantendo caminho e query.
+// 302 (temporário) enquanto a migração é validada: 301 fica guardado no navegador e é difícil de reverter.
+// Não redireciona: /api/* (backend continua aqui; a Vercel reescreve /api para cá), /.well-known/*
+// (verificações futuras), /sw.js (service worker do PWA antigo precisa atualizar nesta origem),
+// métodos que não são GET/HEAD e qualquer Host diferente do domínio antigo (localhost/dev, sem loop).
+const DOMINIO_ANTIGO = "fitai.eduardotorres-dev.com.br";
+const DOMINIO_NOVO = "https://nexus-quest-omega.vercel.app";
+const SEM_REDIRECT = [/^\/api(\/|$)/, /^\/.well-known(\/|$)/, /^\/sw\.js$/];
+function redirecionarDominioAntigo(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+  const host = String(req.headers.host || "").split(":")[0].toLowerCase();
+  if (host !== DOMINIO_ANTIGO) return false;
+  if (SEM_REDIRECT.some((r) => r.test(url.pathname))) return false;
+  res.writeHead(302, { ...SEGURANCA, location: DOMINIO_NOVO + url.pathname + url.search, "cache-control": "no-store" });
+  res.end();
+  return true;
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    if (redirecionarDominioAntigo(req, res, url)) return;
     const funcao = ROTAS[url.pathname];
     if (funcao) { await chamaFuncao(funcao, req, res); return; }
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, SEGURANCA).end(); return; }
