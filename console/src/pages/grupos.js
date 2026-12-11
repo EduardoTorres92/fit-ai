@@ -8,7 +8,7 @@ const LIMITE_GRATIS = 2;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const data = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 const ERROS = {
-  email_nao_encontrado: "Não achei ninguém com esse e-mail no FIT.AI. A pessoa precisa ter uma conta.",
+  email_nao_encontrado: "Não achei ninguém com esse e-mail no Nexus Quest. A pessoa precisa ter uma conta.",
   remover_dono: "Essa pessoa é a dona do grupo. Passe o grupo para outro membro antes de removê-la.",
   nao_e_membro: "Só um membro do grupo pode virar dono.",
   nome_vazio: "Dê um nome ao grupo.",

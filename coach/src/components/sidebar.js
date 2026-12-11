@@ -22,7 +22,7 @@ export function renderSidebar({ user, rota, equipe }) {
   ).join("");
   const nome = nomeDaConta(user);
   return `<aside class="cfx-side" aria-label="Menu do coach">
-    <a class="cfx-logo cfx-sprite" href="#/coach" aria-label="FIT.AI"></a>
+    <a class="cfx-logo" href="#/coach" aria-label="Nexus Quest" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit"><img src="/assets/logo-nexus-quest.svg" width="44" height="44" alt=""><strong>Nexus Quest</strong></a>
     <nav class="cfx-nav">${nav}</nav>
     <a class="cfx-pro" href="#/coach/config"><img src="${F}crown.svg" width="26" height="26" alt=""><span>Modo Pro</span></a>
     <div class="cfx-perfil">
