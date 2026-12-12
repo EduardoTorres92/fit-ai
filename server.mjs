@@ -25,6 +25,9 @@ const { default: corrida } = await import("./api/functions/corrida.mjs");
 const { default: dupla } = await import("./api/functions/dupla.mjs");
 const { default: conta } = await import("./api/functions/conta.mjs");
 const { default: mestreArte } = await import("./api/functions/mestre-arte.mjs");
+const { default: progresso } = await import("./api/functions/progresso.mjs");
+const { default: treinos } = await import("./api/functions/treinos.mjs");
+const { default: saude } = await import("./api/functions/saude.mjs");
 const { iniciarTelegram } = await import("./api/lib/telegram.mjs");
 const { iniciarAgendador } = await import("./api/lib/agua.mjs");
 
@@ -34,7 +37,7 @@ const COACH_RAIZ = fileURLToPath(new URL("./coach/dist/", import.meta.url));
 const CONSOLE_PREFIX = "/console";
 const COACH_PREFIX = "/coach";
 const PORTA = Number(process.env.PORT) || 3000;
-const ROTAS = { "/api/auth": auth, "/api/coach": coach, "/api/videos": videos, "/api/hiper": hiper, "/api/agua": agua, "/api/wod": wod, "/api/evolucao": evolucao, "/api/telegram": telegram, "/api/desafio": desafio, "/api/corrida": corrida, "/api/dupla": dupla, "/api/conta": conta, "/api/mestre-arte": mestreArte };
+const ROTAS = { "/api/auth": auth, "/api/coach": coach, "/api/videos": videos, "/api/hiper": hiper, "/api/agua": agua, "/api/wod": wod, "/api/evolucao": evolucao, "/api/telegram": telegram, "/api/desafio": desafio, "/api/corrida": corrida, "/api/dupla": dupla, "/api/conta": conta, "/api/mestre-arte": mestreArte, "/api/v1/me/progress": progresso, "/api/v1/me/workouts": treinos, "/api/v1/health": saude };
 const MAX_CORPO = 1600 * 1024; // o Coach manda programa + contexto; a foto do WOD vai em base64 (até ~1,4 MB)
 
 const TIPOS = {
