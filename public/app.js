@@ -1098,12 +1098,21 @@
     "run-elevacao-pelvica-unilateral": "corr-ponte-unilateral", "run-stiff-unilateral": "corr-stiff-unilateral", "run-panturrilha-excentrica": "corr-panturrilha-uma-perna",
     "run-afundo-caminhando": "corr-afundo-caminhando", "run-bike": "bike", "run-esteira-inclinada": "esteira" };
   const animDe = (pk, id) => ANIM[pk]?.[id] || null;
-  /* Treino do Mestre Ronin: pixel art em assets/mestre/<id>-{1,2}.webp; lista em assets/mestre/manifest.json (console admin). */
+  /* Treino do Mestre Ronin: artes em assets/mestre/<id>-{1,2}.webp (repo) e no bucket público
+     mestre-artes do Supabase Storage (artes novas via console/agente, GET /api/v1/mestre-arte).
+     A lista é a união dos dois manifests; imagem do Storage tem prioridade, com fallback local. */
   const PX_FALLBACK = ["xt-apoio-caixa", "xt-triceps-cadeira", "xt-lateral-ombro-uma-perna", "xt-flexao-plantar", "xt-remada-prancha", "xt-biceps-passada"];
   const PX_XT = new Set(PX_FALLBACK);
+  const PX_STORAGE = new Set();
+  const PX_BASE = "https://thckpqzvvjujuseqeusz.supabase.co/storage/v1/object/public/mestre-artes";
+  const pxUrl = (id, n) => (PX_STORAGE.has(id) ? `${PX_BASE}/${id}-${n}.webp` : `assets/mestre/${id}-${n}.webp`);
   fetch("assets/mestre/manifest.json", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((m) => { (m?.ids || []).forEach((id) => PX_XT.add(id)); })
+    .catch(() => {});
+  fetch("/api/v1/mestre-arte", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => { (m?.ids || []).forEach((id) => { PX_XT.add(id); PX_STORAGE.add(id); }); })
     .catch(() => {});
   const pxDe = (pk, id) => (pk === "xt" && PX_XT.has(id) ? id : null);
   const fmtKg = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -1670,8 +1679,8 @@
       ${ex.obs ? `<p class="ex-obs">${IA[pk].doCoach ? "<b>Coach:</b> " : ""}${esc(ex.obs)}</p>` : ""}
       ${mercadoCta(equipDoEx(`${ex.id} ${c.nome}`, origemEx(pk, ex.id), c))}
       ${pxDe(pk, ex.id) ? `<div class="hx-px" aria-label="Mestre Ronin mostrando ${esc(c.nome)}">
-        <figure><img src="assets/mestre/${ex.id}-1.webp" alt="Início do movimento" loading="lazy"><figcaption>1 · Início</figcaption></figure>
-        <figure><img src="assets/mestre/${ex.id}-2.webp" alt="Fim do movimento" loading="lazy"><figcaption>2 · Fim</figcaption></figure></div>`
+        <figure><img src="${pxUrl(ex.id, 1)}" onerror="this.onerror=null;this.src='assets/mestre/${ex.id}-1.webp'" alt="Início do movimento" loading="lazy"><figcaption>1 · Início</figcaption></figure>
+        <figure><img src="${pxUrl(ex.id, 2)}" onerror="this.onerror=null;this.src='assets/mestre/${ex.id}-2.webp'" alt="Fim do movimento" loading="lazy"><figcaption>2 · Fim</figcaption></figure></div>`
       : animDe(pk, ex.id) ? `<button class="hx-anim" data-ia-anim="${animDe(pk, ex.id)}" aria-label="Ver a animação de ${esc(c.nome)}">
         <img src="assets/anim/${animDe(pk, ex.id)}.jpg" alt="" loading="lazy"><span class="hx-anim-tag">${/^(cal-|corr-|mesa-flexora|cadeira-flexora|cadeira-adutora|panturrilha-sentado|esteira|bike|prancha|abdominal-infra|hiperextensao-lombar|rosca-polia|rosca-punho|agachamento-smith)/.test(animDe(pk, ex.id)) ? "▶ Ver o movimento" : "▶ Certo × errado"}</span></button>` : ""}
       <div class="hx-video">${c.yt ? `<button class="btn btn-outline hx-play" data-ia-play="${ex.id}" data-pk="${pk}">▶ Ver como fazer</button>` : ""}

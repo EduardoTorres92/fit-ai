@@ -21,15 +21,23 @@ function carregarXtreme() {
   });
 }
 
-/** Lista exercícios + manifest no navegador (sem depender da API; só admin vê esta tela). */
+const BASE_STORAGE = "https://thckpqzvvjujuseqeusz.supabase.co/storage/v1/object/public/mestre-artes";
+const idsStorage = new Set();
+
+/** Lista exercícios + manifests (repo + Supabase Storage via /api/v1/mestre-arte, união). */
 export async function fetchArtesMestre() {
-  const [cat, manifest] = await Promise.all([
+  const [cat, manifest, remoto] = await Promise.all([
     carregarXtreme(),
     fetch("/assets/mestre/manifest.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { ids: [] }))
       .catch(() => ({ ids: [] })),
+    fetch("/api/v1/mestre-arte", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { ids: [] }))
+      .catch(() => ({ ids: [] })),
   ]);
-  const ids = new Set(manifest.ids || []);
+  idsStorage.clear();
+  (remoto.ids || []).forEach((id) => idsStorage.add(id));
+  const ids = new Set([...(manifest.ids || []), ...idsStorage]);
   const artes = {};
   for (const e of cat) artes[e.id] = ids.has(e.id);
   return {
@@ -44,12 +52,9 @@ export async function enviarArteMestre(id, quadro1, quadro2) {
   if (!user?.id) throw new Error("Faça login de novo no console.");
   const papeis = await fetchPapeis(user.id);
   if (!papeis.includes("admin")) throw new Error("Só administradores podem salvar artes.");
-  const r = await fetch("/api/mestre-arte", {
+  const r = await fetch("/api/v1/mestre-arte", {
     method: "POST",
-    headers: {
-      ...(await authHdr(true)),
-      "x-fitai-console-admin": "1",
-    },
+    headers: await authHdr(true),
     body: JSON.stringify({ id, quadro1, quadro2 }),
   });
   const d = await r.json().catch(() => ({}));
@@ -59,6 +64,8 @@ export async function enviarArteMestre(id, quadro1, quadro2) {
     if (d.erro === "rede") throw new Error("Servidor sem acesso ao Supabase. Coloque seu e-mail em ALLOWED_EMAIL no .env ou ajuste certificados do Node.");
     throw new Error(d.erro === "imagem_invalida" ? "Imagem inválida ou grande demais." : "Falha ao salvar.");
   }
+  (d.manifest || []).forEach((x) => idsStorage.add(x));
+  idsStorage.add(id);
   return d;
 }
 
@@ -117,5 +124,7 @@ export async function prepararQuadros({ duplo, inicio, fim }) {
 }
 
 export function urlQuadro(id, n, bust = Date.now()) {
-  return `/assets/mestre/${id}-${n}.webp?t=${bust}`;
+  return idsStorage.has(id)
+    ? `${BASE_STORAGE}/${id}-${n}.webp?t=${bust}`
+    : `/assets/mestre/${id}-${n}.webp?t=${bust}`;
 }
