@@ -134,10 +134,32 @@ export function sequenciaAtual(datasFeitas, hoje) {
 
 const num = (v) => (Number.isFinite(Number(v)) && v != null && v !== "" ? Number(v) : null);
 
+// Séries registradas hoje, mesma conta da missão "Registre 15 séries" no app (seriesDia em
+// public/app.js), a partir das linhas sincronizadas de hoje em treinos.detalhes:
+//   calistenia e programas do Coach -> detalhes.sets { exercicio: [serie, ...] }
+//   treino livre (programa livre-*)  -> detalhes.itens[].exs[].sets
+// Como no app: calistenia conta o tamanho do array; Coach conta só séries preenchidas.
+export const META_SERIES_HOJE = 15;
+export function seriesHoje(linhasHoje) {
+  let total = 0;
+  for (const r of linhasHoje || []) {
+    const d = r?.detalhes && typeof r.detalhes === "object" ? r.detalhes : {};
+    if (d.sets && typeof d.sets === "object") {
+      for (const s of Object.values(d.sets)) {
+        if (Array.isArray(s)) total += r.programa === "calistenia" ? s.length : s.filter(Boolean).length;
+      }
+    }
+    if (Array.isArray(d.itens)) {
+      for (const t of d.itens) for (const x of t?.exs || []) if (Array.isArray(x?.sets)) total += x.sets.length;
+    }
+  }
+  return total;
+}
+
 // Monta o progresso a partir das linhas já lidas. Campo sem fonte confiável = null (nunca inventado):
 // xp_ganho por treino/semana não é gravado em lugar nenhum (o XP é derivado do histórico no app),
 // então vai null em vez de uma conta parcial que não fecharia com o xp_total.
-export function montarProgresso({ uid, config, treinos, planos, hoje }) {
+export function montarProgresso({ uid, config, treinos, planos, hoje, treinosHoje }) {
   const cfg = config && typeof config === "object" ? config : {};
   const nivel = num(cfg.nivel_xp);
   const xpTotal = num(cfg.xp);
@@ -216,6 +238,8 @@ export function montarProgresso({ uid, config, treinos, planos, hoje }) {
       xp_ganho: null,
     } : null,
     treino_de_hoje: treinoHoje,
+    series_hoje: seriesHoje(treinosHoje ?? treinos.filter((r) => r.data === hoje)),
+    meta_series_hoje: META_SERIES_HOJE,
     desafio,
     desafio_do_recruta: desafio, // nome do desenho original; mesmo objeto
     atualizado_em: new Date().toISOString(),
