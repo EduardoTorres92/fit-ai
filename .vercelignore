@@ -1,6 +1,11 @@
 # A Vercel publica so o site/app (public + console/coach via scripts/vercel-build.mjs).
-# A API continua no servidor atual; sem isto a Vercel tenta virar serverless a pasta api/.
-api/
+# Backend continua na Hostinger (proxy no vercel.json), EXCETO a API de progresso v1,
+# que roda como funcoes serverless na Vercel (api/v1 + api/_lib) e nao depende da Hostinger.
+api/*
+!api/v1/
+!api/v1/**
+!api/_lib/
+!api/_lib/**
 server.mjs
 landing/
 supabase/
