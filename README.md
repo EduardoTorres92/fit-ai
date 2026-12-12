@@ -12,18 +12,18 @@ App de treino em formato de **RPG em pixel art**, com um **Coach de IA** (Claude
 
 ## O jogo
 
-- **Seis mestres, seis estilos.** O app olha o que você treina de verdade e te dá um estilo, cada um com seu mestre e sua mestra:
-  - 🥷 **Ninja** (Kenji e Yuna): HIIT e cardio.
-  - 🥋 **Monge** (Tenzin e Mei): calistenia.
-  - 🛡️ **Gladiador** (Tito e Lívia): academia.
-  - 🏹 **Batedor** (Zion e Kaya): corrida.
-  - 🪓 **Berserker** (Bjorn e Freya): cross.
-  - ⚔️ **Ronin** (Takeshi e Ayame): quem mistura várias modalidades.
+- **Seis mestres, seis estilos.** O app olha o que você treina de verdade e te dá um estilo, cada um com seu mestre oficial:
+  - 🥷 **Ninja** (Kenji): artes marciais e agilidade.
+  - 🥋 **Monge** (Mei): calistenia.
+  - 🛡️ **Gladiador** (Orion): academia.
+  - 🏹 **Batedores** (Zion e Kaya, em dupla): corrida.
+  - 🪓 **Berserker** (Freya): cross.
+  - ⚔️ **Ronin** (Takeshi): quem mistura várias modalidades (híbrido).
 - **50 níveis e 10 classes.** A cada 5 níveis o personagem troca de classe, de Recruta a Imortal, e ganha uma carta nova para o álbum. São 60 cartas, nas versões masculina e feminina, e o personagem aparece animado no topo do app.
 - **XP a cada série.** O XP aparece na hora em que você anota a série. Também valem treino concluído, recordes, meta de água, semana batida, pesagem semanal e conquistas.
 - **Missões do dia:** treino, água, abdômen e desafio da semana, com bônus para quem cumpre todas.
 - **Desafio do Goblin:** 7 dias sem academia, em três fases (Taverna, Dungeon e Arena, contra o Goblin da Taverna). Dá para fazer sozinho ou em dupla, com convite e avisos.
-- **Ficha de atleta:** quiz de entrada com rank e os atributos FOR, AGI, RES e DIS, que passam a ser calculados pelos treinos reais.
+- **Ficha de atleta:** quiz de entrada com rank e os atributos FOR, AGI, RES e DIS, que passam a ser calculados pelos treinos reais. O quiz pergunta o sexo para nivelar os treinos (cargas e referências); o mestre é escolhido entre os seis oficiais, sem depender disso.
 - **Conquistas:** dezenas de selos, do primeiro treino à maratona, passando por Hyrox e subida.
 
 ## O Coach de IA
