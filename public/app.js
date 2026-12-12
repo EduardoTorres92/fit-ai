@@ -8608,16 +8608,26 @@
   const QZ_XP = 10; // 6 perguntas valem XP: a ficha inteira (60) fica abaixo do nível 2 (80), que vem do primeiro treino
   const QUIZ = [
     { k: "sexo", kicker: "Seu personagem", q: "Pra começar, você é:", sub: "Define a arte do seu personagem. Ele evolui de Recruta a Imortal conforme você treina.", semXp: true, grade: true, op: [["m", `<img src="assets/classes/avatar/recruta-m.webp" alt="">`, "Homem"], ["f", `<img src="assets/classes/avatar/recruta-f.webp" alt="">`, "Mulher"]] },
-    { k: "objetivo", kicker: "Objetivo", q: "O que você quer conquistar?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"]] },
-    { k: "nivel", kicker: "Condicionamento", q: "Como está o seu condicionamento hoje?", op: NIVEIS.map(([v, t], i) => [v, ["🌱", "⚡", "🦾"][i], v, t]) },
+    { k: "objetivo", kicker: "Objetivo", q: "Qual é a sua quest principal?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"]] },
+    { k: "flexoes", kicker: "Teste de fundamento · Empurrar", q: "Quantas flexões você faz seguidas?", sub: "Sem pressa e sem mentir pro Sensei: é isso que define seu degrau de Empurrar.", op: [["0", "🌱", "Ainda não faço", "Começo na flexão de joelhos ou inclinada"], ["5", "⚡", "1 a 9", "Degrau inicial da flexão"], ["15", "🔥", "10 a 24", "Flexão firme, rumo ao diamante"], ["25", "🦾", "25 ou mais", "Empurrar avançado"]] },
+    { k: "barraTeste", kicker: "Teste de fundamento · Puxar", q: "E barra fixa, você faz?", sub: "Define seu degrau de Puxar. Não ter barra não impede nada: o treino se adapta ao seu campo.", op: [["sem", "🙌", "Não tenho barra / nunca tentei", "Puxar começa na remada"], ["0", "🌱", "Tenho, mas ainda não subo", "Negativas e australianas"], ["3", "⚡", "Faço 1 a 5", "Barra em construção"], ["8", "🦾", "Faço 6 ou mais", "Puxar avançado"]] },
     { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["barra", "🤸", "Em casa, com barra fixa"], ["halteres", "🏋️", "Em casa, com halteres"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"]] },
     { k: "arsenal", kicker: "Seu arsenal", q: "O que você tem para treinar?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
       op: [...(window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]), ["nada", "🙌", "Nada disso, só o corpo"]] },
-    { k: "dias", kicker: "Frequência", q: "Quantos dias por semana dá para treinar?", op: ["2", "3", "4", "5", "6"].map((n) => [n, "📅", `${n} dias por semana`]) },
-    { k: "tempo", kicker: "Tempo", q: "Quanto tempo você tem por treino?", op: [["20", "⏱️", "Até 20 min"], ["30", "⏱️", "30 min"], ["45", "⏱️", "45 min"], ["60", "⏱️", "1 hora ou mais"]] },
+    { k: "rotina", kicker: "Sua rotina", q: "Quanto tempo por semana?", sub: "Escolha o ritmo que você sustenta. Constância vence intensidade.", op: [["2x30", "🌱", "2x por semana · 30 min", "Começo leve e constante"], ["3x30", "📅", "3x por semana · 30 min", "O clássico que funciona"], ["3x45", "🔥", "3x por semana · 45 min", "Mais volume, mesmo ritmo"], ["4x45", "⚡", "4x por semana · 45 min", "Evolução acelerada"], ["5x60", "🦾", "5x por semana · 1 hora", "Modo quest diária"]] },
     { k: "obst", kicker: "Seus inimigos", q: "O que mais atrapalha o seu treino?", sub: "Pode marcar mais de um.", multi: true, op: [["tempo", "⏳", "Falta de tempo"], ["ritmo", "📉", "Começo e paro"], ["saber", "🤔", "Não sei o que fazer"], ["chato", "😴", "Enjoo do treino"], ["dor", "🩹", "Dor ou lesão"], ["nada", "✅", "Nada, só quero evoluir"]] },
   ];
   const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || v || "—";
+  // Nível derivado do teste real (flexões + barra), compatível com S.nivel e com o Coach
+  const nivelDoTeste = (r) => {
+    if (r.nivel && r.flexoes === undefined) return r.nivel; // quiz antigo salvo
+    const f = Number(r.flexoes || 0), b = r.barraTeste === "sem" ? 0 : Number(r.barraTeste || 0);
+    return f >= 25 || b >= 6 ? "Avançado" : f >= 10 || b >= 1 ? "Intermediário" : "Iniciante";
+  };
+  const fundamentosTxt = (r) => r.flexoes === undefined ? "" :
+    `Teste de fundamentos do quiz: flexões seguidas ${qzTxt("flexoes", r.flexoes)} (degrau de Empurrar), barra fixa ${qzTxt("barraTeste", r.barraTeste)} (degrau de Puxar); Agachar começa no agachamento livre e progride para afundo/búlgaro conforme o histórico. Monte os treinos nesses degraus.`;
+  // Rotina fundida (dias x tempo) derivando os campos antigos que o Coach espera
+  const rotinaDerivada = (r) => { const m = /^(\d)x(\d+)$/.exec(r.rotina || ""); if (m) { r.dias = m[1]; r.tempo = m[2]; } };
   function trilhaSugerida(r) {
     const tem = (k) => !!TRILHAS[k];
     if (r.local === "box") return "cross";
@@ -8626,19 +8636,20 @@
     if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
     return temInsanity() || VP.ninja ? "insanos" : "calistenia";
   }
-  // Onde dá para treinar em cada caminho (o Cross é sempre no box)
-  const LOCAL_DA_TRILHA = { academia: ["academia", "halteres"], calistenia: ["casa", "barra", "rua"], insanos: ["casa", "rua", "academia"], corrida: ["rua", "casa", "barra", "halteres", "academia"], hibrido: ["casa", "barra", "halteres", "academia", "rua"] };
+  // Local NÃO restringe trilha nem programa: quem treina na academia pode fazer o Treino do
+  // Ronin (tem tudo lá), quem está em casa pode escolher qualquer mestre. O local só informa
+  // o Coach e o arsenal.
   const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
   function quizPassos(modo, r) {
     if (modo !== "onboarding") return [...QUIZ];
     // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
     const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
-    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("objetivo"), Q("nivel"),
+    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("objetivo"), Q("flexoes"), Q("barraTeste"),
       { k: "trilha", kicker: "Escolha seu caminho", q: "Quem vai te treinar?", sub: `Cada mestre conduz um caminho. Pelas suas respostas, ${TRILHAS[sug].nome} combina com você. Dá para trocar depois no Perfil, sem perder o XP.`, semXp: true, mestres: true, sug,
         op: trilhasVisiveis().sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) }];
-    if (r.trilha && r.trilha !== "cross") { const L = Q("local"), ok = LOCAL_DA_TRILHA[r.trilha]; ps.push(ok ? { ...L, op: L.op.filter(([v]) => ok.includes(v)) } : L); }
-    if (r.trilha && r.trilha !== "cross" && r.local && r.local !== "academia" && r.local !== "box") ps.push(Q("arsenal"));
-    ps.push(Q("dias"), Q("tempo"));
+    if (r.trilha) ps.push(Q("local")); // todas as opções, sempre: local não trava caminho nenhum
+    if (r.trilha && ["casa", "barra", "halteres"].includes(r.local)) ps.push(Q("arsenal")); // arsenal detalhado só em casa
+    ps.push(Q("rotina"));
     if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
       op: [["hiper", "🏋️", "Academia"], ["c21", "🤸", "Calistenia"]] });
@@ -8733,11 +8744,11 @@
   function quizFim() {
     const r = QZ.r, modo = QZ.modo;
     evento("quiz_fim", { modo });
-    S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), em: hojeKey };
+    rotinaDerivada(r); r.nivel = nivelDoTeste(r);
+    S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
     if (modo === "onboarding") {
       S.nivel = r.nivel; S.trilha = r.trilha;
       delete S.mestreG; // elenco unificado: o mestre vem da disciplina, não do sexo (que segue em S.quiz.sexo)
-      if (r.trilha === "cross") S.quiz.local = "box";
       if (r.nome) { S.apelido = r.nome; if (uid && sb) sb.from("perfis").update({ nome: r.nome }).eq("id", uid).then(({ error }) => { if (!error && S.user) { S.user.nome = r.nome; S.user.primeiro = r.nome.split(" ")[0]; save(); } }); }
       if (r.forca) S.forca = r.forca;
       const at = etapaAtual();
@@ -8775,6 +8786,7 @@
       const St = S[pk]; if (!IA[pk] || !St || St.plano || (St.etapa || 0) > 0) continue;
       St.pre = {};
       for (const [k, f] of Object.entries(m)) { const v = f(q); if (v) { St.perfil[k] = String(v); St.pre[k] = true; } }
+      const fund = fundamentosTxt(q); if (fund) { St.perfil.extra = fund; St.pre.extra = true; }
       if (ENXUTO) coachPadroes(pk, q);
     }
   }
