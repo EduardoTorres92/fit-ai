@@ -1,7 +1,6 @@
 // Confere se o pedido vem do dono do app (ALLOWED_EMAIL).
 // Aceita o token de sessão do Supabase (login do app) e, por compatibilidade, o token antigo do /api/auth.
 import { lerToken, ehTokenProprio, ehEmailDono } from "./sessao.mjs";
-import { claimsDoJwt } from "./jwt-claims.mjs";
 import { sbFetch } from "./sb-fetch.mjs";
 
 // URL e chave publicável do Supabase (são públicas: o app usa as mesmas no navegador)
@@ -22,10 +21,11 @@ export async function usuarioDoToken(token) {
       }
     }
   } catch {
-    /* rede / certificado: usa claims do JWT abaixo */
+    /* rede / certificado: sem verificação, sem identidade (fail-closed) */
   }
-  const c = claimsDoJwt(token);
-  return c?.email ? { email: c.email, id: c.id || null } : null;
+  // Token não verificado pelo Supabase (inválido, forjado, e-mail não confirmado
+  // ou rede fora) NÃO concede identidade: claims de JWT sem assinatura nunca são aceitas.
+  return null;
 }
 
 export async function ehDono(req) {

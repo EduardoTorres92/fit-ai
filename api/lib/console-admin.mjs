@@ -1,6 +1,6 @@
 // Admin do console: mesmo critério das RPC admin_console_* (privado.eh_admin no Supabase).
 import { ehEmailDono, normEmail } from "./sessao.mjs";
-import { claimsDoJwt } from "./jwt-claims.mjs";
+import { usuarioDoToken } from "./dono.mjs";
 import { sbFetch } from "./sb-fetch.mjs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -38,9 +38,12 @@ async function emailsAdminsArquivo() {
 }
 
 /** Dono (ALLOWED_EMAIL) ou papel admin — como Visão geral / Usuários no console. */
-export async function ehConsoleAdmin(token, { id, email } = {}) {
-  const em = email || claimsDoJwt(token)?.email;
-  const uid = id || claimsDoJwt(token)?.id;
+export async function ehConsoleAdmin(token, _ignorado = {}) {
+  // Identidade só de token verificado (Supabase ou sessão própria assinada).
+  // Claims de JWT sem assinatura nunca concedem admin; parâmetros do chamador são ignorados.
+  const u = token ? await usuarioDoToken(token).catch(() => null) : null;
+  const em = u?.email || null;
+  const uid = u?.id || null;
   if (ehEmailDono(em)) return true;
   const extras = (process.env.FITAI_CONSOLE_ADMINS || "")
     .split(/[,;]/)

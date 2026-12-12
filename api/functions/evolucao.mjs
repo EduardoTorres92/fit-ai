@@ -6,7 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { emailDoToken } from "../lib/dono.mjs";
 import { ehEmailDono, donoNaReq } from "../lib/sessao.mjs";
-import { cabeNoLimite, limiteMembro } from "../lib/limite.mjs";
+import { cabeNoLimite, cabeNoLimiteGeral, limiteMembro } from "../lib/limite.mjs";
 
 const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
 const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNLgSHj_4B158EyA_tpHm_DmV";
@@ -73,6 +73,9 @@ export default async (req) => {
     try {
       if (!(await cabeNoLimite(`conta:${email}`, await limiteMembro({ token, email }), 3))) return json(429, { erro: "limite" });
     } catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
+  } else {
+    try { if (!(await cabeNoLimiteGeral(3))) return json(429, { erro: "limite" }); }
+    catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
   }
 
   // Baixa as fotos com o token da pessoa (o Storage só entrega as dela)

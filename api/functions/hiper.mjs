@@ -6,7 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { emailDoToken } from "../lib/dono.mjs";
 import { ehEmailDono, donoNaReq } from "../lib/sessao.mjs";
-import { cabeNoLimite, limiteMembro, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
+import { cabeNoLimite, cabeNoLimiteGeral, limiteMembro, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
 import { REFERENCIA, LEGENDA } from "../lib/ref-calistenia21.mjs";
 import { ROTEIRO_FORTALECIMENTO, CALENDARIO_CALISTENICO } from "../lib/ref-calistenia-base.mjs";
 import { COMO_TREINAR as XT_COMO, REFERENCIA as XT_REF } from "../lib/ref-xtreme.mjs";
@@ -277,6 +277,9 @@ export default async (req, context) => {
       const quem = email ? `conta:${email}` : context?.ip || "sem-ip";
       if (!(await cabeNoLimite(quem, email ? await limiteMembro({ token, email }) : LIMITE_VISITANTE_DIA, 3))) return json(429, { erro: "limite" });
     } catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
+  } else {
+    try { if (!(await cabeNoLimiteGeral(3))) return json(429, { erro: "limite" }); }
+    catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
   }
 
   let c;

@@ -17,19 +17,6 @@ const MAX_B64 = 900_000;
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
-function hostLocal(req) {
-  const h = req.headers.get("host") || "";
-  return /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(h);
-}
-
-/** Dev local: o console já provou admin no Supabase (browser); o Node pode não alcançar o mesmo TLS. */
-function confiarHeaderConsole(req, u) {
-  if (process.env.FITAI_TRUST_CONSOLE_HEADER === "0") return false;
-  if (!hostLocal(req) || !u?.email) return false;
-  if (req.headers.get("x-fitai-console-admin") !== "1") return false;
-  return true;
-}
-
 async function autenticar(req) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { erro: "sem_login" };
@@ -40,7 +27,7 @@ async function autenticar(req) {
   } catch {
     return { erro: "rede" };
   }
-  if (!ok && confiarHeaderConsole(req, u)) ok = true;
+  // Sem atalho por header/Host (forjáveis): admin só com identidade verificada.
   if (ok) return { user: u || { email: "", id: null } };
   if (!u?.email) return { erro: "sem_login" };
   return { erro: "sem_permissao" };
