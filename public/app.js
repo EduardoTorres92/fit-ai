@@ -219,6 +219,7 @@
       if (!s.corrida.logs || typeof s.corrida.logs !== "object") s.corrida.logs = {};
       if (!s.cf.logs || typeof s.cf.logs !== "object") s.cf.logs = {};
       if (s.user && !s.user.id) { s.logado = false; s.user = null; s.sessao = null; } // login antigo (antes do Supabase): entra de novo
+      delete s.mestreG; // elenco unificado: quem tinha Tenzin/Yuna/Tito/Lívia/Bjorn/Ayame (ou Zion/Kaya separados) passa ao mestre oficial da mesma disciplina, sem perder XP/progresso
       return s;
     } catch { return { ...padrao, ...Object.fromEntries(VKEYS.map((k) => [k, vazioVP()])), ...Object.fromEntries(IA_KEYS.map((k) => [k, vazioIA()])), cf: { logs: {}, perfil: {} }, corrida: { logs: {} } }; }
   }
@@ -5467,7 +5468,7 @@
             <button type="button" data-mb-ir="mb-album"><span>🃏</span>${nCartas} cartas</button><button type="button" data-mb-ir="mb-conq"><span>🏅</span>${nConq ?? "…"}</button><button type="button" data-mb-ir="mb-rec"><span>🏆</span>Recordes</button>
           </nav>
         </div>
-        ${E ? `<p class="mb-lema">${g === "f" ? "Mestra" : "Mestre"} <b>${esc(E.mestre[g])}</b> · ${esc(E.lema)}</p>` : ""}
+        ${E ? `<p class="mb-lema">${E.titulo} <b>${esc(E.mestre)}</b> · ${esc(E.lema)}</p>` : ""}
       </div>
       ${!eu && uid ? (d7Ocupado() ? "" : `<button class="btn btn-blue mb-desafiar" data-d7-convidar="${id}">⚔️ Desafiar ${nome1} no ${esc((S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo()).nome)}</button>`) : ""}
       <div class="ac-card">
@@ -5533,7 +5534,7 @@
     return `<div class="mb-carta"><img src="${img}" alt="Carta ${esc(n.classe)}${E ? ` ${esc(E.nome)}` : ""}" loading="lazy">
       <div class="mb-info"><span class="qz-kicker">Classe e estilo</span><b>${esc(n.classe)}${E ? ` · ${E.ic} ${esc(E.nome)}` : ""}</b>
         <small>Nível ${n.nivel} · ${n.xp.toLocaleString("pt-BR")} XP</small><span class="xp-bar mb-xp"><i style="width:${n.pct}%"></i></span>
-        ${E ? `<small class="mb-mestre">${g === "f" ? "Mestra" : "Mestre"}: <b>${esc(E.mestre[g])}</b> · ${esc(E.lema)}</small>` : `<small class="mb-mestre">Estilo aparece no primeiro treino</small>`}</div></div>`;
+        ${E ? `<small class="mb-mestre">${E.titulo}: <b>${esc(E.mestre)}</b> · ${esc(E.lema)}</small>` : `<small class="mb-mestre">Estilo aparece no primeiro treino</small>`}</div></div>`;
   }
   function albumMembroHtml(id) {
     const cfg = membroCfg(id), al = cfg.album || {}, g = membroG(id), incC = cfg.incCartas || {};
@@ -8128,13 +8129,18 @@
      Também vira Ronin quem treina 3+ modalidades com 2+ treinos em cada (variedade), mesmo com uma delas dominando.
      Uma modalidade dá o estilo dela; duas ou mais, Ronin (Híbrido).
      ========================================================== */
+  // Elenco oficial único (o mesmo do Instagram e da landing): um mestre por disciplina, para todo mundo.
+  // O sexo informado no quiz NÃO define o mestre — ele continua coletado e usado para nivelar os treinos
+  // (cargas, metas, referências) e para a arte do personagem (sexoArte), só desacoplado desta escolha.
+  // Quem tinha o par antigo da disciplina migra sozinho: a disciplina/trilha não muda, só o mestre
+  // (Tenzin→Mei, Yuna→Kenji, Tito/Lívia→Orion, Bjorn→Freya, Ayame→Takeshi, Zion ou Kaya→Zion e Kaya).
   const ESTILOS = {
-    ninja: { nome: "Ninja", ic: "🥷", liga: "insanity", desc: "vive dos vídeos do Insanity", mestre: { m: "Kenji", f: "Yuna" }, lema: "Rápidos e explosivos, vivem dos vídeos." },
-    monge: { nome: "Monge", ic: "🥋", liga: "calistenia", desc: "treina calistenia com o peso do corpo", mestre: { m: "Tenzin", f: "Mei" }, lema: "Calma, controle, cada repetição perfeita." },
-    gladiador: { nome: "Gladiador", ic: "🛡️", liga: "hipertrofia", desc: "treina com carga na academia", mestre: { m: "Tito", f: "Lívia" }, lema: "Arena, carga e glória." },
-    batedor: { nome: "Batedor", ic: "🏹", liga: "corrida", desc: "corre", mestre: { m: "Zion", f: "Kaya" }, lema: "Os primeiros a chegar, os últimos a cansar." },
-    berserker: { nome: "Berserker", ic: "🪓", liga: "cross", desc: "vive de WODs", mestre: { m: "Bjorn", f: "Freya" }, lema: "Fúria nórdica em cada WOD." },
-    ronin: { nome: "Ronin", ic: "⚔️", liga: "hibrido", desc: "mistura duas ou mais modalidades", mestre: { m: "Takeshi", f: "Ayame" }, lema: "Sem mestre, sem caminho único." },
+    ninja: { nome: "Ninja", ic: "🥷", liga: "insanity", desc: "vive dos vídeos do Insanity", mestre: "Kenji", titulo: "Mestre", carta: "assets/kenji-carta.svg", lema: "Silêncio, velocidade e precisão em cada golpe." },
+    monge: { nome: "Monge", ic: "🥋", liga: "calistenia", desc: "treina calistenia com o peso do corpo", mestre: "Mei", titulo: "Mestra", carta: "assets/mei-carta.svg", lema: "Calma, controle, cada repetição perfeita." },
+    gladiador: { nome: "Gladiador", ic: "🛡️", liga: "hipertrofia", desc: "treina com carga na academia", mestre: "Orion", titulo: "Mestre", carta: "assets/orion-carta.svg", lema: "Arena, carga e glória." },
+    batedor: { nome: "Batedores", ic: "🏹", liga: "corrida", desc: "corre", mestre: "Zion e Kaya", titulo: "Mestres", carta: "assets/zion-kaya-carta.svg", lema: "O Caminho da Águia, um quilômetro de cada vez." },
+    berserker: { nome: "Berserker", ic: "🪓", liga: "cross", desc: "vive de WODs", mestre: "Freya", titulo: "Mestra", carta: "assets/freya-carta.svg", lema: "Fúria nórdica em cada WOD." },
+    ronin: { nome: "Ronin", ic: "⚔️", liga: "hibrido", desc: "mistura duas ou mais modalidades", mestre: "Takeshi", titulo: "Mestre", carta: "assets/takeshi-carta.svg", lema: "Sem mestre, sem caminho único." },
   };
   const ESTILO_DA_LIGA = Object.fromEntries(Object.entries(ESTILOS).map(([k, e]) => [e.liga, k]));
   const TIPOS_TREINO = [["insanity", "Insanity", "#ff6b8b"], ["calistenia", "Calistenia", "#4fd2ff"], ["hipertrofia", "Academia", "#ffb45e"], ["corrida", "Corrida", "#4ee39b"], ["cross", "Cross", "#c78bff"], ["hibrido", "Esportes", "#ffd23f"]];
@@ -8658,14 +8664,13 @@
       </div>`;
     box.scrollTop = 0;
   }
-  // "Escolha seu caminho": as cartas dos mestres (mestres ou mestras), cada uma com o seu caminho
+  // "Escolha seu caminho": os 6 mestres oficiais, os mesmos para todo mundo (o sexo do quiz nivela o
+  // treino, não escolhe o mestre). Zion e Kaya são uma carta duo só.
   function qzMestres(p, sel) {
-    const g = QZ.r.mestreG || (QZ.r.sexo === "f" ? "f" : "m");
-    return `<div class="seg qz-mg"><button type="button" class="${g === "m" ? "on" : ""}" data-qz-mg="m">Mestres</button><button type="button" class="${g === "f" ? "on" : ""}" data-qz-mg="f">Mestras</button></div>
-      <div class="qz-mestres">${p.op.map(([k]) => { const e = ESTILO_DA_TRILHA[k], E = ESTILOS[e], T = TRILHAS[k];
+    return `<div class="qz-mestres">${p.op.map(([k]) => { const e = ESTILO_DA_TRILHA[k], E = ESTILOS[e], T = TRILHAS[k];
         return `<button type="button" class="qz-mestre${sel === k ? " on" : ""}${k === p.sug ? " rec" : ""}" data-qz="${k}">
-          ${k === p.sug ? `<span class="qz-rec">Recomendado</span>` : ""}<img src="assets/estilos/${e}-${g}.webp" alt="Carta de ${esc(E.mestre[g])}" loading="lazy">
-          <b>${E.ic} ${esc(E.mestre[g])}</b><span class="qz-m-est">${g === "f" ? "Mestra" : "Mestre"} ${esc(E.nome)}</span><small>${T.ic} ${esc(T.nome)} · ${esc(MESTRE_TXT[k] || "")}</small></button>`; }).join("")}</div>`;
+          ${k === p.sug ? `<span class="qz-rec">Recomendado</span>` : ""}<img src="${E.carta}" alt="Carta de ${esc(E.mestre)}" loading="lazy">
+          <b>${E.ic} ${esc(E.mestre)}</b><span class="qz-m-est">${E.titulo} ${esc(E.nome)}</span><small>${T.ic} ${esc(T.nome)} · ${esc(MESTRE_TXT[k] || "")}</small></button>`; }).join("")}</div>`;
   }
   function startQuiz(modo) {
     const box = $("#quiz"); if (!box) return;
@@ -8680,8 +8685,6 @@
         if (QZ.i > 0) { QZ.i--; quizRender(); } else location.hash = S.ficha ? "#/ficha" : "#/evolucao";
         return;
       }
-      const mg = e.target.closest("[data-qz-mg]");
-      if (mg) { QZ.r.mestreG = mg.dataset.qzMg; quizRender(); return; }
       if (p.texto) {
         if (!e.target.closest("[data-qz-ok], .qz-ok")) return;
         e.preventDefault();
@@ -8724,7 +8727,7 @@
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), em: hojeKey };
     if (modo === "onboarding") {
       S.nivel = r.nivel; S.trilha = r.trilha;
-      S.mestreG = r.mestreG || (r.sexo === "f" ? "f" : "m");
+      delete S.mestreG; // elenco unificado: o mestre vem da disciplina, não do sexo (que segue em S.quiz.sexo)
       if (r.trilha === "cross") S.quiz.local = "box";
       if (r.nome) { S.apelido = r.nome; if (uid && sb) sb.from("perfis").update({ nome: r.nome }).eq("id", uid).then(({ error }) => { if (!error && S.user) { S.user.nome = r.nome; S.user.primeiro = r.nome.split(" ")[0]; save(); } }); }
       if (r.forca) S.forca = r.forca;
@@ -8846,8 +8849,8 @@
   const dojoAbas = new Set(Object.keys(DOJO_ABAS));
   let dojoFiltro = "meu";
   function senseiDe() {
-    const e = ESTILO_DA_TRILHA[trilha()] || "ninja", E = ESTILOS[e], g = S.mestreG === "f" || S.mestreG === "m" ? S.mestreG : sexoArte();
-    return { e, E, g, nome: E.mestre[g], carta: `assets/estilos/${e}-${g}.webp` };
+    const e = ESTILO_DA_TRILHA[trilha()] || "ninja", E = ESTILOS[e], g = sexoArte();
+    return { e, E, g, nome: E.mestre, carta: E.carta };
   }
   function dojoBanner() {
     const s = senseiDe();
@@ -8964,11 +8967,11 @@
     if (q) { const m = DOJO_MOV[q.dataset.djPerguntar]; if (m) openChat(`Sensei, quero acertar a técnica do ${m.nome}. Olhando o meu nível e os meus treinos, qual o ponto que devo cuidar mais e por qual variação começo?`); }
   });
   function mestreHtml() {
-    const { e, E, g, nome } = senseiDe(), T = TRILHAS[trilha()];
+    const { E, nome } = senseiDe(), T = TRILHAS[trilha()];
     return `<div class="fc-mestre">
-      <p class="qz-kicker">${g === "f" ? "Sua mestra" : "Seu mestre"}</p>
-      <img class="fc-mestre-carta" src="assets/estilos/${e}-${g}.webp" alt="Carta de ${esc(nome)}, ${g === "f" ? "mestra" : "mestre"} ${esc(E.nome)}">
-      <p class="fc-mestre-txt"><b>${esc(nome)}</b>, ${g === "f" ? "mestra" : "mestre"} ${E.ic} ${esc(E.nome)}, vai te conduzir na trilha <b>${T.ic} ${esc(T.nome)}</b>.</p>
+      <p class="qz-kicker">${E.titulo === "Mestra" ? "Sua mestra" : E.titulo === "Mestres" ? "Seus mestres" : "Seu mestre"}</p>
+      <img class="fc-mestre-carta" src="${E.carta}" alt="Carta de ${esc(nome)}, ${E.titulo.toLowerCase()} ${esc(E.nome)}">
+      <p class="fc-mestre-txt"><b>${esc(nome)}</b>, ${E.titulo.toLowerCase()} ${E.ic} ${esc(E.nome)}, vai te conduzir na trilha <b>${T.ic} ${esc(T.nome)}</b>.</p>
       <p class="fc-mestre-lema">“${esc(E.lema)}”</p>
     </div>`;
   }
