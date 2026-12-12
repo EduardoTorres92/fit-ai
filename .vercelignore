@@ -1,11 +1,11 @@
 # A Vercel publica so o site/app (public + console/coach via scripts/vercel-build.mjs).
 # Backend continua na Hostinger (proxy no vercel.json), EXCETO a API de progresso v1,
 # que roda como funcoes serverless na Vercel (api/v1 + api/_lib) e nao depende da Hostinger.
-api/*
-!api/v1/
-!api/v1/**
-!api/_lib/
-!api/_lib/**
+# Exclusoes explicitas por pasta (sem negacao "!"): a forma anterior "api/*" + "!api/v1/**"
+# dependia de re-inclusao de diretorio excluido, que e fragil — api/v1 e api/_lib precisam
+# chegar ao build para virarem funcoes.
+api/functions/
+api/lib/
 server.mjs
 landing/
 supabase/
