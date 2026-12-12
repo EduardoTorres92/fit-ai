@@ -1,6 +1,6 @@
 // Cadastro e login com e-mail e senha.
 // POST /api/auth  { acao: "cadastro" | "entrar", nome?, email, senha }  ->  { token, nome, email }
-import { loja, normEmail, hashSenha, confereSenha, criaToken } from "../lib/sessao.mjs";
+import { loja, normEmail, hashSenha, confereSenha, criaToken, ehEmailDono } from "../lib/sessao.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -18,6 +18,9 @@ export default async (req) => {
     const nome = String(b.nome || "").trim().slice(0, 60);
     if (nome.length < 2) return json(400, { erro: "nome_invalido" });
     if (senha.length < 8 || senha.length > 200) return json(400, { erro: "senha_curta" });
+    // E-mail do dono é reservado: sem verificação de posse, ninguém pode cadastrá-lo aqui
+    // (o dono entra pelo login já existente/Supabase; login de conta existente não muda).
+    if (ehEmailDono(email)) return json(403, { erro: "email_reservado" });
     const conta = { nome, email, senha: await hashSenha(senha), criada: new Date().toISOString() };
     // onlyIfNew: se o e-mail já existe (inclusive o do dono), não sobrescreve.
     const r = await l.setJSON(`conta/${email}`, conta, { onlyIfNew: true });

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { paramsCoach } from "../functions/coach.mjs";
-import { cabeNoLimite, limiteMembro } from "./limite.mjs";
+import { cabeNoLimite, cabeNoLimiteGeral, limiteMembro } from "./limite.mjs";
 import { ehEmailDono } from "./sessao.mjs";
 import { rpc } from "./admin.mjs";
 import { avisoTodos } from "./agua.mjs";
@@ -149,6 +149,8 @@ async function desafioPeloLink(c, chat, email, link, nota, dono) {
   if (!dono) {
     const cabe = await cabeNoLimite(`conta:${email}`, await limiteMembro({ email }), 2).catch(() => false);
     if (!cabe) { await enviar(chat, { text: "Você chegou ao limite de hoje do Coach. Amanhã eu monto esse desafio. 💪" }); return; }
+  } else if (!(await cabeNoLimiteGeral(2).catch(() => false))) {
+    await enviar(chat, { text: "O Coach chegou ao limite de hoje do app. Amanhã eu monto esse desafio. 💪" }); return;
   }
   await api("sendChatAction", { chat_id: chat, action: "typing" }).catch(() => {});
   const r = await montarDesafio(link, nota);
@@ -504,6 +506,8 @@ async function responderCoach(c, chat, msg, email, dono) {
     // Quem não é o dono divide o limite diário de perguntas com o Coach do app (foto pesa 2)
     const cabe = await cabeNoLimite(`conta:${email}`, await limiteMembro({ email }), msg.photo ? 2 : 1).catch(() => false);
     if (!cabe) { await enviar(chat, { text: "Você chegou no limite de perguntas ao Coach por hoje. Amanhã tem mais! 💪" }); return; }
+  } else if (!(await cabeNoLimiteGeral(msg.photo ? 2 : 1).catch(() => false))) {
+    await enviar(chat, { text: "O Coach chegou ao limite de hoje do app. Amanhã tem mais! 💪" }); return;
   }
   const digitando = () => api("sendChatAction", { chat_id: chat, action: "typing" }).catch(() => {});
   digitando();

@@ -24,8 +24,12 @@ export async function cabeNoLimite(quem, limite = LIMITE_VISITANTE_DIA, peso = 1
   return true;
 }
 
+// Teto global de IA vale para todos, inclusive o dono (sem limite pessoal, mas contando
+// no total do app): fecha o custo ilimitado sem mudar a experiência do dono no uso normal.
+export const cabeNoLimiteGeral = (peso = 1) => cabeNoLimite("dono", Infinity, peso);
+
 // Plano da conta: com o token da pessoa (app) ou pelo e-mail (bot do Telegram). Guarda 5 minutos.
-// Se o banco não responder, trata como Pro para não travar ninguém por falha nossa.
+// Fail-closed: erro, token inválido ou banco fora ⇒ "gratis" (Pro só com confirmação do banco).
 const SB_URL = process.env.SUPABASE_URL || "https://thckpqzvvjujuseqeusz.supabase.co";
 const SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_t8SLyWZNLgSHj_4B158EyA_tpHm_DmV";
 const cachePlano = new Map();
@@ -33,16 +37,19 @@ export async function planoDaConta({ token, email } = {}) {
   const chave = String(email || token || "").toLowerCase();
   const c = cachePlano.get(chave);
   if (c && c.ate > Date.now()) return c.plano;
-  let plano = "pro";
+  let plano = "gratis";
+  let confirmado = false;
   try {
     if (token && token.split(".").length === 3) {
       const r = await fetch(`${SB_URL}/rest/v1/rpc/meu_plano`, { method: "POST", headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
-      if (r.ok) plano = (await r.json())?.plano === "pro" ? "pro" : "gratis";
+      if (r.ok) { plano = (await r.json())?.plano === "pro" ? "pro" : "gratis"; confirmado = true; }
     } else if (email) {
       plano = (await adminRpc("admin_plano_email", { p_email: email })) === "pro" ? "pro" : "gratis";
+      confirmado = true;
     }
   } catch (e) { console.error("plano indisponível", e?.message); }
-  cachePlano.set(chave, { plano, ate: Date.now() + 5 * 60 * 1000 });
+  // Só guarda em cache o que o banco confirmou; falha transitória não vira plano por 5 min.
+  if (confirmado) cachePlano.set(chave, { plano, ate: Date.now() + 5 * 60 * 1000 });
   return plano;
 }
 export const limiteMembro = async (opts) => ((await planoDaConta(opts)) === "pro" ? LIMITE_PRO_DIA : LIMITE_GRATIS_DIA);

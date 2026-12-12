@@ -1,6 +1,6 @@
 // Desafio do grupo a partir de um link de vídeo (o trabalho fica em ../lib/desafio-link.mjs).
 // POST /api/desafio { link, nota? } → { desafio: { titulo, descricao, medida }, entendeu, duvida, fonte } | { erro }
-import { cabeNoLimite, limiteMembro } from "../lib/limite.mjs";
+import { cabeNoLimite, cabeNoLimiteGeral, limiteMembro } from "../lib/limite.mjs";
 import { emailDoToken } from "../lib/dono.mjs";
 import { donoNaReq } from "../lib/sessao.mjs";
 import { montarDesafio, linkAceito, capaDoLink } from "../lib/desafio-link.mjs";
@@ -19,6 +19,9 @@ export default async (req) => {
   if (c.soCapa) return json(200, { capa: await capaDoLink(c.link) }); // sem IA: não conta no limite
   if (!donoNaReq(email, req)) {
     try { if (!(await cabeNoLimite(`conta:${email}`, await limiteMembro({ token, email }), 2))) return json(429, { erro: "limite" }); }
+    catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
+  } else {
+    try { if (!(await cabeNoLimiteGeral(2))) return json(429, { erro: "limite" }); }
     catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
   }
   const r = await montarDesafio(c.link, c.nota);

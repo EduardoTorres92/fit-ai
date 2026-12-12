@@ -6,7 +6,7 @@
 //    e limite geral por dia (contadores no armazenamento em arquivo).
 // A chave da Anthropic fica só no servidor (variável ANTHROPIC_API_KEY), nunca no navegador.
 import Anthropic from "@anthropic-ai/sdk";
-import { cabeNoLimite, limiteMembro, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
+import { cabeNoLimite, cabeNoLimiteGeral, limiteMembro, LIMITE_VISITANTE_DIA } from "../lib/limite.mjs";
 import { ROTEIRO_FORTALECIMENTO, CALENDARIO_CALISTENICO } from "../lib/ref-calistenia-base.mjs";
 import { GUIA_TEXTO } from "../lib/guia-alimentacao.mjs";
 import { emailDoToken } from "../lib/dono.mjs";
@@ -79,7 +79,11 @@ export default async (req, context) => {
   const email = await emailDoToken(token).catch(() => null);
   const modo = donoNaReq(email, req) ? "dono" : email ? "membro" : "visitante";
   const M = MODO[modo];
-  if (modo !== "dono") {
+  if (modo === "dono") {
+    // Dono sem limite pessoal, mas contando no teto global de IA do app.
+    try { if (!(await cabeNoLimiteGeral(1))) return json(429, { erro: "limite" }); }
+    catch (e) { console.error("limite indisponível", e?.message); return json(503, { erro: "limite_indisponivel" }); }
+  } else {
     try {
       const quem = modo === "membro" ? `conta:${email}` : context?.ip || req.headers.get("x-nf-client-connection-ip") || "sem-ip";
       if (!(await cabeNoLimite(quem, modo === "membro" ? await limiteMembro({ token, email }) : LIMITE_VISITANTE_DIA))) return json(429, { erro: "limite" });
