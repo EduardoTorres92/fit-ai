@@ -1,6 +1,6 @@
 // GET /api/v1/me/workouts?de=AAAA-MM-DD&ate=AAAA-MM-DD&limite=20 — histórico do dono do token.
 // Sem de/ate: últimos 7 dias. limite padrão 20, máximo 50. Mais recente primeiro.
-// Auth: Bearer do Supabase, verificado no Supabase (fail-closed, sem claims não verificadas).
+// Auth: token Supabase verificado OU chave de serviço só-leitura (Bearer/X-Api-Key), fail-closed.
 import { json, autenticarProgresso, dentroDoLimite, lerTabela, hojeSP, somaDias, dataValida } from "../lib/progresso-dados.mjs";
 
 export default async (req) => {

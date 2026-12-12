@@ -1,6 +1,6 @@
-// GET /api/v1/me/progress — progresso do dono do token (somente leitura).
-// Auth: Bearer do Supabase, verificado no Supabase (fail-closed, sem claims não verificadas).
-// Fonte: perfis.config + treinos + hiper, lidos com o token da pessoa (RLS).
+// GET /api/v1/me/progress — progresso do dono do token/chave (somente leitura).
+// Auth: token Supabase verificado OU chave de serviço só-leitura (Bearer/X-Api-Key), fail-closed.
+// Fonte: perfis.config + treinos + hiper (RLS com token; chave de serviço filtra pelo user id configurado).
 import { json, autenticarProgresso, dentroDoLimite, lerTabela, hojeSP, montarProgresso } from "../lib/progresso-dados.mjs";
 
 export default async (req) => {
