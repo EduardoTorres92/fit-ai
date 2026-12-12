@@ -1,4 +1,4 @@
-// Programas montados pelo Coach AI: Hipertrofia (academia), Calistenia 21 dias, Corrida e Híbrido e xTreme Workout.
+// Programas montados pelo Coach AI: Hipertrofia (academia), Desafio 21 dias da Mei, Corrida e Híbrido e xTreme Workout.
 // POST /api/hiper  { programa: "hiper" | "c21" | "run" | "xt", acao: "plano" | "revisao", perfil, plano?, historico?, checkins?, feedback? }
 // Resposta: { mensagem, plano }. O plano usa só exercícios do catálogo do programa (public/academia.js ou
 // public/calistenia21.js) e é conferido aqui antes de voltar para o app.
