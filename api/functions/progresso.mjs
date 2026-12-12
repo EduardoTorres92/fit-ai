@@ -1,19 +1,19 @@
 // GET /api/v1/me/progress — progresso do dono do token (somente leitura).
 // Auth: Bearer do Supabase, verificado no Supabase (fail-closed, sem claims não verificadas).
 // Fonte: perfis.config + treinos + hiper, lidos com o token da pessoa (RLS).
-import { json, usuarioVerificado, dentroDoLimite, lerTabela, hojeSP, montarProgresso } from "../lib/progresso-dados.mjs";
+import { json, autenticarProgresso, dentroDoLimite, lerTabela, hojeSP, montarProgresso } from "../lib/progresso-dados.mjs";
 
 export default async (req) => {
   if (req.method !== "GET") return json(405, { erro: "metodo" });
-  const usuario = await usuarioVerificado(req);
+  const usuario = await autenticarProgresso(req);
   if (!usuario) return json(401, { erro: "login" });
   if (!dentroDoLimite(usuario.id)) return json(429, { erro: "limite" });
   try {
     const uid = encodeURIComponent(usuario.id);
     const [perfis, treinos, planos] = await Promise.all([
-      lerTabela(usuario.token, `perfis?select=config&id=eq.${uid}`),
-      lerTabela(usuario.token, `treinos?select=data,programa,titulo,concluido,minutos&usuario_id=eq.${uid}&order=data.desc&limit=2000`),
-      lerTabela(usuario.token, `hiper?select=programa,dados&usuario_id=eq.${uid}`),
+      lerTabela(usuario.token, `perfis?select=config&id=eq.${uid}`, usuario.apikey),
+      lerTabela(usuario.token, `treinos?select=data,programa,titulo,concluido,minutos&usuario_id=eq.${uid}&order=data.desc&limit=2000`, usuario.apikey),
+      lerTabela(usuario.token, `hiper?select=programa,dados&usuario_id=eq.${uid}`, usuario.apikey),
     ]);
     return json(200, montarProgresso({
       uid: usuario.id,

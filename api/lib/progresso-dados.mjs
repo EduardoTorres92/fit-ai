@@ -8,6 +8,7 @@
 // SEGURANÇA: autenticação fail-closed. O token só vale se o Supabase confirmar em /auth/v1/user
 // (resposta OK + e-mail confirmado). NUNCA usa claims de JWT não verificadas — o fallback conhecido
 // de api/lib/dono.mjs não é reutilizado aqui de propósito.
+import { createHash, timingSafeEqual } from "node:crypto";
 import { sbFetch } from "./sb-fetch.mjs";
 
 // URL e chave publicável do Supabase (são públicas: o app usa as mesmas no navegador)
@@ -19,6 +20,24 @@ export const json = (status, body) => new Response(JSON.stringify(body), {
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
 });
 
+// ---------- Chave de serviço só-leitura (pessoal, escopo mínimo) ----------
+// NEXUS_PROGRESS_API_KEY + NEXUS_PROGRESS_USER_ID: chave definida pelo dono no servidor,
+// lê SÓ os dados desse usuário e só nos dois GETs de progresso. Sem as variáveis (ou sem
+// SUPABASE_SERVICE_ROLE_KEY, necessária para ler perfis/treinos/hiper fora do RLS), a chave
+// simplesmente não funciona (fail-closed) e o token Supabase continua valendo como antes.
+// A service_role nunca sai na resposta e nenhum user_id vindo do cliente é aceito com a chave:
+// todas as consultas filtram explicitamente pelo NEXUS_PROGRESS_USER_ID configurado.
+const CHAVE_SERVICO = (process.env.NEXUS_PROGRESS_API_KEY || "").trim();
+const UID_SERVICO = (process.env.NEXUS_PROGRESS_USER_ID || "").trim();
+const SERVICE_ROLE = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+const UUID_OK = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const hash = (v) => createHash("sha256").update(String(v)).digest();
+function chaveConfere(apresentada) {
+  if (!CHAVE_SERVICO || !SERVICE_ROLE || !UUID_OK.test(UID_SERVICO) || !apresentada) return false;
+  // Hash dos dois lados: timingSafeEqual exige mesmo tamanho e não vaza o tamanho da chave.
+  return timingSafeEqual(hash(apresentada), hash(CHAVE_SERVICO));
+}
+
 // Token verificado no Supabase ou null. Sem fallback: rede fora, token forjado/expirado ou
 // e-mail não confirmado = não autenticado.
 export async function usuarioVerificado(req) {
@@ -29,10 +48,21 @@ export async function usuarioVerificado(req) {
     if (!r.ok) return null;
     const u = await r.json();
     if (!u?.id || !u?.email || !(u.email_confirmed_at || u.confirmed_at)) return null;
-    return { id: u.id, email: String(u.email).toLowerCase(), token };
+    return { id: u.id, email: String(u.email).toLowerCase(), token, apikey: SB_KEY };
   } catch {
     return null;
   }
+}
+
+// Autenticação dos dois GETs de leitura: chave de serviço (Bearer ou X-Api-Key) OU token
+// Supabase verificado. Chave errada cai no mesmo 401 do token inválido, sem dizer o que falhou.
+export async function autenticarProgresso(req) {
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const xApiKey = (req.headers.get("x-api-key") || "").trim();
+  if (chaveConfere(xApiKey) || chaveConfere(bearer)) {
+    return { id: UID_SERVICO, email: null, token: SERVICE_ROLE, apikey: SERVICE_ROLE, via: "chave-servico" };
+  }
+  return usuarioVerificado(req);
 }
 
 // Teto simples por usuário (memória do processo): 60 consultas/minuto.
@@ -47,9 +77,9 @@ export function dentroDoLimite(uid) {
 }
 
 // Leitura PostgREST com o token da pessoa (RLS). Erro de rede/banco vira exceção -> 500 { erro: "interno" }.
-export async function lerTabela(token, caminho) {
+export async function lerTabela(token, caminho, apikey = SB_KEY) {
   const r = await sbFetch(`${SB_URL}/rest/v1/${caminho}`, {
-    headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, accept: "application/json" },
+    headers: { apikey, authorization: `Bearer ${token}`, accept: "application/json" },
   });
   if (!r.ok) throw new Error(`supabase ${r.status}`);
   const dados = await r.json();
