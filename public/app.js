@@ -160,7 +160,7 @@
   // Hipertrofia (academia) é um programa à parte: entra no catálogo (dá para escolher como principal), mas não no caminho de níveis
   const HIPER = { k: "hiper", nome: "Hipertrofia", curto: "Hipertrofia", nivel: "Academia", ordem: 99, extra: true,
     sobre: "Musculação na academia: o Coach AI faz uma entrevista (objetivo, dias, experiência, peso) e monta o treino semanal, com registro de carga e repetições, vídeo de execução em cada exercício e revisão semanal do plano." };
-  const C21 = { k: "c21", nome: "Calistenia 21 dias", curto: "21 dias", nivel: "Montado pelo Coach", ordem: 98, extra: true,
+  const C21 = { k: "c21", nome: "Desafio 21 dias da Mei", curto: "21 dias", nivel: "Montado pelo Coach", ordem: 98, extra: true,
     sobre: "Calistenia de resistência em 3 semanas, montada pelo Coach AI no seu nível a partir dos treinos do treinador: circuitos com peso do corpo ou barra fixa, contador de voltas e cronômetro." };
   const RUNP = { k: "run", nome: "Corrida e Híbrido", curto: "Corrida", nivel: "Montado pelo Coach", ordem: 96, extra: true,
     sobre: "Corrida do primeiro trote à meia maratona, ou treino híbrido: o Coach AI mistura corrida (rodagem, tiros, longão) com força na academia ou com o peso do corpo, no seu nível e nos seus dias." };
@@ -993,9 +993,9 @@
     ],
   };
   if (CAL21.length) IA.c21 = {
-    k: "c21", nome: "Calistenia 21 dias", rotulo: "Calistenia 21 dias", cat: CAL21, banner: "cards/calistenia-barra.jpg", semanas: 3, carga: false,
+    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "cards/calistenia-barra.jpg", semanas: 3, carga: false,
     convite: "Calistenia em 21 dias, montada para você", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, equipamento, dias…) e monta 3 semanas com base no material do treinador: circuitos de 21 dias, Roteiro de Fortalecimento (para chegar às primeiras barras e flexões) e Calendário Calistênico (habilidades). Você marca cada série ou volta, o tempo das isometrias e vê a evolução.",
-    intro: "Bora montar sua Calistenia 21 dias", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
+    intro: "Bora montar seu Desafio 21 dias da Mei", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
     passos: [
       { k: "nivel", q: "Qual o seu nível hoje?", op: ["Iniciante: ainda não faço 4–6 barras ou 15–20 flexões", "Intermediário: faço 4–6 barras e 15–20 flexões", "Avançado: faço mais de 10 barras e já treino habilidades"] },
       { k: "objetivo", q: "Qual o seu objetivo nesses 21 dias?", op: ["Resistência muscular", "Perder gordura", "Ganhar força (primeira barra, mais flexões)", "Aprender habilidades (parada de mão, front lever, planche, muscle up)", "Condicionamento e saúde"] },
@@ -1957,7 +1957,7 @@
       return [`# Plano do coach da equipe: "${pl.nome}"${pl.divisao ? ` (${pl.divisao})` : ""}, montado pelo coach humano da pessoa (não pelo Coach AI). Não mude o plano: se a pessoa quiser ajustes, oriente a falar com o coach.`, pl.resumo, pl.progressao && `Progressão: ${pl.progressao}`,
         ...pl.dias.map((t) => `## ${DIAS[t.dia]} · ${t.titulo}\n${t.exercicios.map((e) => `- ${exDe(pk, e.id)?.nome || e.id} [${e.id}]: ${e.series}×${e.reps}${e.carga ? ` com ${e.carga} kg` : ""}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`)].filter(Boolean).join("\n");
     }
-    if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Calistenia 21 dias"}.`;
+    if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Desafio 21 dias da Mei"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
       ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
       `Entrevista: ${I.passos.map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
@@ -4687,7 +4687,7 @@
   const TRILHAS = {
     insanos: { get nome() { return temInsanity() ? "Insanos" : "Ninja"; }, ic: "🔥", get desc() { return temInsanity() ? "MAX:30 e depois o Insanity: treinos em vídeo, em casa" : "Caminho do Ninja: HIIT em casa, com cronômetro e o movimento na tela"; } },
     academia: { nome: "Academia", ic: "🏋️", desc: "Hipertrofia: o Coach monta a ficha (adaptação e depois hipertrofia)" },
-    calistenia: { nome: "Calistenia", ic: "🤸", desc: "Calistenia 21 dias no seu nível e depois o Caminho do Monge" },
+    calistenia: { nome: "Calistenia", ic: "🤸", desc: "Desafio 21 dias da Mei no seu nível e depois o Caminho do Monge" },
     cross: { nome: "Cross", ic: "⏱️", desc: "O WOD do seu box: tire uma foto do quadro e eu lanço o treino" },
     hibrido: { nome: "Híbridos", ic: "⚡", get desc() { return temInsanity() ? "Vídeos do Insanos + academia ou calistenia (3 + 2 dias)" : "HIIT do Ninja + academia ou calistenia (3 + 2 dias)"; } },
     ...(RUNC.length ? { corrida: { nome: "Corrida", ic: "🏃", desc: "Corrida ou treino híbrido: o Coach mistura corrida com força (academia ou peso do corpo)" } } : {}),
@@ -4742,7 +4742,7 @@
     const max30 = { k: "max30", prog: "insanity", nome: "MAX:30", p: () => progVideo("insanity") };
     const ins = VP.insanity60 ? [{ k: "insanity", prog: "insanity60", nome: "Insanity", p: () => progVideo("insanity60") }] : [];
     if (t === "academia") return [{ k: "adaptacao", prog: "hiper", nome: "Adaptação", p: () => progIA("hiper", 4) }, { k: "hipertrofia", prog: "hiper", nome: "Hipertrofia", p: null }];
-    if (t === "calistenia" && IA.c21) return [{ k: "c21", prog: "c21", nome: "Calistenia 21 dias", p: () => progIA("c21", 3) }, { k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
+    if (t === "calistenia" && IA.c21) return [{ k: "c21", prog: "c21", nome: "Desafio 21 dias da Mei", p: () => progIA("c21", 3) }, { k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "calistenia") return [{ k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "cross") return [{ k: "box", prog: "cf", nome: "WOD do box", p: null }];
     if (t === "corrida" && IA.run) return [{ k: "base-corrida", prog: "run", nome: "Base de corrida", p: () => progIA("run", 4) }, { k: "performance", prog: "run", nome: "Performance", p: null }]; // o WOD vem do box: sem etapas, XP por sessão
@@ -7143,7 +7143,7 @@
     if (t === "nutricao") { if (NUTRI_AI) openChat(null, "nutri"); else { closeChat(); location.hash = "#/nutricao"; } return true; }
     if (t === "abrir a guilda") { closeChat(); location.hash = "#/grupo"; return true; }
     if (t === "evolucao por foto" || t === "ver ultima analise" || t === "apagar minhas fotos") { evoChip(t, texto); return true; }
-    if (!["insanity", "calistenia", "hipertrofia", "academia", "crossfit", "ver meu treino", "calistenia 21 dias", "corrida", "corrida e hibrido", "xtreme", "xtreme workout", "treino do mestre", "treino do mestre ronin", "mestre ronin", "mestre", fera].includes(t)) return false;
+    if (!["insanity", "calistenia", "hipertrofia", "academia", "crossfit", "ver meu treino", "calistenia 21 dias", "desafio 21 dias da mei", "desafio da mei", "corrida", "corrida e hibrido", "xtreme", "xtreme workout", "treino do mestre", "treino do mestre ronin", "mestre ronin", "mestre", fera].includes(t)) return false;
     addMsg(msgsEl, esc(texto), true, chatLog);
     const ir = async (msg, hash) => {
       const stop = typing(msgsEl); await wait(450); stop();
@@ -7162,13 +7162,13 @@
       // Duas calistenias: pergunta qual (o 21 dias montado pelo Coach ou o programa fixo)
       (async () => {
         const stop = typing(msgsEl); await wait(450); stop();
-        addMsg(msgsEl, IA.c21 && S.c21.plano ? "Qual calistenia hoje?" : `Qual calistenia? Posso seguir o <b>${esc(NOME_PROG)}</b> ou montar com você uma <b>Calistenia 21 dias</b> no seu nível (peso do corpo ou barra fixa).`, false, chatLog);
-        setChips(chipsEl, [...(IA.c21 ? ["Calistenia 21 dias"] : []), NOME_PROG]);
+        addMsg(msgsEl, IA.c21 && S.c21.plano ? "Qual calistenia hoje?" : `Qual calistenia? Posso seguir o <b>${esc(NOME_PROG)}</b> ou montar com você uma <b>Desafio 21 dias da Mei</b> no seu nível (peso do corpo ou barra fixa).`, false, chatLog);
+        setChips(chipsEl, [...(IA.c21 ? ["Desafio 21 dias da Mei"] : []), NOME_PROG]);
       })();
     } else if (t === fera) {
       const { w, d } = ativoHoje(), tr = treino(w, d);
       ir(tr ? `Bora de <b>${esc(NOME_PROG)}</b>! Hoje é <b>${esc(tr.titulo)}</b>. Abrindo… 💪` : `Abrindo o <b>${esc(NOME_PROG)}</b>… 💪`, tr ? `#/treino/${w}/${d}` : "#/plano");
-    } else if (t === "calistenia 21 dias") irIA("c21");
+    } else if (t === "calistenia 21 dias" || t === "desafio 21 dias da mei" || t === "desafio da mei") irIA("c21");
     else if (t === "insanity") {
       const P = VP[principal()] || VPROGS.find((x) => S[x.k].inicio) || VPROGS[0];
       if (!P) { ir("Nenhum programa do Insanity disponível.", "#/home"); return true; }
