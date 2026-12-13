@@ -4089,7 +4089,7 @@
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
       jSalvar();
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -6520,7 +6520,7 @@
       if (perfil.config.forca && !S.forca) S.forca = perfil.config.forca;
       if (perfil.config.quiz && !S.quiz) S.quiz = perfil.config.quiz;
       if (perfil.config.auxiliar && !S.auxiliar) S.auxiliar = perfil.config.auxiliar;
-      if (perfil.config.auxiliarRecusado && !S.auxiliar) S.auxiliarRecusado = true;
+      if (perfil.config.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = perfil.config.auxiliarRecusado;
       if (perfil.config.ficha && !S.ficha) S.ficha = perfil.config.ficha;
       if (Number(perfil.config.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(perfil.config.nivel_xp))); // nível que a conta já tinha
       if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
@@ -8015,7 +8015,7 @@
     if (cv) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cv)} te chamou</b><small>${esc(d7DoConvite(cv).nome)} em dupla · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
     const e0 = d7Estado(), prox = d7Proximo();
     // Concluiu e o próximo desafio foi liberado: a home passa a oferecer o próximo
-    const novo = e0?.fim && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
+    const novo = (e0?.fim || d7Feitos(S.d7) >= 7) && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
     const D = novo || !S.d7 ? prox : d7Def(S.d7), e = novo ? null : e0;
     if (novo) return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>Desbloqueado · ${esc(D.sub)}</small></span><strong class="d7-go">Começar ›</strong></a>`;
     if (e?.fim && S.d7.fim < keyOf(addDays(hoje, -7))) return "";
@@ -8651,7 +8651,8 @@
         <div class="ac-acoes"><button type="button" class="btn btn-outline" data-auxiliar-off>Desligar auxiliar</button></div>
         <p class="note">Desligar não apaga XP nem progresso.</p></div>`;
     }
-    if (S.auxiliarRecusado || treinosFeitos() < 1) return "";
+    const recusadoEm = typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : null;
+    if ((recusadoEm && diffDays(parseKey(recusadoEm), hoje) < 7) || treinosFeitos() < 1) return "";
     const sug = auxiliarSugerido(S.quiz);
     const opcoes = MESTRES_AUXILIARES.filter(auxiliarOk)
       .sort((a, b) => (b === sug) - (a === sug));
@@ -8665,7 +8666,7 @@
     const b = e.target.closest("[data-auxiliar],[data-auxiliar-off]"); if (!b) return;
     if (b.hasAttribute("data-auxiliar-off")) {
       const tinha = auxiliarOk(S.auxiliar);
-      S.auxiliar = null; S.auxiliarRecusado = true; save(); render();
+      S.auxiliar = null; S.auxiliarRecusado = hojeKey; save(); render();
       toast(tinha ? "Auxiliar desligado. Seu XP e progresso ficam. 💪" : "Sem auxiliar por agora. Dá para ligar depois. 💪", 3500);
       return;
     }
@@ -10232,7 +10233,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       href = linkBora(w, d); botao = "Iniciar treino"; iniciar = true;
     }
     const ms = missoesDe(hojeKey), okM = ms.filter((m) => m.ok).length;
-    const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim;
+    const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim && d7Feitos(S.d7) < 7;
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
     return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
@@ -10268,7 +10269,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
         : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
-        : S.d7Feito && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${esc(d7Proximo().nome)}</b><small>Desbloqueado · ${esc(d7Proximo().sub)}</small></a>` : ""}
+        : (S.d7Feito || S.d7?.fim || d7Feitos(S.d7) >= 7) && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${esc(d7Proximo().nome)}</b><small>Desbloqueado · ${esc(d7Proximo().sub)}</small></a>` : ""}
     </div></div></section>`;
   }
   function acampTopo() {
