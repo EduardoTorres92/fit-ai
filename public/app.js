@@ -2641,6 +2641,36 @@
     if (campo) cfSugEscolher(campo, op.dataset.cfSug);
   });
 
+  
+  /* ---------- Marcador de voltas (Cindy/Murphy) ---------- */
+  const voltasDia = () => { const v=S.cf.voltasDia; return v&&v.k===hojeKey?v:{k:hojeKey,n:0,meta:20}; };
+  function voltasHtml(){
+    const v=voltasDia(), feita=v.meta>0&&v.n>=v.meta;
+    return `<div class="cf-voltas" style="text-align:center;padding:16px;border:1px solid var(--line,#333);border-radius:16px;margin:12px 0">
+      <div class="sec-head"><h2>Marcador de voltas</h2><span>${feita?"Meta batida ✅":"Cindy · Murphy"}</span></div>
+      <div style="font-size:64px;font-weight:800;line-height:1">${v.n}<small style="font-size:28px;opacity:.6">/${v.meta||"∞"}</small></div>
+      <p class="note">${feita?`Concluído: ${v.n} voltas. 🔥`:`Faltam ${Math.max(0,(v.meta||0)-v.n)} voltas`}</p>
+      <button type="button" class="btn btn-blue" data-voltas-mais style="width:100%;min-height:96px;font-size:32px;font-weight:800">+1 volta</button>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center">
+        <button type="button" class="btn btn-outline" data-voltas-menos ${v.n?"":"disabled"} style="min-height:56px;flex:1">Desfazer</button>
+        <label style="flex:1">Meta <input type="number" min="0" max="999" inputmode="numeric" value="${v.meta}" data-voltas-meta style="width:72px;min-height:48px;font-size:20px;text-align:center"></label>
+        <button type="button" class="lnk-btn" data-voltas-zerar>Zerar</button>
+      </div></div>`;
+  }
+  document.addEventListener("click",(e)=>{
+    const mais=e.target.closest("[data-voltas-mais]"), menos=e.target.closest("[data-voltas-menos]"), zerar=e.target.closest("[data-voltas-zerar]");
+    if(!mais&&!menos&&!zerar) return;
+    const v=voltasDia();
+    if(mais){v.n++; try{navigator.vibrate?.(v.meta&&v.n>=v.meta?[120,60,200]:70)}catch{} if(v.meta&&v.n===v.meta) toast(`Meta batida: ${v.n} voltas! 🔥`,4000);}
+    if(menos) v.n=Math.max(0,v.n-1);
+    if(zerar) v.n=0;
+    S.cf.voltasDia=v; save(); render();
+  });
+  document.addEventListener("change",(e)=>{
+    const inp=e.target.closest("[data-voltas-meta]"); if(!inp) return;
+    const v=voltasDia(); v.meta=Math.max(0,Math.min(999,Number(inp.value)||0)); S.cf.voltasDia=v; save(); render();
+  });
+
   /* ---------- Timer avulso ---------- */
   const CF_TIMER_PADRAO = { tipo: "for_time", cap: 0, min: 12, emomMin: 10, cada: 1, rodadas: 8, trab: 20, desc: 10 };
   function cfTelaTimer() {
@@ -2768,8 +2798,8 @@
     else if (sub === "prs") corpo = cfTelaPrs();
     else if (sub === "benchmarks") corpo = cfTelaBenchmarks();
     else if (cfEdit && cfEdit.k === k) corpo = cfEditorHtml();
-    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
-    else corpo = `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
+    else if (l?.wod) corpo = (ehHoje?voltasHtml():"") + cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
+    else corpo = voltasHtml() + `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
     if (uid && !sub && ehHoje && l?.wod?.titulo && G.grupos?.length && Date.now() - G.carregadoEm > 60000 && !G.carregando) carregarGrupos();
     return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
       <div class="page-head"><h1>CrossFit</h1><span class="spacer"></span></div>${progSwitch("cf")}${cfMenu(sub || "")}
