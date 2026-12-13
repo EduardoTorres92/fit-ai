@@ -804,6 +804,7 @@
           ${grupoHome()}
           ${desafioHome()}
           ${pesagemPendente() ? `<details class="ac-linha ac-det"><summary><span class="ac-li-ic">⚖️</span><span><b>Pesagem da semana</b><small>Anote o peso e veja a evolução · +${XP.pesagem} XP</small></span><em>Anotar</em></summary><div class="ac-pz">${pesagemForm(true)}</div></details>` : ""}
+          ${auxiliarHome()}
           <div class="ac-acoes">${ativHome()}${w !== "E" ? `<a class="emerg" href="#/treino/E/0"><span>${icon("zap-blue.svg", 20)}</span><div><strong>Sem tempo hoje?</strong><small>Treino de emergência · 15 min · 100/100/100</small></div></a>` : ""}</div>
         </div></section>`;
     },
@@ -4088,7 +4089,7 @@
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
       jSalvar();
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -6518,6 +6519,8 @@
       if (perfil.config.trilha && !S.trilha) S.trilha = perfil.config.trilha;
       if (perfil.config.forca && !S.forca) S.forca = perfil.config.forca;
       if (perfil.config.quiz && !S.quiz) S.quiz = perfil.config.quiz;
+      if (perfil.config.auxiliar && !S.auxiliar) S.auxiliar = perfil.config.auxiliar;
+      if (perfil.config.auxiliarRecusado && !S.auxiliar) S.auxiliarRecusado = true;
       if (perfil.config.ficha && !S.ficha) S.ficha = perfil.config.ficha;
       if (Number(perfil.config.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(perfil.config.nivel_xp))); // nível que a conta já tinha
       if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
@@ -8608,7 +8611,7 @@
   const QZ_XP = 10; // 6 perguntas valem XP: a ficha inteira (60) fica abaixo do nível 2 (80), que vem do primeiro treino
   const QUIZ = [
     { k: "sexo", kicker: "Seu personagem", q: "Pra começar, você é:", sub: "Define a arte do seu personagem. Ele evolui de Recruta a Imortal conforme você treina.", semXp: true, grade: true, op: [["m", `<img src="assets/classes/avatar/recruta-m.webp" alt="">`, "Homem"], ["f", `<img src="assets/classes/avatar/recruta-f.webp" alt="">`, "Mulher"]] },
-    { k: "objetivo", kicker: "Objetivo", q: "Qual é a sua quest principal?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"]] },
+    { k: "objetivo", kicker: "Objetivo", q: "Qual é a sua quest principal?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"], ["wod", "⏱️", "Melhorar no WOD"]] },
     { k: "flexoes", kicker: "Teste de fundamento · Empurrar", q: "Quantas flexões você faz seguidas?", sub: "Sem pressa e sem mentir pro Sensei: é isso que define seu degrau de Empurrar.", op: [["0", "🌱", "Ainda não faço", "Começo na flexão de joelhos ou inclinada"], ["5", "⚡", "1 a 9", "Degrau inicial da flexão"], ["15", "🔥", "10 a 24", "Flexão firme, rumo ao diamante"], ["25", "🦾", "25 ou mais", "Empurrar avançado"]] },
     { k: "barraTeste", kicker: "Teste de fundamento · Puxar", q: "E barra fixa, você faz?", sub: "Define seu degrau de Puxar. Não ter barra não impede nada: o treino se adapta ao seu campo.", op: [["sem", "🙌", "Não tenho barra / nunca tentei", "Puxar começa na remada"], ["0", "🌱", "Tenho, mas ainda não subo", "Negativas e australianas"], ["3", "⚡", "Faço 1 a 5", "Barra em construção"], ["8", "🦾", "Faço 6 ou mais", "Puxar avançado"]] },
     { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["barra", "🤸", "Em casa, com barra fixa"], ["halteres", "🏋️", "Em casa, com halteres"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"]] },
@@ -8628,13 +8631,52 @@
     `Teste de fundamentos do quiz: flexões seguidas ${qzTxt("flexoes", r.flexoes)} (degrau de Empurrar), barra fixa ${qzTxt("barraTeste", r.barraTeste)} (degrau de Puxar); Agachar começa no agachamento livre e progride para afundo/búlgaro conforme o histórico. Monte os treinos nesses degraus.`;
   // Rotina fundida (dias x tempo) derivando os campos antigos que o Coach espera
   const rotinaDerivada = (r) => { const m = /^(\d)x(\d+)$/.exec(r.rotina || ""); if (m) { r.dias = m[1]; r.tempo = m[2]; } };
+  // Hierarquia de mestres (2026-12-12): principais Mei/Takeshi/Orion; auxiliares
+  // Zion e Kaya (corrida), Kenji (HIIT) e Freya (CrossFit/WOD). Auxiliar NÃO entra
+  // no quiz (confunde): a sugestão aparece na home após o 1º treino concluído.
+  // Desafio 7 dias é bônus independente de modalidade e os bosses seguem intactos.
+  const MESTRES_PRINCIPAIS = ["calistenia", "hibrido", "academia"];
+  const MESTRES_AUXILIARES = ["corrida", "insanos", "cross"];
+  const auxiliarSugerido = (r) => r?.objetivo === "correr" ? "corrida"
+    : ["gordura", "saude"].includes(r?.objetivo) ? "insanos"
+    : r?.objetivo === "wod" ? "cross" : null;
+  const auxiliarOk = (k) => MESTRES_AUXILIARES.includes(k) && !!TRILHAS[k];
+  const nomeAuxiliar = (k) => ESTILOS[ESTILO_DA_TRILHA[k]]?.mestre || TRILHAS[k]?.nome || k;
+  // Card da home: auxiliar ativo (com desligar) ou sugestão pós-1º treino.
+  function auxiliarHome() {
+    if (auxiliarOk(S.auxiliar)) {
+      const k = S.auxiliar, T = TRILHAS[k];
+      return `<div class="section"><div class="sec-head"><h2>${T.ic} Mestre auxiliar</h2></div>
+        <p class="note"><b>${esc(nomeAuxiliar(k))}</b> · ${esc(T.nome)} — complemento de até 2 sessões curtas por semana, sem substituir seu mestre principal.</p>
+        <div class="ac-acoes"><button type="button" class="btn btn-outline" data-auxiliar-off>Desligar auxiliar</button></div>
+        <p class="note">Desligar não apaga XP nem progresso.</p></div>`;
+    }
+    if (S.auxiliarRecusado || treinosFeitos() < 1) return "";
+    const sug = auxiliarSugerido(S.quiz);
+    const opcoes = MESTRES_AUXILIARES.filter(auxiliarOk)
+      .sort((a, b) => (b === sug) - (a === sug));
+    if (!opcoes.length) return "";
+    return `<div class="section"><div class="sec-head"><h2>⚔️ Quer um mestre auxiliar?</h2></div>
+      <p class="note">Primeiro treino feito. O <b>mestre auxiliar</b> é um complemento: adiciona até 2 sessões curtas por semana sem substituir seu mestre principal.${sug ? ` Pelo seu objetivo, <b>${esc(nomeAuxiliar(sug))}</b> combina com você.` : ""} Dá para desligar quando quiser, sem perder XP.</p>
+      <div class="ac-acoes">${opcoes.map((k) => `<button type="button" class="btn ${k === sug ? "btn-blue" : "btn-outline"}" data-auxiliar="${k}">${TRILHAS[k].ic} ${esc(nomeAuxiliar(k))}${k === sug ? " · recomendado" : ""}</button>`).join("")}
+      <button type="button" class="btn btn-outline" data-auxiliar-off>Agora não</button></div></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-auxiliar],[data-auxiliar-off]"); if (!b) return;
+    if (b.hasAttribute("data-auxiliar-off")) {
+      const tinha = auxiliarOk(S.auxiliar);
+      S.auxiliar = null; S.auxiliarRecusado = true; save(); render();
+      toast(tinha ? "Auxiliar desligado. Seu XP e progresso ficam. 💪" : "Sem auxiliar por agora. Dá para ligar depois. 💪", 3500);
+      return;
+    }
+    const k = b.dataset.auxiliar; if (!auxiliarOk(k)) return;
+    S.auxiliar = k; S.auxiliarRecusado = false; save(); render();
+    toast(`${nomeAuxiliar(k)} agora é seu mestre auxiliar. ⚔️`, 3500);
+  });
   function trilhaSugerida(r) {
-    const tem = (k) => !!TRILHAS[k];
-    if (r.local === "box") return "cross";
-    if ((r.objetivo === "correr" || r.local === "rua") && tem("corrida")) return "corrida";
     if (r.local === "academia" || r.local === "halteres" || r.objetivo === "massa") return "academia";
     if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
-    return temInsanity() || VP.ninja ? "insanos" : "calistenia";
+    return "hibrido";
   }
   // Local NÃO restringe trilha nem programa: quem treina na academia pode fazer o Treino do
   // Ronin (tem tudo lá), quem está em casa pode escolher qualquer mestre. O local só informa
@@ -8644,9 +8686,12 @@
     if (modo !== "onboarding") return [...QUIZ];
     // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
     const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
-    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("objetivo"), Q("flexoes"), Q("barraTeste"),
-      { k: "trilha", kicker: "Escolha seu caminho", q: "Quem vai te treinar?", sub: `Cada mestre conduz um caminho. Pelas suas respostas, ${TRILHAS[sug].nome} combina com você. Dá para trocar depois no Perfil, sem perder o XP.`, semXp: true, mestres: true, sug,
-        op: trilhasVisiveis().sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) }];
+    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"),
+      { k: "trilha", kicker: "Mestre principal", q: "Quem vai te treinar?", sub: "Seu mestre principal monta o treino da semana: Mei (calistenia), Takeshi (híbrido) ou Orion (academia). Dá para trocar depois, sem perder o XP.", semXp: true, mestres: true, sug,
+        op: trilhasVisiveis().filter(([k]) => MESTRES_PRINCIPAIS.includes(k)).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) },
+      Q("objetivo")];
+    // Auxiliar fora do quiz: sugestão na home após o 1º treino (auxiliarHome).
+    ps.push(Q("flexoes"), Q("barraTeste"));
     if (r.trilha) ps.push(Q("local")); // todas as opções, sempre: local não trava caminho nenhum
     if (r.trilha && ["casa", "barra", "halteres"].includes(r.local)) ps.push(Q("arsenal")); // arsenal detalhado só em casa
     ps.push(Q("rotina"));
@@ -8747,7 +8792,7 @@
     rotinaDerivada(r); r.nivel = nivelDoTeste(r);
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
     if (modo === "onboarding") {
-      S.nivel = r.nivel; S.trilha = r.trilha;
+      S.nivel = r.nivel; S.trilha = r.trilha; if (!auxiliarOk(S.auxiliar)) S.auxiliar = null; // auxiliar só depois, na home
       delete S.mestreG; // elenco unificado: o mestre vem da disciplina, não do sexo (que segue em S.quiz.sexo)
       if (r.nome) { S.apelido = r.nome; if (uid && sb) sb.from("perfis").update({ nome: r.nome }).eq("id", uid).then(({ error }) => { if (!error && S.user) { S.user.nome = r.nome; S.user.primeiro = r.nome.split(" ")[0]; save(); } }); }
       if (r.forca) S.forca = r.forca;
@@ -10218,6 +10263,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
         </details>
       </div>
       ${ativHome()}
+      ${auxiliarHome()}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
