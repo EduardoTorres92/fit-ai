@@ -373,7 +373,7 @@
   const vidsDe = (l) => [...(l.feitos || []), ...(l.avulso || [])];
   // Minutos de um dia de vídeo: o cronômetro, quando usado; sem ele, a duração dos vídeos feitos
   const minVideo = (l) => (l.dur ? Math.round(l.dur / 60) : soma(vidsDe(l).map((id) => INSV[id]?.min || 0)));
-  const segDe = (txt) => { const m = String(txt).trim().match(/^(\d{1,2})(?:[:.,h](\d{1,2}))?$/); return m && +(m[2] || 0) < 60 ? +m[1] * 60 + +(m[2] || 0) : null; };
+  const segDe = (txt) => { const t = String(txt).trim(); const m = t.match(/^(\d{1,2})(?:[:.,h](\d{1,2}))?$/); if (m) return +(m[2] || 0) < 60 ? +m[1] * 60 + +(m[2] || 0) : null; const d = t.match(/^(\d{1,2})(\d{2})$/); return d && +d[2] < 60 ? +d[1] * 60 + +d[2] : null; }; // sem ":" no teclado numérico: 130 = 1:30, 1230 = 12:30
   const mmss = (seg) => `${Math.floor(seg / 60)}:${pad(seg % 60)}`;
   // Fit Test (Insanity): repetições por movimento, em ordem de data
   const fitHist = (p) => Object.keys(S[p].logs).sort().filter((k) => Array.isArray(S[p].logs[k].fit) && S[p].logs[k].fit.some((n) => n > 0)).map((k) => ({ k, fit: S[p].logs[k].fit }));
@@ -749,7 +749,7 @@
       ${av && !rep ? `<p class="ex-obs avulso">Fora do calendário de hoje: se fizer, conta como treino de hoje.</p>` : ""}
       <div class="ins-row">
         ${P.maxOut && l.max?.[id] ? `<span class="ins-max-ok" title="Registrado: não dá para alterar">${l.fim?.[id] ? "🏆 Sem Max Out · até o fim" : `🔒 Max Out ${mmss(l.max[id])}`}</span>` : P.maxOut ? `<form class="add-set ins-max" data-max="${id}" data-p="${p}" data-k="${kk}" data-rep="${rep}">
-          <input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss" value="${l.max?.[id] ? mmss(l.max[id]) : ""}" aria-label="Tempo do Max Out em ${esc(v.nome)} (minutos:segundos)">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss (ex.: 130 = 1:30)" value="${l.max?.[id] ? mmss(l.max[id]) : ""}" aria-label="Tempo do Max Out em ${esc(v.nome)} (minutos:segundos)">
           <button type="submit" class="btn btn-blue">Max Out</button>
         </form>` : ""}
         ${ok && P.maxOut && l.max?.[id] ? `<span class="btn btn-outline done ins-feito travado" title="Registrado com Max Out: não dá para desmarcar">Feito ✓</span>` : `<button class="btn btn-outline${ok ? " done" : ""} ins-feito" data-ins-feito="${id}" data-p="${p}" data-k="${kk}" data-av="${av ? 1 : 0}" data-rep="${rep}">${ok ? "Feito ✓" : "Marcar feito"}</button>`}
@@ -2365,7 +2365,7 @@
     return `<form class="cf-res" id="cf-res" data-k="${k}">
       <div class="sec-head"><h2>Resultado</h2>${ant.length ? `<span>Já fez ${ant.length} ${ant.length === 1 ? "vez" : "vezes"}${melhor ? ` · melhor ${esc(melhor.val.txt)}` : ""}</span>` : ""}</div>
       ${p.tipo === "for_time" ? `<label class="cf-check"><input type="checkbox" name="cap" ${r.cap ? "checked" : ""}> Não terminei no time cap</label>
-        <div class="cf-campos" data-cf-sem-cap ${r.cap ? "hidden" : ""}><label>Tempo<input name="tempo" inputmode="numeric" placeholder="mm:ss" value="${r.tempo ? mmss(r.tempo) : ""}"></label></div>
+        <div class="cf-campos" data-cf-sem-cap ${r.cap ? "hidden" : ""}><label>Tempo<input name="tempo" inputmode="numeric" placeholder="mm:ss (ex.: 130 = 1:30)" value="${r.tempo ? mmss(r.tempo) : ""}"></label></div>
         <div class="cf-campos" data-cf-com-cap ${r.cap ? "" : "hidden"}><label>Voltas<input name="voltas" type="number" min="0" inputmode="numeric" value="${r.voltas ?? ""}"></label><label>+ reps<input name="reps" type="number" min="0" inputmode="numeric" value="${r.reps ?? ""}"></label></div>`
       : p.tipo === "amrap" ? `<div class="cf-campos"><label>Voltas<input name="voltas" type="number" min="0" inputmode="numeric" value="${r.voltas ?? ""}"></label><label>+ reps<input name="reps" type="number" min="0" inputmode="numeric" value="${r.reps ?? ""}"></label></div>`
       : `<label>Resultado<input name="texto" maxlength="80" placeholder="${p.tipo === "tabata" ? "Ex.: menor round 12" : p.tipo === "forca" ? "Ex.: 5×3 a 80 kg" : "Ex.: completei tudo RX"}" value="${esc(r.texto || "")}"></label>`}
@@ -2641,6 +2641,36 @@
     if (campo) cfSugEscolher(campo, op.dataset.cfSug);
   });
 
+  
+  /* ---------- Marcador de voltas (Cindy/Murphy) ---------- */
+  const voltasDia = () => { const v=S.cf.voltasDia; return v&&v.k===hojeKey?v:{k:hojeKey,n:0,meta:20}; };
+  function voltasHtml(){
+    const v=voltasDia(), feita=v.meta>0&&v.n>=v.meta;
+    return `<div class="cf-voltas" style="text-align:center;padding:16px;border:1px solid var(--line,#333);border-radius:16px;margin:12px 0">
+      <div class="sec-head"><h2>Marcador de voltas</h2><span>${feita?"Meta batida ✅":"Cindy · Murphy"}</span></div>
+      <div style="font-size:64px;font-weight:800;line-height:1">${v.n}<small style="font-size:28px;opacity:.6">/${v.meta||"∞"}</small></div>
+      <p class="note">${feita?`Concluído: ${v.n} voltas. 🔥`:`Faltam ${Math.max(0,(v.meta||0)-v.n)} voltas`}</p>
+      <button type="button" class="btn btn-blue" data-voltas-mais style="width:100%;min-height:96px;font-size:32px;font-weight:800">+1 volta</button>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center">
+        <button type="button" class="btn btn-outline" data-voltas-menos ${v.n?"":"disabled"} style="min-height:56px;flex:1">Desfazer</button>
+        <label style="flex:1">Meta <input type="number" min="0" max="999" inputmode="numeric" value="${v.meta}" data-voltas-meta style="width:72px;min-height:48px;font-size:20px;text-align:center"></label>
+        <button type="button" class="lnk-btn" data-voltas-zerar>Zerar</button>
+      </div></div>`;
+  }
+  document.addEventListener("click",(e)=>{
+    const mais=e.target.closest("[data-voltas-mais]"), menos=e.target.closest("[data-voltas-menos]"), zerar=e.target.closest("[data-voltas-zerar]");
+    if(!mais&&!menos&&!zerar) return;
+    const v=voltasDia();
+    if(mais){v.n++; try{navigator.vibrate?.(v.meta&&v.n>=v.meta?[120,60,200]:70)}catch{} if(v.meta&&v.n===v.meta) toast(`Meta batida: ${v.n} voltas! 🔥`,4000);}
+    if(menos) v.n=Math.max(0,v.n-1);
+    if(zerar) v.n=0;
+    S.cf.voltasDia=v; save(); render();
+  });
+  document.addEventListener("change",(e)=>{
+    const inp=e.target.closest("[data-voltas-meta]"); if(!inp) return;
+    const v=voltasDia(); v.meta=Math.max(0,Math.min(999,Number(inp.value)||0)); S.cf.voltasDia=v; save(); render();
+  });
+
   /* ---------- Timer avulso ---------- */
   const CF_TIMER_PADRAO = { tipo: "for_time", cap: 0, min: 12, emomMin: 10, cada: 1, rodadas: 8, trab: 20, desc: 10 };
   function cfTelaTimer() {
@@ -2768,8 +2798,8 @@
     else if (sub === "prs") corpo = cfTelaPrs();
     else if (sub === "benchmarks") corpo = cfTelaBenchmarks();
     else if (cfEdit && cfEdit.k === k) corpo = cfEditorHtml();
-    else if (l?.wod) corpo = cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
-    else corpo = `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
+    else if (l?.wod) corpo = (ehHoje?voltasHtml():"") + cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") + (!l.done && !cfTm ? `<button class="lnk-btn cf-trocar" data-cf-trocar>Trocar o WOD de hoje</button>` : "") + (ehHoje && l.wod.titulo ? cfGuildaWodSecao(k, l.wod.titulo) : "");
+    else corpo = voltasHtml() + `<div class="sec-head"><h2>WOD de hoje</h2><span>${DIAS[hojeDia]}, ${ddmm(hojeKey)}</span></div>${cfAcoesHtml()}`;
     if (uid && !sub && ehHoje && l?.wod?.titulo && G.grupos?.length && Date.now() - G.carregadoEm > 60000 && !G.carregando) carregarGrupos();
     return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
       <div class="page-head"><h1>CrossFit</h1><span class="spacer"></span></div>${progSwitch("cf")}${cfMenu(sub || "")}
@@ -3821,7 +3851,7 @@
       <p>${ja ? `O Max Out deste dia já estava registrado (${l.fim?.[st.id] ? "até o fim" : mmss(l.max[st.id])}).` : st.max !== null ? `Max Out em <b>${mmss(st.max)}</b>.` : "Você não marcou Max Out: foi até o fim sem parar?"}</p>
       ${ja || st.max !== null ? `<button class="btn btn-blue" data-nj="salvar">Salvar treino</button>`
         : `<button class="btn btn-blue" data-nj="salvar" data-fim="1">🏆 Fui até o fim sem parar</button>
-           <form class="nj-max-form" data-nj-form><input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss" aria-label="Tempo do Max Out (minutos:segundos)"><button type="submit" class="btn btn-outline">Parei em…</button></form>`}`;
+           <form class="nj-max-form" data-nj-form><input type="text" inputmode="numeric" maxlength="5" placeholder="mm:ss (ex.: 130 = 1:30)" aria-label="Tempo do Max Out (minutos:segundos)"><button type="submit" class="btn btn-outline">Parei em…</button></form>`}`;
     S.njPlayer = null; save();
   }
   function njSalvar(maxSeg, fim) {
