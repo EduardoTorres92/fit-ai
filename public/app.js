@@ -10463,7 +10463,14 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       href = linkBora(w, d); botao = "Iniciar treino"; iniciar = true;
     }
     const ms = missoesDe(hojeKey), okM = ms.filter((m) => m.ok).length;
-    const d7Ativo = S.d7 && !S.d7.espera && !d7RunConcluida();
+    // Card do desafio de 7 dias logo após o auxiliar (antes do chefe/3km): no fim da
+    // home ele sumia abaixo do card do chefe expandido. Cobre ativo, espera de dupla,
+    // convite recebido e próximo desbloqueado (ex.: Kobold após concluir o Goblin).
+    const d7Prox = d7Proximo(), d7Cv = d7Convites()[0];
+    const d7Card = d7Cv ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${d7Nome(d7Cv)} te chamou</b><small>${esc(d7DoConvite(d7Cv).nome)} em dupla · toque para responder</small></a>`
+      : S.d7?.espera ? `<a class="enx-link enx-fora" href="#/recruta"><span>⏳</span><b>${esc(d7Def(S.d7).nome)}</b><small>Esperando ${d7Nome(S.d7.dupla)} aceitar o convite</small></a>`
+      : S.d7 && !d7RunConcluida() ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(d7Def(S.d7), "d7-fase-img")}</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
+      : !d7Concluido(d7Prox.k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7Bloqueio(d7Prox.k) ? "🔒" : d7ChefeIc(d7Prox, "d7-fase-img")}</span><b>${esc(d7Prox.nome)}</b><small>${d7Bloqueio(d7Prox.k) ? esc(d7Bloqueio(d7Prox.k)) : d7Prox.k === "recruta" ? "Primeira semana? 7 dias para pegar o ritmo" : `Desbloqueado · ${esc(d7Prox.sub)}`}</small></a>` : "";
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
     return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
@@ -10495,12 +10502,10 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       </div>
       ${ativHome()}
       ${auxiliarHome()}
+      ${d7Card}
       ${desafio3kmHome()}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
-      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(d7Def(S.d7), "d7-fase-img")}</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
-        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(D7.recruta, "d7-fase-img")}</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
-        : (S.d7Feito || d7RunConcluida()) && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7Bloqueio(d7Proximo().k) ? "🔒" : "⚔️"}</span><b>${esc(d7Proximo().nome)}</b><small>${d7Bloqueio(d7Proximo().k) ? esc(d7Bloqueio(d7Proximo().k)) : `Desbloqueado · ${esc(d7Proximo().sub)}`}</small></a>` : ""}
     </div></div></section>`;
   }
   function acampTopo() {
