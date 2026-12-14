@@ -9537,8 +9537,14 @@
       [{ t: "nivel", v: 8 }, { t: "classe", v: 7 }],
       [{ t: "nivel", v: 10 }, { t: "treinos", v: 10 }, { t: "classe", v: 10 }, { t: "semana", v: 3, vezes: 3 }, { t: "d7Feito", k: "kobold" }],
     ] },
+    { k: "troll-ponte", nome: "Troll da Ponte", faixa: [11, 15], x: [1, 1.25, 1.5, 1.8], etapas: [
+      [{ t: "nivel", v: 11 }, { t: "treinos", v: 15 }, { t: "semana", v: 3, vezes: 3 }, { t: "d7Inicio", k: "troll" }],
+      [{ t: "nivel", v: 13 }, { t: "classe", v: 20 }],
+      [{ t: "nivel", v: 15 }, { t: "treinos", v: 25 }, { t: "classe", v: 25 }, { t: "semana", v: 4, vezes: 4 }, { t: "d7Feito", k: "troll" }],
+    ] },
   ];
-  const jCarta = (k, mini = false) => `assets/chefes/jornada/${mini ? "mini/" : ""}${k}.webp`;
+  // A carta do Troll é a arte enviada pelo Eduardo (SVG com WebP embutido, já na PR do desafio); os demais são .webp
+  const jCarta = (k, mini = false) => k === "troll-ponte" ? "assets/chefes/jornada/troll-ponte.svg" : `assets/chefes/jornada/${mini ? "mini/" : ""}${k}.webp`;
   function jContagens() {
     const rows = feitas(linhasLocais()), e = estiloAtual().slug || ESTILO_DA_TRILHA[trilha()] || "ronin", liga = ESTILOS[e]?.liga;
     const sem = {};
