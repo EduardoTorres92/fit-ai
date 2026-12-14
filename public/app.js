@@ -988,9 +988,8 @@
   function c21DiscSecao() {
     if (!IA.c21) return "";
     return `<div class="section c21-disc-sec"><div class="sec-head"><h2>As 4 disciplinas</h2><span>selecione uma</span></div>
-      <img class="c21-disc-arte" src="${A("desafio-21-mei.svg")}" alt="Desafio de 21 dias da Mei: Empurrar, Puxar, Pernas e Centro/Técnica" loading="lazy">
       <div class="c21-disc-grid">${C21_DISC.map((d) => { const n = CAL21.filter((e) => e.disciplina === d.k).length;
-        return `<a class="c21-disc-card" style="--disc:${d.cor}" href="#/c21/disc/${d.k}"><span class="c21-disc-ic">${d.ic}</span><strong>${esc(d.nome)}</strong><small>Objetivo final: ${esc(d.objetivo)} · ${n} exercícios</small><span class="c21-disc-go">›</span></a>`; }).join("")}</div>
+        return `<a class="c21-disc-card" style="--disc:${d.cor}" href="#/c21/disc/${d.k}"><img class="c21-disc-bg" src="${A("disc-" + d.k + ".svg")}" alt="" loading="lazy"><span class="c21-disc-ic">${d.ic}</span><strong>${esc(d.nome)}</strong><small>Objetivo final: ${esc(d.objetivo)} · ${n} exercícios</small><span class="c21-disc-go">›</span></a>`; }).join("")}</div>
       <p class="note small">O Coach monta os 21 dias cobrindo as 4 disciplinas; o cardio entra só como aquecimento.</p></div>`;
   }
   function telaC21Disciplina(k) {
@@ -1031,7 +1030,7 @@
     ],
   };
   if (CAL21.length) IA.c21 = {
-    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "desafio-21-mei.svg", semanas: 3, carga: false,
+    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "mei-banner.svg", semanas: 3, carga: false,
     convite: "Calistenia em 21 dias, montada para você", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, equipamento, dias…) e monta 3 semanas com base no material do treinador: circuitos de 21 dias, Roteiro de Fortalecimento (para chegar às primeiras barras e flexões) e Calendário Calistênico (habilidades). Você marca cada série ou volta, o tempo das isometrias e vê a evolução.",
     intro: "Bora montar seu Desafio 21 dias da Mei", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
     passos: [
@@ -3559,7 +3558,7 @@
     const bars = h.map((x, i) => {
       const bh = Math.max(3, (val(x) / max) * (base - top));
       const cx = step * i + step / 2;
-      return `<rect x="${cx - bw / 2}" y="${base - bh}" width="${bw}" height="${bh}" rx="6" style="fill:${i === h.length - 1 ? "#2b54ff" : "var(--blue-soft)"}"/>
+      return `<rect x="${cx - bw / 2}" y="${base - bh}" width="${bw}" height="${bh}" rx="3" style="fill:${i === h.length - 1 ? "#2b54ff" : "var(--blue-soft)"}"/>
         <text x="${cx}" y="${base - bh - 6}" text-anchor="middle" class="cv">${val(x)}${UN[ex.un]}</text>
         <text x="${cx}" y="${H - 4}" text-anchor="middle" class="cd">${ddmm(x.k)}</text>`;
     }).join("");
@@ -4384,18 +4383,18 @@
 
   /* Gráfico de barras simples (SVG) */
   function barras(serie, { fmt = (v) => v, rotulo = (x) => ddmm(x.k), meta = 0, aria = "Gráfico" } = {}) {
-    const W = 313, H = 150, top = 22, base = H - 22;
+    const W = 313, H = 120, top = 20, base = H - 20;
     const max = Math.max(1, meta, ...serie.map((x) => x.v));
     const step = W / serie.length, bw = Math.min(28, step * 0.55);
     const bars = serie.map((x, i) => {
-      const bh = x.v ? Math.max(3, (x.v / max) * (base - top)) : 2, cx = step * i + step / 2;
-      return `<rect x="${cx - bw / 2}" y="${base - bh}" width="${bw}" height="${bh}" rx="6" style="fill:${i === serie.length - 1 ? "#2b54ff" : "var(--blue-soft)"}"/>
-        ${x.v ? `<text x="${cx}" y="${base - bh - 6}" text-anchor="middle" class="cv">${fmt(x.v)}</text>` : ""}
+      const bh = x.v ? Math.max(8, (x.v / max) * (base - top)) : 4, cx = step * i + step / 2;
+      return `<rect x="${cx - bw / 2}" y="${base - bh}" width="${bw}" height="${bh}" rx="3" style="fill:${i === serie.length - 1 ? "#2b54ff" : "var(--blue-soft)"}"/>
+        <text x="${cx}" y="${base - bh - 5}" text-anchor="middle" class="cv">${fmt(x.v)}</text>
         <text x="${cx}" y="${H - 4}" text-anchor="middle" class="cd">${esc(rotulo(x))}</text>`;
     }).join("");
     const yMeta = base - (meta / max) * (base - top);
     return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">
-      ${meta ? `<line x1="0" x2="${W}" y1="${yMeta}" y2="${yMeta}" stroke="#2b54ff" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/><text x="${W}" y="${yMeta - 5}" text-anchor="end" class="cm">meta ${meta}</text>` : ""}
+      <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="1"/>${meta ? `<line x1="0" x2="${W}" y1="${yMeta}" y2="${yMeta}" stroke="#2b54ff" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/><text x="${W}" y="${yMeta - 5}" text-anchor="end" class="cm">meta ${meta}</text>` : ""}
       ${bars}</svg></div>`;
   }
 
@@ -6087,7 +6086,7 @@
           <defs><linearGradient id="mcg-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cor}" stop-opacity=".3"/><stop offset="60%" stop-color="${cor}" stop-opacity=".07"/><stop offset="100%" stop-color="${cor}" stop-opacity="0"/></linearGradient>
             <linearGradient id="mcb-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cor}" stop-opacity=".9"/><stop offset="100%" stop-color="${cor}" stop-opacity=".3"/></linearGradient></defs>
           ${grafico}
-          ${meta ? `<line x1="0" x2="${W}" y1="${yMeta}" y2="${yMeta}" class="mc-meta" vector-effect="non-scaling-stroke"/>` : ""}
+          <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="1"/>${meta ? `<line x1="0" x2="${W}" y1="${yMeta}" y2="${yMeta}" class="mc-meta" vector-effect="non-scaling-stroke"/>` : ""}
         </svg>
         ${meta ? `<span class="mc-meta-rot" style="top:${(yMeta / H * 100).toFixed(1)}%">meta ${fmt(meta)}</span>` : ""}
         <span class="mc-ponto${vista === "barras" ? " barra" : ""}" style="left:${dados.x[iUlt]}%;top:${vista === "barras" ? 100 : dados.y[iUlt]}%"></span>

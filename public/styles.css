@@ -434,9 +434,9 @@ a.wcard:active, button.wcard:active { transform: scale(0.98); }
 
 /* Gráfico de progresso */
 .evo-chips { padding: 0; }
-.chart { border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px 12px; }
-.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
-.chart .cv { font: 600 11px var(--font); fill: #000; }
+.chart { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 6px; max-width: 560px; }
+.chart svg { width: 100%; height: auto; max-height: 150px; display: block; overflow: visible; }
+.chart .cv { font: 600 11px var(--font); fill: var(--text, #fff); }
 .chart .cd { font: 400 10px var(--font); fill: var(--muted); }
 .chart .cm { font: 400 10px var(--font); fill: var(--blue); }
 .stats-row .stat { padding: 16px 8px; gap: 14px; }
