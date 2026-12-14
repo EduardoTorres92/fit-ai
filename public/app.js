@@ -10286,6 +10286,39 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   let enxMsAberto = false;
   document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("enx-missoes")) enxMsAberto = e.target.open; }, true);
   function coachAvisoHome() { return (window.fitaiCoachAvisos?.html?.() || "") + coachPlanoHome(); }
+
+  let enxCalMes = null, enxCalDia = null;
+  document.addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-cal-mes]"), dia = e.target.closest("[data-cal-dia]");
+    if (nav) { const base = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1); enxCalMes = new Date(base.getFullYear(), base.getMonth() + Number(nav.dataset.calMes), 1); render(); }
+    else if (dia) { enxCalDia = dia.dataset.calDia; render(); }
+  });
+  function enxCalendario(seq) {
+    const ref = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const ano = ref.getFullYear(), mes = ref.getMonth(), primeiro = new Date(ano, mes, 1), ultimo = new Date(ano, mes + 1, 0);
+    const rows = linhasLocais().filter((r) => r.concluido);
+    const porDia = {};
+    for (const r of rows) (porDia[r.data] = porDia[r.data] || []).push(r);
+    const treinosMes = Object.keys(porDia).filter((k) => k.startsWith(`${ano}-${String(mes + 1).padStart(2, "0")}`)).length;
+    const sel = enxCalDia && enxCalDia.startsWith(`${ano}-${String(mes + 1).padStart(2, "0")}`) ? enxCalDia : (mes === hoje.getMonth() && ano === hoje.getFullYear() ? hojeKey : null);
+    const vazios = (primeiro.getDay() + 6) % 7;
+    const celulas = [...Array(vazios).fill("<span></span>"), ...[...Array(ultimo.getDate())].map((_, i) => {
+      const k = keyOf(new Date(ano, mes, i + 1)), ok = !!porDia[k] || feito(k);
+      return `<button type="button" data-cal-dia="${k}" class="enx-cal-dia${ok ? " feito" : ""}${k === hojeKey ? " hoje" : ""}${k === sel ? " sel" : ""}${k > hojeKey ? " futuro" : ""}" aria-label="${i + 1}${ok ? ", treino feito" : ""}">${i + 1}${ok ? "<i>✓</i>" : ""}</button>`;
+    })].join("");
+    const det = sel ? (porDia[sel] || []) : [];
+    const detHtml = sel ? (det.length ? det.map((r) => `<b>${esc(r.titulo)}</b><small>${r.minutos ? fmtMin(r.minutos) + " · " : ""}concluído ✓</small>`).join("")
+      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>`) : `<b>Toque num dia</b><small>para ver o treino</small>`;
+    const nomeMes = ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return `<div class="enx-cal">
+      <div class="enx-cal-top"><button type="button" data-cal-mes="-1" aria-label="Mês anterior">‹</button>
+        <div><p class="enx-k">🗓️ Calendário de treinos</p><b>${esc(nomeMes)}</b><small>${treinosMes} ${treinosMes === 1 ? "dia treinado" : "dias treinados"} · 🔥 ${seq} de sequência</small></div>
+        <button type="button" data-cal-mes="1" aria-label="Próximo mês" ${ano === hoje.getFullYear() && mes >= hoje.getMonth() ? "disabled" : ""}>›</button></div>
+      <div class="enx-cal-sem">${["S", "T", "Q", "Q", "S", "S", "D"].map((d) => `<span>${d}</span>`).join("")}</div>
+      <div class="enx-cal-grade">${celulas}</div>
+      <div class="enx-cal-det">${detHtml}</div>
+    </div>`;
+  }
   function homeEnxuta() {
     const { w, d } = ativoHoje(), n = meuNivel(), sp = meuSprite(), seq = sequencia(), meta = metaSemana(), fs = Math.min(feitosSemana(), meta);
     const a = (() => { try { return tgDia(hoje); } catch { return null; } })(), pk = principal(), feitoHoje = feito(hojeKey), pend = desafioPendente(hojeKey);
@@ -10305,7 +10338,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
     return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
-      <div class="enx-banner"><img class="enx-cena" src="${A("banner-home-cena.jpg")}" alt="">${sp ? `<img class="enx-sprite" src="${sp}" alt="${esc(n.classe)} animado">` : `<img class="enx-sprite enx-av" src="${avatarClasse(n.slug)}" alt="">`}</div>
+      ${enxCalendario(seq)}
       <div class="enx-card">
         <div class="enx-oi"><h1>Olá, ${esc(primeiroNome())}!</h1><span class="enx-seq${seq ? "" : " zero"}">🔥 ${seq} ${seq === 1 ? "dia" : "dias"} de sequência</span></div>
         <a class="enx-nivel" href="#/perfil" aria-label="Ver meu herói">
