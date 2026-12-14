@@ -253,3 +253,17 @@ html[data-tema="escuro"] body.enxuto .toolbar { background: rgba(22, 21, 31, .97
 .coach-aviso-corpo p { margin: 0; font-size: .9rem; line-height: 1.35; }
 .coach-aviso-fechar { flex: none; border: 0; background: rgba(255,255,255,.12); color: inherit; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .acamp > .coach-aviso { margin: 0 0 8px; }
+
+/* Desafio 21 dias da Mei: 4 disciplinas */
+.c21-disc-arte{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:16px;border:1px solid rgba(255,196,64,.35);margin:8px 0 12px}
+.c21-disc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c21-disc-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:16px;text-decoration:none;color:inherit;background:linear-gradient(160deg,color-mix(in srgb,var(--disc) 22%,transparent),rgba(10,12,24,.92));border:1px solid var(--disc)}
+.c21-disc-card strong{font-size:17px}.c21-disc-card small{opacity:.85;line-height:1.35}
+.c21-disc-ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--disc);color:var(--disc);font-weight:800}
+.c21-disc-go{position:absolute;right:12px;top:12px;font-size:22px;color:var(--disc)}
+.c21-disc-hero{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;border:1px solid var(--disc);background:linear-gradient(160deg,color-mix(in srgb,var(--disc) 20%,transparent),rgba(10,12,24,.92));margin-bottom:14px}
+.c21-disc-hero p{margin:4px 0 0;opacity:.85}
+.c21-exs{display:flex;flex-direction:column;gap:8px}
+.c21-ex{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.c21-ex div{flex:1;display:flex;flex-direction:column}.c21-ex small{opacity:.75}
+.c21-ex-n{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,196,64,.16);color:#ffc440;font-weight:700;font-size:13px}
