@@ -989,7 +989,7 @@
     if (!IA.c21) return "";
     return `<div class="section c21-disc-sec"><div class="sec-head"><h2>As 4 disciplinas</h2><span>selecione uma</span></div>
       <div class="c21-disc-grid">${C21_DISC.map((d) => { const n = CAL21.filter((e) => e.disciplina === d.k).length;
-        return `<a class="c21-disc-card" style="--disc:${d.cor}" href="#/c21/disc/${d.k}"><img class="c21-disc-bg" src="${A("disc-" + d.k + ".svg")}" alt="" loading="lazy"><span class="c21-disc-ic">${d.ic}</span><strong>${esc(d.nome)}</strong><small>Objetivo final: ${esc(d.objetivo)} · ${n} exercícios</small><span class="c21-disc-go">›</span></a>`; }).join("")}</div>
+        return `<a class="c21-disc-card" href="#/c21/disc/${d.k}" aria-label="${esc(d.nome)} — objetivo final: ${esc(d.objetivo)}, ${n} exercícios"><img class="c21-disc-img" src="${A("disc-" + d.k + ".svg")}" alt="" loading="lazy"></a>`; }).join("")}</div>
       <p class="note small">O Coach monta os 21 dias cobrindo as 4 disciplinas; o cardio entra só como aquecimento.</p></div>`;
   }
   function telaC21Disciplina(k) {
