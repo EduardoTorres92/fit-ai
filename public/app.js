@@ -4176,7 +4176,7 @@
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
       jSalvar();
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
@@ -4721,7 +4721,7 @@
     return { xp, nivel: n, classe: nome, slug, metal, ci, rank: ((n - 1) % 5) + 1, ini, fim, pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
   }
   const meuXp = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
-    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + (veterano() ? XP.veterano : 0);
+    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + (veterano() ? XP.veterano : 0);
   // Piso: o nível que a pessoa já tinha antes da curva nova (calculado uma vez pela curva antiga) ou o que a conta já mostrava
   function nivelPiso(xp) {
     if (S.nivelPiso == null) { let n = 1; if (S.ficha) while (n < NIVEL_MAX && xp >= xpParaAntigo(n + 1)) n++; S.nivelPiso = n; }
@@ -6612,7 +6612,9 @@
       if (perfil.config.ficha && !S.ficha) S.ficha = perfil.config.ficha;
       if (Number(perfil.config.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(perfil.config.nivel_xp))); // nível que a conta já tinha
       if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
-      if (perfil.config.d7) S.d7 = mesclarD7(S.d7, perfil.config.d7); // desafio de 7 dias: junta progresso, não substitui cegamente
+      if (perfil.config.d7) S.d7 = mesclarD7(S.d7, perfil.config.d7);
+      if (perfil.config.desafio3km && (perfil.config.desafio3km.dias?.length || 0) > (S.desafio3km?.dias?.length || 0)) S.desafio3km = perfil.config.desafio3km;
+      if (perfil.config.desafio3kmFeito && !S.desafio3kmFeito) S.desafio3kmFeito = perfil.config.desafio3kmFeito; // desafio de 7 dias: junta progresso, não substitui cegamente
       if (perfil.config.d7Feito && !S.d7Feito) S.d7Feito = perfil.config.d7Feito;
       if (perfil.config.d7FeitoK) for (const [k, f] of Object.entries(perfil.config.d7FeitoK)) if (f && D7[k] && !S.d7FeitoK?.[k]) S.d7FeitoK = { ...(S.d7FeitoK || {}), [k]: f };
       if (perfil.config.album) { S.album = { ...(S.album || {}) }; for (const [k, v] of Object.entries(perfil.config.album)) S.album[k] = Math.max(S.album[k] ?? -1, Number(v)); }
@@ -8253,6 +8255,62 @@
     if (it && S.d7 && !S.d7.espera) { const e = d7Estado(); if (e.hojeOk || e.fim) return; const reg = S.d7.dias[e.dia - 1] || (S.d7.dias[e.dia - 1] = {}); reg.ok = { ...(reg.ok || {}), [it.dataset.d7Item]: !reg.ok?.[it.dataset.d7Item] }; save(); d7Fechar(); render(); return; }
     if (b("[data-d7-max-ok]") && S.d7 && !S.d7.espera) { const v = Math.round(Number($("[data-d7-max]")?.value) || 0); if (v < 1) return toast("Quantas flexões seguidas?");
       const e = d7Estado(); const reg = S.d7.dias[e.dia - 1] || (S.d7.dias[e.dia - 1] = {}); reg.max = Math.min(300, v); save(); d7Fechar(); render(); }
+  });
+
+  /* ==========================================================
+     Desafio 3km (Zion e Kaya, mestres auxiliares): card para todos, independente
+     do mestre principal/auxiliar escolhido. Intervalado progressivo em 4 semanas
+     (3 sessões/semana) até correr 3 km contínuos no teste final. Ritmo pelo teste
+     da conversa (esforço leve/moderado), sem pace obrigatório. Uma sessão por dia;
+     XP uma vez (primeira conclusão arquivada em S.desafio3kmFeito) e carta final.
+     ========================================================== */
+  const D3KM = { nome: "Desafio 3km", sub: "Zion e Kaya · 4 semanas · até 3 km contínuos", carta: "assets/desafio-3km.svg", xpSessao: 30, bonus: 150, titulo: "Batedor dos 3 km",
+    sessoes: [
+      ["Primeiros trotes", "Aquecimento 5 min caminhando. 8× (1 min trote leve + 2 min caminhada). Volta à calma 5 min."],
+      ["Trote maior", "Aquecimento 5 min. 6× (2 min trote leve + 2 min caminhada). Volta à calma 5 min."],
+      ["Fechando a semana 1", "Aquecimento 5 min. 5× (3 min trote leve + 2 min caminhada). Volta à calma 5 min."],
+      ["Blocos de 4", "Aquecimento 5 min. 4× (4 min trote + 2 min caminhada). Ritmo de conversa: dá para falar frases curtas."],
+      ["Blocos de 6", "Aquecimento 5 min. 3× (6 min trote + 2 min caminhada). Volta à calma 5 min."],
+      ["Quase contínuo", "Aquecimento 5 min. 8 min trote + 2 min caminhada + 8 min trote + 2 min caminhada + 4 min trote."],
+      ["12 + 8", "Aquecimento 5 min. 12 min trote contínuo + 2 min caminhada + 8 min trote."],
+      ["15 contínuos", "Aquecimento 5 min. 15 min de trote contínuo em ritmo confortável. Volta à calma 5 min."],
+      ["2×10", "Aquecimento 5 min. 10 min trote + 2 min caminhada + 10 min trote."],
+      ["20 contínuos", "Aquecimento 5 min. 20 min de trote contínuo. Se apertar, diminua o ritmo, não pare."],
+      ["2 km contínuos", "Aquecimento 5 min. Corra 2 km contínuos em ritmo confortável e anote o tempo."],
+      ["Teste final: 3 km", "Aquecimento 5 min. Corra 3 km contínuos, sem caminhar. Chegou: carta do Desafio 3km é sua. 🏁"],
+    ] };
+  const d3kmFeitas = (d = S.desafio3km) => Math.min(12, (d?.dias || []).filter((x) => d7DataOk(x)).length);
+  const desafio3kmXp = () => { const f = S.desafio3kmFeito; if (f) return Math.min(12, f.dias?.length || 12) * D3KM.xpSessao + D3KM.bonus;
+    const n = d3kmFeitas(); return n * D3KM.xpSessao + (n >= 12 ? D3KM.bonus : 0); };
+  function desafio3kmHome() {
+    const n = d3kmFeitas(), fim = n >= 12 || !!S.desafio3kmFeito;
+    return `<a class="enx-link enx-fora" href="#/desafio-3km"><span>🏃</span><b>${esc(D3KM.nome)} · Zion e Kaya</b><small>${fim ? "Concluído 🏁 carta conquistada" : n ? `Sessão ${n + 1} de 12 · ${esc(D3KM.sessoes[n][0])}` : "Auxiliar para todos · do trote aos 3 km contínuos"}</small></a>`;
+  }
+  telas["desafio-3km"] = () => {
+    setToolbar(null);
+    const d = S.desafio3km, n = d3kmFeitas(), fim = n >= 12, hojeFez = d?.dias?.includes(hojeKey);
+    const lista = D3KM.sessoes.map(([t, txt], i) => `<div class="d7-item${i < n ? " on" : ""}"><span class="d7-ck">${i < n ? "✓" : i + 1}</span><span class="d7-nm"><b>Semana ${Math.floor(i / 3) + 1} · ${esc(t)}</b><br><small>${esc(txt)}</small>${d?.dias?.[i] ? `<br><small>feita em ${ddmm(d.dias[i])}</small>` : ""}</span></div>`).join("");
+    return `<section class="screen quiz d7-tela"><header class="fc-head"><a href="#/home" class="qz-voltar">← voltar</a></header>
+      <div class="d7-capa"><img src="${D3KM.carta}" alt="Carta do Desafio 3km: Zion e Kaya triunfantes na linha de chegada"><div><span class="qz-kicker">Mestres auxiliares · para todos</span><h1 class="fc-h1">${esc(D3KM.nome)}</h1><p class="d7-sub">${esc(D3KM.sub)}</p></div></div>
+      <p class="d7-txt">Do trote intervalado aos <b>3 km contínuos</b> em 4 semanas, 3 sessões por semana em dias alternados. Ritmo pelo <b>teste da conversa</b>: se não consegue falar, diminua. Uma sessão por dia, <b>+${D3KM.xpSessao} XP</b> cada; no teste final, <b>+${D3KM.bonus} XP</b>, o título <b>${esc(D3KM.titulo)}</b> e a carta acima. Dor aguda ou falta de ar fora do normal: pare e procure orientação.</p>
+      ${fim ? `<div class="d7-fim"><span>🏁</span><b>${esc(D3KM.titulo)}</b><small>3 km contínuos concluídos${d?.fim ? ` em ${ddmm(d.fim)}` : ""} · carta conquistada</small></div>` : ""}
+      <div class="d7-itens">${lista}</div>
+      ${!d ? `<button class="btn btn-blue fc-btn grande" data-d3km-comecar>Começar o Desafio 3km 🏃</button>`
+        : fim ? `<button class="btn btn-outline fc-btn" data-d3km-comecar>Fazer de novo (sem XP extra)</button>`
+        : hojeFez ? `<p class="d7-txt">Sessão de hoje feita ✓ A próxima abre amanhã. Descanse as pernas.</p>`
+        : `<button class="btn btn-blue fc-btn grande" data-d3km-feita>Concluí a sessão ${n + 1} ✓</button>`}
+    </section>`;
+  };
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-d3km-comecar]")) { S.desafio3km = { ini: hojeKey, dias: [], fim: null }; save(); render(); scrollTo(0, 0); return; }
+    if (!ev.target.closest("[data-d3km-feita]")) return;
+    const d = S.desafio3km; if (!d || d.dias.includes(hojeKey) || d3kmFeitas() >= 12) return;
+    d.dias.push(hojeKey);
+    if (d.dias.length >= 12) { d.fim = hojeKey; if (!S.desafio3kmFeito) S.desafio3kmFeito = { ini: d.ini, fim: hojeKey, dias: [...d.dias] }; }
+    save(); conferirXp(false, `${D3KM.nome} · sessão ${d.dias.length}`);
+    if (uid) sincronizar();
+    toast(d.fim ? "🏁 3 km contínuos! Carta do Desafio 3km conquistada." : `Sessão ${d.dias.length} de 12 feita. +${D3KM.xpSessao} XP 🏃`, 3500);
+    render();
   });
 
   /* ==========================================================
@@ -10428,6 +10486,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       </div>
       ${ativHome()}
       ${auxiliarHome()}
+      ${desafio3kmHome()}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(d7Def(S.d7), "d7-fase-img")}</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
