@@ -18,7 +18,18 @@ html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 2
 
 /* ---------- Home ---------- */
 .enx-home { --ouro: #e0b04f; --enx-card: #16151f; --enx-linha: rgba(255, 255, 255, .08); --enx-txt: #f4f1ff; --enx-sub: #a9a6bd; background: #0b0b0d; }
-.enx-home .enx-banner { position: relative; height: 210px; margin: 14px 16px 0; border-radius: 24px 24px 0 0; overflow: hidden; }
+.enx-home .enx-cal { margin: 14px 16px 0; padding: 16px 16px 12px; border-radius: 24px 24px 0 0; background: var(--enx-card); border: 1px solid var(--enx-linha); border-bottom: 0; color: var(--enx-txt); }
+.enx-cal-top { display: flex; align-items: center; gap: 10px; } .enx-cal-top > div { flex: 1; text-align: center; }
+.enx-cal-top b { display: block; font-size: 18px; text-transform: capitalize; } .enx-cal-top small { color: var(--enx-sub); font-size: 12px; }
+.enx-cal-top button { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.06); color: var(--enx-txt); font-size: 20px; }
+.enx-cal-top button:disabled { opacity: .3; }
+.enx-cal-sem, .enx-cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
+.enx-cal-sem span { font-size: 11px; font-weight: 700; color: var(--enx-sub); }
+.enx-cal-dia { position: relative; aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.04); color: var(--enx-sub); font-size: 13px; font-weight: 600; }
+.enx-cal-dia.feito { background: rgba(224,176,79,.2); color: var(--ouro); } .enx-cal-dia i { position: absolute; right: 3px; top: 1px; font-size: 9px; font-style: normal; }
+.enx-cal-dia.hoje { outline: 2px solid var(--blue); outline-offset: -2px; color: #fff; } .enx-cal-dia.sel { background: rgba(43,84,255,.35); color: #fff; }
+.enx-cal-dia.futuro { opacity: .35; }
+.enx-cal-det { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--enx-linha); } .enx-cal-det b { display: block; font-size: 14px; } .enx-cal-det small { color: var(--enx-sub); font-size: 12px; }
 .enx-home .enx-cena { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.7) saturate(1.05); }
 .enx-home .enx-sprite { position: absolute; right: 8%; bottom: -6px; height: 92%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
 .enx-home .enx-sprite.enx-av { height: 70%; bottom: 12px; border-radius: 16px; image-rendering: auto; }
@@ -118,14 +129,12 @@ html[data-tema="escuro"] body.enxuto .enx-aba:not(.on) { color: rgba(255, 255, 2
 @media (min-width: 768px) {
   .screen.acamp.enx-home { display: block; padding: 0 var(--pagina-x) 40px; }
   .enx-home .enx-grid { max-width: 620px; margin: 24px auto 0; }
-  .enx-home .enx-banner, .enx-home .enx-card { margin-left: 0; margin-right: 0; }
-  .enx-home .enx-banner { height: 280px; }
+  .enx-home .enx-cal, .enx-home .enx-card { margin-left: 0; margin-right: 0; }
   .enx-home .enx-link.enx-fora, .enx-home .enx-nota { margin-left: 0; margin-right: 0; }
 }
 /* Computador (≥ 1024 px): herói e missão à esquerda; progresso, missões e atalhos à direita */
 @media (min-width: 1024px) {
   .enx-home .enx-grid { max-width: 1160px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 28px; }
-  .enx-home .enx-banner { height: clamp(260px, 32vh, 340px); }
   .enx-home .enx-a .enx-card { border-radius: 0 0 24px 24px; padding-bottom: 22px; }
   .enx-home .enx-card-b { border-top: 1px solid var(--enx-linha); border-radius: 24px; padding: 20px 20px 8px; }
   .enx-home hr.enx-junta { display: none; }
