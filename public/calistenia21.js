@@ -1,9 +1,18 @@
 /* FIT.AI — catálogo do programa "Calistenia 21 dias" (resistência muscular, peso do corpo e barra fixa).
    Feito a partir dos treinos de 21 dias do treinador (peso do corpo e com barra fixa). O Coach AI monta o
    programa só com estes ids. med = como se mede ("reps" ou "s" = tempo). equip: corpo | barra | paralela.
-   yt = null: o card abre a busca de vídeos no YouTube. Funciona no navegador e no servidor. */
+   yt = null: o card abre a busca de vídeos no YouTube. Funciona no navegador e no servidor.
+   disciplina: empurrar | puxar | pernas | centro | aquecimento (cardio fica fora das 4 disciplinas). */
 (function (g) {
-  const X = (id, nome, grupo, musculos, equip, med, exec, erros) => ({ id, nome, grupo, musculos, equip, med, yt: null, exec, erros });
+  const DISCIPLINA_DE = { Cardio: "aquecimento", Peito: "empurrar", "Tríceps": "empurrar", Ombros: "empurrar",
+    Costas: "puxar", "Bíceps": "puxar", Pernas: "pernas", "Glúteos": "pernas", Core: "centro" };
+  const X = (id, nome, grupo, musculos, equip, med, exec, erros) => ({ id, nome, grupo, disciplina: DISCIPLINA_DE[grupo] || "centro", musculos, equip, med, yt: null, exec, erros });
+  g.FITAI_CAL21_DISCIPLINAS = [
+    { k: "empurrar", nome: "Empurrar", objetivo: "Planche" },
+    { k: "puxar", nome: "Puxar", objetivo: "Muscle-Up" },
+    { k: "pernas", nome: "Pernas", objetivo: "Pistol Squat" },
+    { k: "centro", nome: "Centro / Técnica", objetivo: "L-Sit" },
+  ];
   g.FITAI_CAL21 = [
     // Cardio e aquecimento
     X("polichinelo", "Polichinelo", "Cardio", "Corpo inteiro, panturrilhas e ombros", "corpo", "reps", "Saltos abrindo pernas e braços ao mesmo tempo, aterrissando na ponta dos pés.", "Aterrissar com os joelhos travados."),

@@ -91,6 +91,7 @@ Qual base usar:
 - Intermediário: os circuitos dos 21 dias, com dias de força como "Força e resistência" e "Isometria e controle" do calendário se tiver barra.
 - Avançado ou objetivo de habilidades (parada de mão, front lever, planche, muscle up): combine circuitos de resistência com dias de habilidade do calendário (handstand, front lever, planche, muscle up, L-sit, explosão e controle), no nível certo.
 - Dias de habilidade e de força usam séries tradicionais (circuito = false, séries e descanso por exercício, como no calendário: 2–5 séries, descanso de 90 a 180 s, mais curto que no material para caber no tempo). Dias de resistência são circuitos (circuito = true).
+Disciplinas do Desafio 21 dias da Mei (campo "disciplina" do catálogo): Empurrar (objetivo final Planche), Puxar (Muscle-Up), Pernas (Pistol Squat) e Centro/Técnica (L-Sit). Cardio é só aquecimento, fora das 4. Rotule cada treino pela(s) disciplina(s) predominante(s): "foco" curto com o nome da disciplina (ex.: "Empurrar", "Puxar + Centro", "Pernas") e título coerente. Ao longo das 3 semanas, cubra as 4 disciplinas e progrida cada uma rumo ao objetivo final no nível da pessoa, sem abandonar o formato de circuitos/força do material.
 Regras:
 - Nos circuitos, siga o estilo da referência: cada treino é um CIRCUITO de 7 a 10 exercícios feito em voltas ("3x" = 3 voltas), misturando cardio (polichinelo, skipping, pé na bunda, burpee), força (flexões, agachamentos, afundos, barra) e core (prancha, abdominais). Alterne treinos de corpo inteiro, pernas e superior/core como na referência.
 - Equipamento: "Só peso do corpo" → só exercícios com equip "corpo" (base nos treinos de peso do corpo); "Tenho barra fixa" → "corpo" e "barra" (base nos treinos com barra fixa); com paralelas também "paralela".
@@ -292,8 +293,8 @@ export default async (req, context) => {
     c.perfil = { ...(c.perfil || {}), arsenal: arsenal.length ? INV.ITENS.filter((i) => arsenal.includes(i.id) && i.eq).map((i) => i.nome).join(", ") || "nenhum equipamento" : "nenhum equipamento (só peso do corpo)" };
     P = { ...P, cat, ci: indice(cat) };
   }
-  const catalogo = P.cat.map((e) => `${e.id} | ${e.nome} | ${e.grupo} | ${e.equip}${e.med === "s" ? " | tempo" : ""}`).join("\n");
-  const partes = [`<perfil>\n${linhaPerfil(c.perfil)}\n</perfil>`, `<catalogo>\nid | nome | grupo | equipamento\n${catalogo}\n</catalogo>`];
+  const catalogo = P.cat.map((e) => `${e.id} | ${e.nome} | ${e.grupo}${e.disciplina ? ` | disciplina: ${e.disciplina}` : ""} | ${e.equip}${e.med === "s" ? " | tempo" : ""}`).join("\n");
+  const partes = [`<perfil>\n${linhaPerfil(c.perfil)}\n</perfil>`, `<catalogo>\nid | nome | grupo | disciplina (quando houver) | equipamento\n${catalogo}\n</catalogo>`];
   if (acao === "revisao") {
     partes.push(`<plano_atual>\n${txt(JSON.stringify(c.plano || {}), 14000)}\n</plano_atual>`);
     partes.push(`<historico>\n${String(c.historico || "sem registros").slice(0, 12000)}\n</historico>`);

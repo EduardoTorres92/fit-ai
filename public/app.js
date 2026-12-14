@@ -972,6 +972,43 @@
      plano.dias = [{ dia (0 = seg), semana? (só no 21 dias), titulo, foco, rodadas?, descansoRodada?, exercicios: [{ id, series, reps, descanso, obs }] }]
      ========================================================== */
   const ACAD = window.FITAI_ACADEMIA || [], CAL21 = window.FITAI_CAL21 || [];
+  // Desafio 21 dias da Mei em 4 disciplinas (arte aprovada); cardio do catálogo é só aquecimento.
+  const C21_DISC = [
+    { k: "empurrar", nome: "Empurrar", objetivo: "Planche", ic: "↑", cor: "#ff8a3d", desc: "Flexões e ombros rumo ao planche.",
+      prog: "flexao-joelhos flexao-inclinada flexao flexao-diamante flexao-declinada flexao-arqueira pseudo-flexao planche-lean tuck-planche".split(" ") },
+    { k: "puxar", nome: "Puxar", objetivo: "Muscle-Up", ic: "T", cor: "#4db8ff", desc: "Costas e barra rumo ao muscle-up.",
+      prog: "ativacao-escapular-solo escapula-barra barra-australiana barra-negativa barra-assistida barra barra-supinada barra-ombro-ombro barra-explosiva negativa-muscle-up".split(" ") },
+    { k: "pernas", nome: "Pernas", objetivo: "Pistol Squat", ic: "🦵", cor: "#51e07a", desc: "Agachamentos e afundos rumo ao pistol.",
+      prog: "agachamento agachamento-sumo afundo afundo-saltando agachamento-salto agachamento-reverencia pistol-suporte".split(" ") },
+    { k: "centro", nome: "Centro / Técnica", objetivo: "L-Sit", ic: "◆", cor: "#c77dff", desc: "Core e controle rumo ao L-sit.",
+      prog: "prancha canoa-hold tuck-lsit l-sit dragon-flag".split(" ") },
+  ];
+  const c21DiscDe = (e) => C21_DISC.find((d) => d.k === e?.disciplina) || null;
+  const c21DiscsDoTreino = (t) => C21_DISC.filter((d) => (t?.exercicios || []).some((e) => exDe("c21", e.id)?.disciplina === d.k));
+  function c21DiscSecao() {
+    if (!IA.c21) return "";
+    return `<div class="section c21-disc-sec"><div class="sec-head"><h2>As 4 disciplinas</h2><span>selecione uma</span></div>
+      <img class="c21-disc-arte" src="${A("desafio-21-mei.svg")}" alt="Desafio de 21 dias da Mei: Empurrar, Puxar, Pernas e Centro/Técnica" loading="lazy">
+      <div class="c21-disc-grid">${C21_DISC.map((d) => { const n = CAL21.filter((e) => e.disciplina === d.k).length;
+        return `<a class="c21-disc-card" style="--disc:${d.cor}" href="#/c21/disc/${d.k}"><span class="c21-disc-ic">${d.ic}</span><strong>${esc(d.nome)}</strong><small>Objetivo final: ${esc(d.objetivo)} · ${n} exercícios</small><span class="c21-disc-go">›</span></a>`; }).join("")}</div>
+      <p class="note small">O Coach monta os 21 dias cobrindo as 4 disciplinas; o cardio entra só como aquecimento.</p></div>`;
+  }
+  function telaC21Disciplina(k) {
+    const d = C21_DISC.find((x) => x.k === k) || C21_DISC[0];
+    const doPlano = new Set((S.c21?.plano?.dias || []).flatMap((t) => t.exercicios.map((e) => e.id)));
+    const todos = CAL21.filter((e) => e.disciplina === d.k);
+    const ordenados = [...d.prog.map((id) => todos.find((e) => e.id === id)).filter(Boolean), ...todos.filter((e) => !d.prog.includes(e.id))];
+    const linha = (e, i) => { const rec = iaRecorde("c21", e.id);
+      return `<div class="c21-ex"><span class="c21-ex-n">${i + 1}</span><div><strong>${esc(e.nome)}</strong><small>${esc(e.grupo)} · ${e.equip === "corpo" ? "peso do corpo" : e.equip}${doPlano.has(e.id) ? " · no seu plano" : ""}${rec ? ` · recorde ${rec}${e.med === "s" ? "s" : " reps"}` : ""}</small></div>${doPlano.has(e.id) ? "<b>✓</b>" : ""}</div>`; };
+    return `<section class="screen has-toolbar">
+      <div class="page-head"><a class="icon-btn" href="#/c21" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a><h1>${esc(d.nome)}</h1><span class="spacer"></span></div>
+      ${progSwitch("c21")}
+      <div class="section"><div class="c21-disc-hero" style="--disc:${d.cor}"><span class="c21-disc-ic">${d.ic}</span><div><strong>Objetivo final: ${esc(d.objetivo)}</strong><p>${esc(d.desc)}</p></div></div>
+      <div class="sec-head"><h2>Progressão</h2><span>${d.prog.length} degraus</span></div>
+      <div class="c21-exs">${d.prog.map((id, i) => { const e = todos.find((x) => x.id === id); return e ? linha(e, i) : ""; }).join("")}</div>
+      <div class="sec-head" style="margin-top:16px"><h2>Todos os exercícios</h2><span>${todos.length}</span></div>
+      <div class="c21-exs">${ordenados.map(linha).join("")}</div></div></section>`;
+  }
   const IA = {};
   if (ACAD.length) IA.hiper = {
     k: "hiper", nome: "Hipertrofia", rotulo: "Academia", cat: ACAD, banner: "cards/academia-costas.jpg", semanas: 0, carga: true,
@@ -994,7 +1031,7 @@
     ],
   };
   if (CAL21.length) IA.c21 = {
-    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "cards/calistenia-barra.jpg", semanas: 3, carga: false,
+    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "desafio-21-mei.svg", semanas: 3, carga: false,
     convite: "Calistenia em 21 dias, montada para você", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, equipamento, dias…) e monta 3 semanas com base no material do treinador: circuitos de 21 dias, Roteiro de Fortalecimento (para chegar às primeiras barras e flexões) e Calendário Calistênico (habilidades). Você marca cada série ou volta, o tempo das isometrias e vê a evolução.",
     intro: "Bora montar seu Desafio 21 dias da Mei", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
     passos: [
@@ -1243,10 +1280,11 @@
   function iaCard(pk, t, { link = true, href } = {}) {
     const tag = link ? "a" : "div", ok = iaSessFeita(pk, t), w = t.semana ?? 0, n = t.exercicios.length;
     const quando = t.semana != null ? `Dia ${w * 7 + t.dia + 1} · ${DIAS[t.dia]}` : DIAS[t.dia];
+    const discs = pk === "c21" ? c21DiscsDoTreino(t) : [];
     const url = href || (link ? iaLink(pk, t.dia, w) : "");
     return `<${tag} class="wcard" ${link ? `href="${url}"` : ""} aria-label="${quando}: ${esc(t.titulo)}">
       <img class="cover" src="${iaImg(t.foco + " " + t.titulo, pk)}" alt="" loading="lazy">
-      <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${ok ? " · ✓" : ""}</span>
+      <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${discs.length ? ` · ${discs.map((d) => esc(d.nome)).join(" + ")}` : ""}${ok ? " · ✓" : ""}</span>
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
         <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>`;
   }
@@ -1290,6 +1328,7 @@
     return `<section class="screen has-toolbar">
       ${iaBanner(pk, I.nome, "Coach AI")}
       ${progSwitch(pk)}
+      ${pk === "c21" ? c21DiscSecao() : ""}
       ${hiperProntosSecao(pk)}
       <div class="section"><div class="note-box">
         <p><b>${esc(I.convite)}.</b> ${esc(I.resumoConvite.replace("{n}", n))}</p>
@@ -1498,8 +1537,8 @@
     if (pk === "hiper" && (trilha() === "academia" || trilha() === "hibrido")) return formaturas().adaptacao
       ? "Hipertrofia (já concluiu as 4 semanas de adaptação): volume e intensidade de hipertrofia, progressão de carga."
       : "Adaptação (primeiras 4 semanas da trilha Academia): técnica, cargas moderadas, longe da falha (2–3 reps de reserva), volume moderado.";
-    if (pk === "c21" && formaturas().c21) return "Novo ciclo (já concluiu um ciclo de 21 dias): aumente a dificuldade em relação ao ciclo anterior.";
-    if (pk === "c21") return "Primeiro ciclo da trilha Calistenia: o último treino do plano deve ser um teste máximo (máximo de repetições nos exercícios principais).";
+    if (pk === "c21" && formaturas().c21) return "Novo ciclo (já concluiu um ciclo de 21 dias): aumente a dificuldade em relação ao ciclo anterior. Cubra as 4 disciplinas (Empurrar→Planche, Puxar→Muscle-Up, Pernas→Pistol Squat, Centro/Técnica→L-Sit), rotulando foco/título de cada treino pela disciplina predominante; cardio só como aquecimento.";
+    if (pk === "c21") return "Primeiro ciclo da trilha Calistenia: o último treino do plano deve ser um teste máximo (máximo de repetições nos exercícios principais). Cubra as 4 disciplinas (Empurrar→Planche, Puxar→Muscle-Up, Pernas→Pistol Squat, Centro/Técnica→L-Sit), rotulando foco/título de cada treino pela disciplina predominante; cardio só como aquecimento.";
     if (pk === "run" && formaturas()["base-corrida"]) return "Performance (já concluiu as 4 semanas de base): pode incluir tiros e tempo run com mais volume, e periodizar para a prova se houver.";
     if (pk === "run") return "Base de corrida (primeiras 4 semanas da trilha Corrida): volume leve e progressivo (no máximo +10% por semana), quase tudo em ritmo confortável, força do corredor 1 a 2x por semana. No fim da 4ª semana, um treino-teste (ex.: teste de 5 km ou o maior tempo contínuo).";
     return "";
@@ -1579,6 +1618,7 @@
       <p class="note week-note">${status}${pl.resumo ? ` ${esc(pl.resumo)}` : ""}</p>
       <div class="list" style="padding-top:8px">${sess.map((t) => iaCard(pk, t)).join("") || `<p class="note">Nenhum treino nesta semana.</p>`}</div>
       ${pk === "hiper" ? hiperProntosSecao(pk) : ""}
+      ${pk === "c21" ? c21DiscSecao() : ""}
       ${extras.length ? `<div class="section" style="padding-top:0"><div class="note-box">${extras.join("")}</div></div>` : ""}
       <div class="section">
         <div class="sec-head"><h2>Acompanhamento</h2></div>
@@ -1960,7 +2000,7 @@
     }
     if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Desafio 21 dias da Mei"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
-      ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
+      ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}${pk === "c21" && exDe(pk, e.id)?.disciplina ? `; disciplina: ${exDe(pk, e.id).disciplina}` : ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
       `Entrevista: ${I.passos.map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
       `Para mudar o plano, oriente a pessoa a tocar em "Revisar meu treino com o Coach" na aba ${I.nome} e escrever o pedido.`].filter(Boolean).join("\n");
   }
@@ -1975,6 +2015,7 @@
   IAK.forEach((pk) => {
     telas[pk] = (p1, p2) => {
       setToolbar("plano");
+      if (pk === "c21" && p1 === "disc") return telaC21Disciplina(p2);
       if (pk === "hiper" && p1 === "prontos") return telaHiperProntos(pk);
       if (pk === "hiper" && p1 === "pronto" && circuitoDe(p2)) return telaIaDia(pk, hojeDia, 0, p2);
       if (!S[pk].plano) return IA[pk].doCoach ? telaCoachSemPlano() : IA[pk].fixo ? telaMestreComecar() : telaIaComecar(pk);
