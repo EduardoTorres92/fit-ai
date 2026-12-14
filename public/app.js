@@ -155,11 +155,13 @@
   const VKEYS = VPROGS.map((p) => p.k);
   const vazioVP = () => ({ inicio: null, logs: {} });
   const vazioIA = () => ({ perfil: {}, etapa: 0, plano: null, inicio: null, logs: {}, checkins: [], msgs: [] });
-  const IA_KEYS = ["hiper", "c21", "run", "xt", "coach"]; // programas montados pelo Coach AI e o plano do coach da equipe (o motor fica mais abaixo)
+  const IA_KEYS = ["hiper", "glad", "c21", "run", "xt", "coach"]; // programas montados pelo Coach AI e o plano do coach da equipe (o motor fica mais abaixo)
   // Catálogo em ordem de nível: o caminho natural é do primeiro ao último (MAX:30 → Insanity → calistenia)
   // Hipertrofia (academia) é um programa à parte: entra no catálogo (dá para escolher como principal), mas não no caminho de níveis
   const HIPER = { k: "hiper", nome: "Hipertrofia", curto: "Hipertrofia", nivel: "Academia", ordem: 99, extra: true,
     sobre: "Musculação na academia: o Coach AI faz uma entrevista (objetivo, dias, experiência, peso) e monta o treino semanal, com registro de carga e repetições, vídeo de execução em cada exercício e revisão semanal do plano." };
+  const GLAD = { k: "glad", nome: "Desafio do Gladiador", curto: "Gladiador 30d", nivel: "Orion · Hipertrofia", ordem: 97.5, extra: true,
+    sobre: "30 dias de hipertrofia com o Orion: entrevista (casa ou academia), ficha montada pelo Coach em 4 fases — adaptação, carga, intensidade e teste de força — com registro de séries e carga. Quem chega ao fim ganha a carta do Gladiador e segue na Hipertrofia contínua." };
   const C21 = { k: "c21", nome: "Desafio 21 dias da Mei", curto: "21 dias", nivel: "Montado pelo Coach", ordem: 98, extra: true,
     sobre: "Calistenia de resistência em 3 semanas, montada pelo Coach AI no seu nível a partir dos treinos do treinador: circuitos com peso do corpo ou barra fixa, contador de voltas e cronômetro." };
   const RUNP = { k: "run", nome: "Corrida e Híbrido", curto: "Corrida", nivel: "Montado pelo Coach", ordem: 96, extra: true,
@@ -168,7 +170,7 @@
     sobre: "O WOD do dia do seu box: tire uma foto do quadro e a IA lança o treino (blocos, formato, movimentos e cargas); cronômetro de For Time, AMRAP, EMOM e Tabata, resultado RX/Scaled e recordes nos WODs repetidos. Sem box, o Coach monta um WOD." };
   const XT = { k: "xt", nome: "Treino do Mestre Ronin", curto: "Mestre Ronin", nivel: "As 21 fichas do Mestre Ronin", ordem: 95, extra: true,
     sobre: "As 21 fichas do treinador, na ordem dele: 3 treinos por semana durante 7 semanas, em ciclos repetidos em voltas, máximos e HIIT de 20 s, com halteres leves e barra fixa (caixa e tapete dá para improvisar). Sem entrevista: escolha o nível e os dias e comece. Aparece em todas as trilhas." };
-  const CATALOGO = [...VPROGS, CALI, ...(window.FITAI_CAL21 ? [C21] : []), ...(window.FITAI_XTREME ? [XT] : []), ...(window.FITAI_ACADEMIA ? [HIPER] : []), ...(window.FITAI_CORRIDA ? [RUNP] : []), CF].sort((a, b) => (a.ordem || 9) - (b.ordem || 9));
+  const CATALOGO = [...VPROGS, CALI, ...(window.FITAI_CAL21 ? [C21] : []), ...(window.FITAI_XTREME ? [XT] : []), ...(window.FITAI_ACADEMIA ? [GLAD, HIPER] : []), ...(window.FITAI_CORRIDA ? [RUNP] : []), CF].sort((a, b) => (a.ordem || 9) - (b.ordem || 9));
   const TRILHA = CATALOGO.filter((x) => !x.extra); // caminho natural de níveis
   const progDe = (k) => CATALOGO.find((x) => x.k === k) || null;
   const NIVEIS = [
@@ -1022,8 +1024,30 @@
       { k: "extra", q: "Quer me contar mais alguma coisa? Rotina, cardio, exercício que ama ou odeia… Se não, é só tocar no botão.", op: ["Não, pode montar!"], livre: true },
     ],
   };
+  if (ACAD.length) IA.glad = {
+    k: "glad", nome: "Desafio do Gladiador", rotulo: "Gladiador · 30 dias", cat: [...ACAD, ...CAL21.filter((e) => !ACAD.some((a) => a.id === e.id))], banner: "orion-carta.svg", semanas: 5, dias: 30, carga: true,
+    cargaEx: (c) => ["barra", "halter", "maquina", "polia"].includes(c?.equip),
+    convite: "30 dias de hipertrofia com o Orion", resumoConvite: "O Coach AI pergunta primeiro se você treina em casa ou na academia (equipamento só se for em casa) e monta 30 dias em 4 fases: adaptação, carga, intensidade e teste de força no fim. Você registra séries e carga em cada exercício e, chegando ao fim, ganha a carta do Gladiador.",
+    intro: "Bora montar seu Desafio do Gladiador", oQue: "30 dias de hipertrofia em 4 fases, com teste de força no fim",
+    passos: [
+      { k: "local", q: "Você treina em casa ou na academia?", op: ["Na academia", "Em casa"] },
+      { k: "equipamento", q: "Em casa, o que você tem para treinar?", op: ["Halteres", "Barra fixa", "Elástico", "Halteres e barra fixa", "Só peso do corpo"], se: (perfil) => perfil.local === "Em casa" },
+      { k: "objetivo", q: "Qual é o seu objetivo nesses 30 dias?", op: ["Ganhar massa muscular", "Ganhar força", "Definir (perder gordura sem perder músculo)"] },
+      { k: "experiencia", q: "Há quanto tempo você treina musculação?", op: ["Nunca treinei", "Menos de 6 meses", "De 6 meses a 2 anos", "Mais de 2 anos"] },
+      { k: "dias", q: "Quantos dias por semana você consegue treinar?", op: ["3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
+      { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
+      { k: "tempo", q: "Quanto tempo você tem para cada treino?", op: ["45 min", "1 hora", "1h15", "1h30"] },
+      { k: "foco", q: "Quer dar prioridade a alguma parte do corpo?", op: ["Equilibrado", "Peito e braços", "Costas e ombros", "Pernas e glúteos", "Abdômen"] },
+      { k: "sexo", q: "Para calibrar volume e cargas: qual o seu sexo?", op: ["Masculino", "Feminino", "Prefiro não dizer"] },
+      { k: "idade", q: "Qual a sua idade?", num: [14, 99], un: "anos", perfil: "idade" },
+      { k: "peso", q: "Qual o seu peso hoje, em kg?", num: [30, 300], un: "kg", perfil: "peso" },
+      { k: "altura", q: "E a sua altura, em cm?", num: [120, 230], un: "cm", perfil: "altura" },
+      { k: "limitacoes", q: "Tem alguma dor, lesão ou exercício que você não pode fazer? Se tiver, escreva no campo abaixo.", op: ["Nenhuma"], livre: true },
+      { k: "extra", q: "Quer me contar mais alguma coisa? Rotina, cardio, exercício que ama ou odeia… Se não, é só tocar no botão.", op: ["Não, pode montar!"], livre: true },
+    ],
+  };
   if (CAL21.length) IA.c21 = {
-    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "mei-topo-figma.svg", semanas: 3, carga: false,
+    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "mei-topo-figma.svg", semanas: 3, dias: 21, carga: false,
     convite: "Calistenia em 21 dias, montada para você", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, equipamento, dias…) e monta 3 semanas com base no material do treinador: circuitos de 21 dias, Roteiro de Fortalecimento (para chegar às primeiras barras e flexões) e Calendário Calistênico (habilidades). Você marca cada série ou volta, o tempo das isometrias e vê a evolução.",
     intro: "Bora montar seu Desafio 21 dias da Mei", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
     passos: [
@@ -1115,7 +1139,7 @@
     _c21: { ...Object.fromEntries(ANIM_CAL.map((id) => [id, `cal-${id}`])), "agachamento-sumo": "agachamento-sumo", afundo: "afundo-peso-corpo", "step-up": "step-up", panturrilha: "panturrilha-cal", "panturrilha-unilateral": "panturrilha-cal",
       flexao: "flexao", barra: "barra-fixa", "barra-australiana": "barra-australiana", dips: "paralelas", "triceps-banco": "triceps-banco", crunch: "abdominal-supra" },
   };
-  ANIM.c21 = ANIM._c21; delete ANIM._c21;
+  ANIM.glad = ANIM.hiper; ANIM.c21 = ANIM._c21; delete ANIM._c21;
   ANIM.xt = { "xt-polichinelo": "cal-polichinelo", "xt-burpee": "cal-burpee", "xt-agachamento": "cal-agachamento", "xt-agachamento-salto": "cal-agachamento-salto",
     "xt-prancha-estatica": "cal-prancha", "xt-prancha-lateral": "cal-prancha-lateral", "xt-joelho-cotovelo-prancha": "cal-prancha-joelho-cotovelo", "xt-corrida-prancha": "cal-mountain-climbers",
     "xt-apoio-regular": "flexao", "xt-apoio-diamante": "cal-flexao-diamante", "xt-apoio-declinado": "cal-flexao-declinada", "xt-apoio-plyo": "cal-flexao-explosiva",
@@ -1171,7 +1195,7 @@
 
   // Semana do programa (0 = primeira), contada das segundas a partir do início do plano
   const iaSemana = (pk) => (S[pk].inicio ? Math.floor(diffDays(mondayOf(parseKey(S[pk].inicio)), hoje) / 7) : 0);
-  const iaAcabou = (pk) => IA[pk].semanas > 0 && iaSemana(pk) >= IA[pk].semanas;
+  const iaAcabou = (pk) => IA[pk].semanas > 0 && (IA[pk].dias ? !!S[pk].inicio && diffDays(parseKey(S[pk].inicio), hoje) >= IA[pk].dias : iaSemana(pk) >= IA[pk].semanas);
   const HIPER_CIRCUITOS = () => window.FITAI_CIRCUITOS_ACADEMIA || [];
   const circuitoDe = (id) => HIPER_CIRCUITOS().find((c) => c.id === id);
   function circuitoParaSessao(c) {
@@ -1456,7 +1480,7 @@
   };
   async function iaPergunta(pk, ms = 500) {
     const I = IA[pk];
-    while (I.passos[S[pk].etapa || 0] && S[pk].pre?.[I.passos[S[pk].etapa || 0].k]) S[pk].etapa = (S[pk].etapa || 0) + 1; // já respondido no quiz
+    while (I.passos[S[pk].etapa || 0] && (S[pk].pre?.[I.passos[S[pk].etapa || 0].k] || (I.passos[S[pk].etapa || 0].se && !I.passos[S[pk].etapa || 0].se(S[pk].perfil)))) S[pk].etapa = (S[pk].etapa || 0) + 1; // já respondido no quiz ou pergunta que não se aplica (ex.: equipamento só em casa)
     const et = S[pk].etapa || 0, p = I.passos[et];
     const stop = typing(msgsEl); await wait(ms); stop();
     if (!p) {
@@ -1465,7 +1489,7 @@
       return;
     }
     const q = p.multi ? `${p.q} Toque numa opção ou escreva os dias (ex.: <b>seg, qua e sex</b>).` : p.num ? `${p.q} É só digitar.` : p.q;
-    const vis = I.passos.filter((x) => x === p || !S[pk].pre?.[x.k]); // contador só com as perguntas que de fato aparecem
+    const vis = I.passos.filter((x) => (x === p || !S[pk].pre?.[x.k]) && (!x.se || x.se(S[pk].perfil) || !S[pk].perfil.local)); // contador só com as perguntas que de fato aparecem
     addMsg(msgsEl, `<span class="hx-passo">${vis.indexOf(p) + 1}/${vis.length}</span> ${q}`, false, chatLog);
     setChips(chipsEl, [...iaOpcoes(pk, p), ...(et ? ["Voltar"] : []), "Cancelar"]);
     const inp = $("#chat-input");
@@ -1529,6 +1553,7 @@
     if (pk === "hiper" && (trilha() === "academia" || trilha() === "hibrido")) return formaturas().adaptacao
       ? "Hipertrofia (já concluiu as 4 semanas de adaptação): volume e intensidade de hipertrofia, progressão de carga."
       : "Adaptação (primeiras 4 semanas da trilha Academia): técnica, cargas moderadas, longe da falha (2–3 reps de reserva), volume moderado.";
+    if (pk === "glad") return "Desafio do Gladiador (30 dias de hipertrofia do Orion): semana 1 adaptação (técnica, cargas de referência, longe da falha), semanas 2–3 carga (progressão de carga/volume, registro por série), semana 4 intensidade (séries finais pesadas) e dias 29–30 teste de força (repetições máximas/1RM estimado nos básicos). Progresso é ficha, séries e carga — nada de árvore de skills.";
     if (pk === "c21" && formaturas().c21) return "Novo ciclo (já concluiu um ciclo de 21 dias): aumente a dificuldade em relação ao ciclo anterior. Cubra as 4 disciplinas (Empurrar→Planche, Puxar→Muscle-Up, Pernas→Pistol Squat, Centro/Técnica→L-Sit), rotulando foco/título de cada treino pela disciplina predominante; cardio só como aquecimento.";
     if (pk === "c21") return "Primeiro ciclo da trilha Calistenia: o último treino do plano deve ser um teste máximo (máximo de repetições nos exercícios principais). Cubra as 4 disciplinas (Empurrar→Planche, Puxar→Muscle-Up, Pernas→Pistol Squat, Centro/Técnica→L-Sit), rotulando foco/título de cada treino pela disciplina predominante; cardio só como aquecimento.";
     if (pk === "run" && formaturas()["base-corrida"]) return "Performance (já concluiu as 4 semanas de base): pode incluir tiros e tempo run com mais volume, e periodizar para a prova se houver.";
@@ -1596,7 +1621,7 @@
     const pesoSerie = ck.slice(-8).map((c) => ({ k: c.k, v: Number(c.peso) }));
     const extras = [pl.progressao && `<p><b>Progressão:</b> ${esc(pl.progressao)}</p>`, pl.cardio && `<p><b>Cardio:</b> ${esc(pl.cardio)}</p>`, pl.alimentacao && `<p><b>Alimentação:</b> ${esc(pl.alimentacao)}</p>`].filter(Boolean);
     const status = I.semanas
-      ? (acabou ? (I.fixo ? `<b>As 21 fichas do mestre concluídas! 🏆</b> Recomece num nível acima quando quiser.` : `<b>21 dias concluídos! 🏆</b> Toque em <b>Montar o próximo ciclo</b> para o Coach analisar sua evolução.`) : wAtual < 0 ? `Seu programa começa na segunda, ${ddmm(St.inicio)}.` : `${I.fixo ? `Semana ${w + 1} de ${I.semanas}` : `Dia ${Math.min(I.semanas * 7, diffDays(parseKey(St.inicio), hoje) + 1)} de ${I.semanas * 7}`} · <b>${feitos} de ${sess.length}</b> treinos feitos na semana ${w + 1}.`)
+      ? (acabou ? (I.fixo ? `<b>As 21 fichas do mestre concluídas! 🏆</b> Recomece num nível acima quando quiser.` : `<b>${I.dias || I.semanas * 7} dias concluídos! 🏆</b> Toque em <b>Montar o próximo ciclo</b> para o Coach analisar sua evolução.`) : wAtual < 0 ? `Seu programa começa na segunda, ${ddmm(St.inicio)}.` : `${I.fixo ? `Semana ${w + 1} de ${I.semanas}` : `Dia ${Math.min(I.dias || I.semanas * 7, diffDays(parseKey(St.inicio), hoje) + 1)} de ${I.dias || I.semanas * 7}`} · <b>${feitos} de ${sess.length}</b> treinos feitos na semana ${w + 1}.`)
       : `Semana ${Math.max(1, wAtual + 1)} do plano · <b>${feitos} de ${sess.length}</b> treinos feitos nesta semana.`;
     return `<section class="screen has-toolbar">
       ${iaBanner(pk, pl.nome, pl.divisao || I.rotulo)}
@@ -1606,7 +1631,7 @@
       ${msg && !I.doCoach ? `<div class="section"><div class="note-box hx-coach"><p><b>${icon("sparkles-blue.svg", 14)} Coach AI · ${msg.k === hojeKey ? "hoje" : ddmm(msg.k)}</b></p>${md(msg.txt)}
         ${msg.tipo === "revisao" && St.anterior ? `<button class="lnk-btn" data-ia-desfazer="${pk}">Voltar ao plano anterior</button>` : ""}</div></div>` : ""}
       ${I.semanas ? `<div class="week-tabs" role="tablist">${Array.from({ length: I.semanas }, (_, i) => `<button role="tab" aria-selected="${i === w}" class="wtab${i === w ? " on" : ""}" data-ia-sem="${i}" data-pk="${pk}">
-        <strong>Semana ${i + 1}${i === wAtual ? " •" : ""}</strong><span>Dias ${i * 7 + 1}–${i * 7 + 7}</span></button>`).join("")}</div>` : ""}
+        <strong>Semana ${i + 1}${i === wAtual ? " •" : ""}</strong><span>Dias ${i * 7 + 1}–${Math.min(I.dias || i * 7 + 7, i * 7 + 7)}</span></button>`).join("")}</div>` : ""}
       <p class="note week-note">${status}${pl.resumo ? ` ${esc(pl.resumo)}` : ""}</p>
       <div class="list" style="padding-top:8px">${sess.map((t) => iaCard(pk, t)).join("") || `<p class="note">Nenhum treino nesta semana.</p>`}</div>
       ${pk === "hiper" ? hiperProntosSecao(pk) : ""}
@@ -1956,7 +1981,7 @@
       return `${head0}<a class="emerg" href="#/${pk}" data-ia-chat="${pk}"><span>${icon("sparkles-blue.svg", 20)}</span><div><strong>${pk === "hiper" ? "Monte seu treino de academia" : pk === "xt" ? "Monte seu xTreme Workout" : `Monte sua ${esc(I.nome)}`}</strong><small>${St.etapa ? "Continue a conversa com o Coach AI" : pk === "hiper" && HIPER_CIRCUITOS().length ? "Ou escolha um treino pronto na aba Hipertrofia" : "O Coach AI faz umas perguntas e monta seu plano"}</small></div></a>`;
     }
     const head = `<div class="sec-head"><h2>${esc(titulo)}</h2><a href="#/${pk}">${esc(St.plano.nome)}</a></div>`;
-    if (iaAcabou(pk)) return head + `<a class="emerg" href="#/${pk}"><span>${icon("flame.svg", 20)}</span><div><strong>${I.fixo ? "21 fichas concluídas! 🏆" : "21 dias concluídos! 🏆"}</strong><small>${I.fixo ? "Toque para recomeçar num nível acima" : "Toque para o Coach montar o próximo ciclo"}</small></div></a>`;
+    if (iaAcabou(pk)) return head + `<a class="emerg" href="#/${pk}"><span>${icon("flame.svg", 20)}</span><div><strong>${I.fixo ? "21 fichas concluídas! 🏆" : `${I.dias || 21} dias concluídos! 🏆`}</strong><small>${I.fixo ? "Toque para recomeçar num nível acima" : "Toque para o Coach montar o próximo ciclo"}</small></div></a>`;
     const h = iaHoje(pk);
     if (h) {
       const t = iaTreinoDe(pk, h);
@@ -4749,7 +4774,7 @@
      ========================================================== */
   const TRILHAS = {
     insanos: { get nome() { return temInsanity() ? "Insanos" : "Ninja"; }, ic: "🔥", get desc() { return temInsanity() ? "MAX:30 e depois o Insanity: treinos em vídeo, em casa" : "Caminho do Ninja: HIIT em casa, com cronômetro e o movimento na tela"; } },
-    academia: { nome: "Academia", ic: "🏋️", desc: "Hipertrofia: o Coach monta a ficha (adaptação e depois hipertrofia)" },
+    academia: { nome: "Academia", ic: "🏋️", desc: "Desafio do Gladiador (30 dias) e depois Hipertrofia contínua" },
     calistenia: { nome: "Calistenia", ic: "🤸", desc: "Desafio 21 dias da Mei no seu nível e depois o Caminho do Monge" },
     cross: { nome: "Cross", ic: "⏱️", desc: "O WOD do seu box: tire uma foto do quadro e eu lanço o treino" },
     hibrido: { nome: "Híbridos", ic: "⚡", get desc() { return temInsanity() ? "Vídeos do Insanos + academia ou calistenia (3 + 2 dias)" : "HIIT do Ninja + academia ou calistenia (3 + 2 dias)"; } },
@@ -4765,7 +4790,7 @@
   const trilhasVisiveis = () => Object.entries(TRILHAS).filter(([k]) => trilhaOk(k));
   const trilha = () => (trilhaOk(S.trilha) ? S.trilha : temInsanity() ? "insanos" : "calistenia");
   const forcaHibrido = () => (S.forca === "c21" && IA.c21 ? "c21" : "hiper");
-  const formaturas = () => { const f = { ...(S.formaturas || {}) }; if (S.graduadoMax30 && !f.max30) f.max30 = S.graduadoMax30; return f; };
+  const formaturas = () => { const f = { ...(S.formaturas || {}) }; if (S.graduadoMax30 && !f.max30) f.max30 = S.graduadoMax30; if (f.adaptacao && !f.glad) f.glad = f.adaptacao; return f; };
   // Programa de vídeo: 80% das sessões do calendário + a última sessão (MAX:30: Cardio Challenge final; Insanity: Fit Test final)
   function progVideo(p) {
     const P = VP[p]; if (!P) return { feitas: 0, precisa: 0, total: 0, final: true, ok: false };
@@ -4782,9 +4807,9 @@
   // Programa do Coach: 80% das sessões das primeiras semanas (Calistenia 21 dias: 3; academia: 4 de adaptação) + o teste de saída
   function progIA(pk, semanas) {
     const St = S[pk];
-    const testeTxt = pk === "hiper" ? "um recorde de carga em qualquer exercício" : pk === "run" ? "o último treino da 4ª semana" : "o último treino do plano (teste máximo)";
+    const testeTxt = pk === "glad" ? "o teste de força dos dias 29–30" : pk === "hiper" ? "um recorde de carga em qualquer exercício" : pk === "run" ? "o último treino da 4ª semana" : "o último treino do plano (teste máximo)";
     if (!St?.plano || !St.inicio) return { feitas: 0, precisa: 0, total: 0, final: false, teste: testeTxt, ok: false, semPlano: true };
-    const ini = mondayOf(parseKey(St.inicio)), semDe = (k, l) => (Number.isInteger(l.w) && pk === "c21" ? l.w : Math.floor(diffDays(ini, parseKey(k)) / 7));
+    const ini = mondayOf(parseKey(St.inicio)), semDe = (k, l) => (Number.isInteger(l.w) && (pk === "c21" || pk === "glad") ? l.w : Math.floor(diffDays(ini, parseKey(k)) / 7));
     const total = soma([...Array(semanas)].map((_, w) => iaSessoesSemana(pk, w).length)), precisa = Math.ceil(total * 0.8);
     const dentro = Object.entries(St.logs).filter(([k, l]) => l.done && semDe(k, l) >= 0 && semDe(k, l) < semanas);
     const feitas = Math.min(total, dentro.length);
@@ -4804,7 +4829,7 @@
   function etapasDe(t = trilha()) {
     const max30 = { k: "max30", prog: "insanity", nome: "MAX:30", p: () => progVideo("insanity") };
     const ins = VP.insanity60 ? [{ k: "insanity", prog: "insanity60", nome: "Insanity", p: () => progVideo("insanity60") }] : [];
-    if (t === "academia") return [{ k: "adaptacao", prog: "hiper", nome: "Adaptação", p: () => progIA("hiper", 4) }, { k: "hipertrofia", prog: "hiper", nome: "Hipertrofia", p: null }];
+    if (t === "academia") return [...(IA.glad ? [{ k: "glad", prog: "glad", nome: "Desafio do Gladiador · 30 dias", p: () => progIA("glad", 5) }] : []), { k: "hipertrofia", prog: "hiper", nome: "Hipertrofia", p: null }];
     if (t === "calistenia" && IA.c21) return [{ k: "c21", prog: "c21", nome: "Desafio 21 dias da Mei", p: () => progIA("c21", 3) }, { k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "calistenia") return [{ k: "fera", prog: "plano", nome: "Caminho do Monge", p: null }];
     if (t === "cross") return [{ k: "box", prog: "cf", nome: "WOD do box", p: null }];
@@ -4820,7 +4845,7 @@
   // Treinos por semana que valem a "meta da semana"
   function metaSemana() {
     const t = trilha(), dias = (pk) => Number(String(S[pk]?.perfil?.dias || "").match(/\d/)?.[0]) || 0;
-    if (t === "academia") return dias("hiper") || 4;
+    if (t === "academia") return dias("glad") || dias("hiper") || 4;
     if (t === "calistenia") return dias("c21") || 5;
     if (t === "cross") return 3;
     if (t === "corrida") return dias("run") || 4;
@@ -4841,6 +4866,7 @@
     if (k === "plano" || donoAtivo()) return true;
     if (VP[k]?.aberto) return true; // Caminho do Ninja: sem direitos de terceiros, liberado para todos
     if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
+    if ((k === "glad" || k === "hiper") && ["academia", "hibrido"].includes(trilha())) return true;
     if (k === "xt") return !!IA.xt; // Treino do Mestre Ronin: aparece em todas as trilhas
     const es = etapasDe(), at = etapaAtual();
     if (es.slice(0, at.i + 1).some((e) => e.prog === k)) return true;
@@ -7767,7 +7793,7 @@
   }
 
   // Híbrido (Jacaré): corrida e força juntas
-  const FORCA_PROG = ["hiper", "c21", "calistenia", "cf"];
+  const FORCA_PROG = ["hiper", "glad", "c21", "calistenia", "cf"];
   function hibridoIns(rows) {
     const feitos = rows.filter((r) => r.concluido), forca = new Set(feitos.filter((r) => FORCA_PROG.includes(r.programa)).map((r) => r.data));
     const corre = new Set([...corridasLiga(rows).map((c) => c.data), ...feitos.filter((r) => r.programa === "run").map((r) => r.data)]);
@@ -7859,7 +7885,7 @@
      Conta treinos, recordes, meta da semana, água, desafio da guilda e o desafio de 7 dias. O dos outros sai
      das linhas de treino e do que cada um sincronizou (perfis.config).
      ========================================================== */
-  const MOD_DE = (pr) => (/^livre-/.test(pr) ? (pr.slice(6) === "cardio" ? "insanity" : pr.slice(6)) : pr === "extra-cardio" ? "insanity" : pr === "extra-coletivo" ? "cross" : pr === "extra-individual" ? "hibrido" : pr === "cf" ? "cross" : VP[pr] || pr === "xt" ? "insanity" : pr === "hiper" ? "hipertrofia" : pr === "corrida" || pr === "run" ? "corrida" : pr === "calistenia" || pr === "c21" ? "calistenia" : null);
+  const MOD_DE = (pr) => (/^livre-/.test(pr) ? (pr.slice(6) === "cardio" ? "insanity" : pr.slice(6)) : pr === "extra-cardio" ? "insanity" : pr === "extra-coletivo" ? "cross" : pr === "extra-individual" ? "hibrido" : pr === "cf" ? "cross" : VP[pr] || pr === "xt" ? "insanity" : (pr === "hiper" || pr === "glad") ? "hipertrofia" : pr === "corrida" || pr === "run" ? "corrida" : pr === "calistenia" || pr === "c21" ? "calistenia" : null);
   const LIGA_T = {
     insanity: { nome: "Insanity", rot: "Canguru", img: "assets/chefes/canguru-rosto.webp" },
     cross: { nome: "Cross", rot: "Loba", img: "assets/chefes/loba-rosto.webp" },
@@ -8918,6 +8944,10 @@
     c21: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura", forca: "Ganhar força (primeira barra, mais flexões)", saude: "Condicionamento e saúde" }[q.objetivo]),
       equipamento: (q) => ({ casa: "Só peso do corpo", barra: "Tenho barra fixa" }[q.local]), dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
       tempo: (q) => ({ 20: "20 min", 30: "30 min", 45: "45 min", 60: "45 min" }[q.tempo]) },
+    glad: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ massa: "Ganhar massa muscular", forca: "Ganhar força" }[q.objetivo]),
+      local: (q) => ({ academia: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa" }[q.local]),
+      equipamento: (q) => ({ halteres: "Halteres", casa: "Só peso do corpo", barra: "Barra fixa" }[q.local]),
+      dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]) },
     run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura" }[q.objetivo]), forca: (q) => ({ academia: "Academia", halteres: "Em casa com halteres", casa: "Só peso do corpo", barra: "Barra fixa e peso do corpo" }[q.local]),
       dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
   };
@@ -8935,8 +8965,8 @@
      Dor e lesão continuam sempre perguntadas. Tudo dá para mudar com "Mudar a última resposta" ou refazendo o plano. */
   function coachPadroes(pk, q) {
     const St = S[pk], I = IA[pk], tem = (k) => I.passos.some((p) => p.k === k), nv = NIVEIS.findIndex(([v]) => v === q.nivel);
-    const pad = { diasSemana: [], extra: "Não, pode montar!", foco: { hiper: "Equilibrado", c21: "Corpo todo" }[pk] };
-    if (pk === "hiper" && nv > 0) pad.experiencia = ["", "De 6 meses a 2 anos", "Mais de 2 anos"][nv]; // iniciante: pergunta (nunca treinou ou já começou?)
+    const pad = { diasSemana: [], extra: "Não, pode montar!", foco: { hiper: "Equilibrado", glad: "Equilibrado", c21: "Corpo todo" }[pk] };
+    if ((pk === "hiper" || pk === "glad") && nv > 0) pad.experiencia = ["", "De 6 meses a 2 anos", "Mais de 2 anos"][nv]; // iniciante: pergunta (nunca treinou ou já começou?)
     if (pk === "c21" && nv >= 0) pad.nivel = I.passos.find((p) => p.k === "nivel")?.op[nv];
     for (const k of ["idade", "peso", "altura"]) if (S.perfil?.[k]) pad[k] = String(S.perfil[k]);
     for (const [k, v] of Object.entries(pad)) {
@@ -8944,7 +8974,7 @@
       St.perfil[k] = Array.isArray(v) ? v : String(v); St.pre[k] = true;
     }
   }
-  const coachFaltam = (pk) => IA[pk].passos.filter((p) => !S[pk].pre?.[p.k]).length;
+  const coachFaltam = (pk) => IA[pk].passos.filter((p) => !S[pk].pre?.[p.k] && (!p.se || p.se(S[pk].perfil) || !S[pk].perfil.local)).length;
 
   /* ---------- Ficha ---------- */
   const LETRAS = ["E", "D", "C", "B", "A", "S"], RANK_MIN = [0, 20, 35, 50, 65, 80];
