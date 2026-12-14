@@ -7914,6 +7914,16 @@
   const d7Def = (d) => D7[d?.k] || D7.recruta;
   // Primeira conclusão de um desafio (c = meu estado ou o config sincronizado de outra pessoa)
   const d7Concluido = (k, c = S) => (k === "recruta" ? c?.d7Feito : c?.d7FeitoK?.[k]) || null;
+  // A execução atual já terminou? Além do estado local (fim / 7 dias), vale a conclusão
+  // arquivada/sincronizada da conta (d7Feito/d7FeitoK, restaurados do servidor): se o
+  // aparelho ficou com a run velha sem fim e com 6 dias, o card não pode voltar a cobrar
+  // o dia 7. A guarda por ini/fim preserva uma repetição nova do mesmo desafio.
+  const d7RunConcluida = () => {
+    if (!S.d7) return false;
+    if (S.d7.fim || d7Feitos(S.d7) >= 7) return true;
+    const f = d7Concluido(d7Def(S.d7).k);
+    return !!(f && (!f.ini || !S.d7.ini || f.ini === S.d7.ini || (f.fim && f.fim >= S.d7.ini)));
+  };
   const d7Liberado = (k) => !D7[k]?.requer || !!d7Concluido(D7[k].requer);
   // O desafio a oferecer quando não há um em andamento: o primeiro liberado ainda não concluído (ou o último)
   const d7Proximo = () => { const l = Object.values(D7).filter((D) => d7Liberado(D.k)); return l.find((D) => !d7Concluido(D.k)) || l[l.length - 1]; };
@@ -8045,7 +8055,7 @@
     if (cv) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cv)} te chamou</b><small>${esc(d7DoConvite(cv).nome)} em dupla · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
     const e0 = d7Estado(), prox = d7Proximo();
     // Concluiu e o próximo desafio foi liberado: a home passa a oferecer o próximo
-    const novo = (e0?.fim || d7Feitos(S.d7) >= 7) && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
+    const novo = d7RunConcluida() && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
     const D = novo || !S.d7 ? prox : d7Def(S.d7), e = novo ? null : e0;
     if (novo) return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>Desbloqueado · ${esc(D.sub)}</small></span><strong class="d7-go">Começar ›</strong></a>`;
     if (e?.fim && S.d7.fim < keyOf(addDays(hoje, -7))) return "";
@@ -10263,7 +10273,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       href = linkBora(w, d); botao = "Iniciar treino"; iniciar = true;
     }
     const ms = missoesDe(hojeKey), okM = ms.filter((m) => m.ok).length;
-    const d7Ativo = S.d7 && !S.d7.espera && !S.d7.fim && d7Feitos(S.d7) < 7;
+    const d7Ativo = S.d7 && !S.d7.espera && !d7RunConcluida();
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
     return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
@@ -10299,7 +10309,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
       ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
         : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
-        : (S.d7Feito || S.d7?.fim || d7Feitos(S.d7) >= 7) && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${esc(d7Proximo().nome)}</b><small>Desbloqueado · ${esc(d7Proximo().sub)}</small></a>` : ""}
+        : (S.d7Feito || d7RunConcluida()) && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${esc(d7Proximo().nome)}</b><small>Desbloqueado · ${esc(d7Proximo().sub)}</small></a>` : ""}
     </div></div></section>`;
   }
   function acampTopo() {
@@ -10370,7 +10380,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     else if (pk === "plano") { sem = semanaDe(hoje); tot = PROGRAMA.length; }
     if (sem != null && sem >= 0 && tot) out.push({ ic: TRILHAS[trilha()].ic, t: nome, sub: `Semana ${Math.min(sem + 1, tot)} de ${tot}`, pct: Math.round(((Math.min(sem, tot - 1) + feitosSemana() / Math.max(1, metaSemana())) / tot) * 100), fim: "🎓", href: `#/${pk === "plano" ? "plano" : pk}` });
     // Desafio do Goblin
-    if (S.d7 && !S.d7.espera && !S.d7.fim) out.push({ ic: "🎯", t: d7Def(S.d7).nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
+    if (S.d7 && !S.d7.espera && !d7RunConcluida()) out.push({ ic: "🎯", t: d7Def(S.d7).nome, sub: `Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7`, pct: Math.round((d7Feitos(S.d7) / 7) * 100), fim: "🎖️", href: "#/recruta" });
     else if (!S.d7?.espera && !d7Concluido(d7Proximo().k)) out.push({ ic: d7Proximo().k === "recruta" ? "🎯" : "⚔️", t: d7Proximo().nome, sub: `${d7Proximo().sub} · sozinho ou em dupla`, pct: 0, fim: "🎖️", href: "#/recruta", cta: "Começar" });
     // Missão do Sensei (micro missões do dia — mesma faixa das trilhas)
     (() => {
