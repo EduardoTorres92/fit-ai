@@ -8078,7 +8078,7 @@
     if (e?.fim && S.d7.fim < keyOf(addDays(hoje, -7))) return "";
     const du = d7Dupla();
     const txt = !e ? `${D.sub} · sozinho ou em dupla` : S.d7.espera ? `Esperando ${d7Nome(S.d7.dupla)} aceitar` : e.fim ? `Concluído! Título: ${D.titulo}` : e.hojeOk ? `Dia ${e.dia} feito ✓ · o dia ${e.dia + 1} abre amanhã` : `Dia ${e.dia} de 7 · ${e.fase.nome}${du ? ` · ${d7Nome(du.id)} ${du.n}/7` : ""}`;
-    return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${e?.fim ? "🎖️" : S.d7?.espera ? "⏳" : "🎯"}</span><span><b>${esc(D.nome)}</b><small>${esc(txt)}</small></span>${e && !S.d7.espera ? `<strong>${e.n}<small>/7</small></strong>` : `<strong class="d7-go">${e ? "Ver" : "Começar"} ›</strong>`}</a>`;
+    return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${e?.fim ? "🎖️" : S.d7?.espera ? "⏳" : d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>${esc(txt)}</small></span>${e && !S.d7.espera ? `<strong>${e.n}<small>/7</small></strong>` : `<strong class="d7-go">${e ? "Ver" : "Começar"} ›</strong>`}</a>`;
   }
   function d7Contexto() {
     const e = d7Estado(), D = S.d7 ? d7Def(S.d7) : d7Proximo(), du = d7Dupla();
@@ -8106,7 +8106,7 @@
     const D = novo || !S.d7 ? prox : d7Def(S.d7), e = novo ? null : d7Estado(), du = novo ? null : d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
     const capa = `<div class="d7-capa"><img src="${D.capa || cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
     const ativo = e && !S.d7.espera;
-    const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? d7ChefeIc(D, "d7-fase-img") : ""} ${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
+    const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? "⚔️ " : ""}${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
     const conviteHtml = convites.map((id) => `<div class="d7-dupla d7-convite"><span class="qz-kicker">Convite para dupla</span>
       <div class="d7-cv-top">${avatar(pfDe(id), 44)}<p><b>${d7Nome(id)}</b> te chamou para o ${esc(d7DoConvite(id).nome)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p></div>
       ${d7Ocupado() || d7BloqueioConvite(id) ? `<p class="note small">${esc(d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7BloqueioConvite(id))}</p>` : `<div class="row2"><button class="btn btn-blue" data-d7-aceitar="${id}">Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}">Agora não</button></div>`}</div>`).join("");
@@ -10368,8 +10368,8 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ${auxiliarHome()}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
-      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
-        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>🎯</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
+      ${d7Ativo ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(d7Def(S.d7), "d7-fase-img")}</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
+        : !S.d7Feito && treinosFeitos() < 7 ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(D7.recruta, "d7-fase-img")}</span><b>${esc(D7.recruta.nome)}</b><small>Primeira semana? 7 dias para pegar o ritmo</small></a>`
         : (S.d7Feito || d7RunConcluida()) && !S.d7?.espera && !d7Concluido(d7Proximo().k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7Bloqueio(d7Proximo().k) ? "🔒" : "⚔️"}</span><b>${esc(d7Proximo().nome)}</b><small>${d7Bloqueio(d7Proximo().k) ? esc(d7Bloqueio(d7Proximo().k)) : `Desbloqueado · ${esc(d7Proximo().sub)}`}</small></a>` : ""}
     </div></div></section>`;
   }
