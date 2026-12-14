@@ -7910,8 +7910,8 @@
           vol: { agach: { reps: 150 }, flex: { reps: 50 }, prancha: { s: 90 } } },
       ] },
     troll: { nome: "Desafio do Troll da Ponte", sub: "7 dias · sem academia · níveis 11 a 15", titulo: "Guardião da Ponte", bonus: 200, requer: "kobold", nivelMin: 11,
-      maxNome: "burpee", maxRot: "burpees",
-      chefe: { nome: "Troll da Ponte", ic: "🧌" },
+      capa: "assets/chefes/jornada/troll-ponte.svg", maxNome: "burpee", maxRot: "burpees",
+      chefe: { nome: "Troll da Ponte", ic: "🧌", img: "assets/chefes/jornada/troll-ponte-rosto.svg" },
       fases: [
         { nome: "Margem", dias: [1, 2], xp: 50, itens: [["flex", "💪", "40 flexões"], ["agach", "🦵", "60 agachamentos"], ["burpee", "🔥", "15 burpees"], ["prancha", "🧱", "1 min de prancha"]],
           vol: { flex: { reps: 40 }, agach: { reps: 60 }, burpee: { reps: 15 }, prancha: { s: 60 } } },
