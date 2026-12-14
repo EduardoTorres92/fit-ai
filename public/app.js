@@ -985,13 +985,6 @@
   ];
   const c21DiscDe = (e) => C21_DISC.find((d) => d.k === e?.disciplina) || null;
   const c21DiscsDoTreino = (t) => C21_DISC.filter((d) => (t?.exercicios || []).some((e) => exDe("c21", e.id)?.disciplina === d.k));
-  function c21DiscSecao() {
-    if (!IA.c21) return "";
-    return `<div class="section c21-disc-sec"><div class="sec-head"><h2>As 4 disciplinas</h2><span>selecione uma</span></div>
-      <div class="c21-disc-grid">${C21_DISC.map((d) => { const n = CAL21.filter((e) => e.disciplina === d.k).length;
-        return `<a class="c21-disc-card" href="#/c21/disc/${d.k}" aria-label="${esc(d.nome)} — objetivo final: ${esc(d.objetivo)}, ${n} exercícios"><img class="c21-disc-img" src="${A("disc-" + d.k + ".svg")}" alt="" loading="lazy"></a>`; }).join("")}</div>
-      <p class="note small">O Coach monta os 21 dias cobrindo as 4 disciplinas; o cardio entra só como aquecimento.</p></div>`;
-  }
   function telaC21Disciplina(k) {
     const d = C21_DISC.find((x) => x.k === k) || C21_DISC[0];
     const doPlano = new Set((S.c21?.plano?.dias || []).flatMap((t) => t.exercicios.map((e) => e.id)));
@@ -1328,7 +1321,6 @@
     return `<section class="screen has-toolbar">
       ${iaBanner(pk, I.nome, "Coach AI")}
       ${progSwitch(pk)}
-      ${pk === "c21" ? c21DiscSecao() : ""}
       ${hiperProntosSecao(pk)}
       <div class="section"><div class="note-box">
         <p><b>${esc(I.convite)}.</b> ${esc(I.resumoConvite.replace("{n}", n))}</p>
@@ -1618,7 +1610,6 @@
       <p class="note week-note">${status}${pl.resumo ? ` ${esc(pl.resumo)}` : ""}</p>
       <div class="list" style="padding-top:8px">${sess.map((t) => iaCard(pk, t)).join("") || `<p class="note">Nenhum treino nesta semana.</p>`}</div>
       ${pk === "hiper" ? hiperProntosSecao(pk) : ""}
-      ${pk === "c21" ? c21DiscSecao() : ""}
       ${extras.length ? `<div class="section" style="padding-top:0"><div class="note-box">${extras.join("")}</div></div>` : ""}
       <div class="section">
         <div class="sec-head"><h2>Acompanhamento</h2></div>
