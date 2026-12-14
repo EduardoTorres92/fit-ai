@@ -1030,7 +1030,7 @@
     ],
   };
   if (CAL21.length) IA.c21 = {
-    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "mei-banner.svg", semanas: 3, carga: false,
+    k: "c21", nome: "Desafio 21 dias da Mei", rotulo: "Desafio 21 dias da Mei", cat: CAL21, banner: "mei-topo-figma.svg", semanas: 3, carga: false,
     convite: "Calistenia em 21 dias, montada para você", resumoConvite: "O Coach AI faz {n} perguntas (nível, objetivo, equipamento, dias…) e monta 3 semanas com base no material do treinador: circuitos de 21 dias, Roteiro de Fortalecimento (para chegar às primeiras barras e flexões) e Calendário Calistênico (habilidades). Você marca cada série ou volta, o tempo das isometrias e vê a evolução.",
     intro: "Bora montar seu Desafio 21 dias da Mei", oQue: "3 semanas de circuitos no seu nível, baseadas nos treinos do treinador",
     passos: [
@@ -1287,7 +1287,8 @@
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
         <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>`;
   }
-  const iaBanner = (pk, titulo, selo) => `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
+  const iaBanner = (pk, titulo, selo) => pk === "c21" ? `<div class="banner banner-mei-topo">
+      <img class="mei-topo-img" src="${A(IA[pk].banner)}" alt="${esc(titulo)}"></div>` : `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
       <div class="banner-bg"><img class="plano-img" src="${A(IA[pk].banner)}" alt=""></div>
       <span class="logo-txt">Nexus Quest</span>
       <div class="plano-title"><span class="pill blue">${icon("goal.svg", 16)}${esc(selo)}</span><h1>${esc(titulo)}</h1></div></div>`;
