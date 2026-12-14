@@ -8083,7 +8083,10 @@
     setToolbar(null);
     if (uid && (!G.grupos || Date.now() - G.carregadoEm > 30000)) carregarGrupos(true);
     d7SyncDupla();
-    const D = S.d7 ? d7Def(S.d7) : d7Proximo(), e = d7Estado(), du = d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
+    // Run concluída (inclusive só pela conclusão sincronizada, sem fim local) com próximo
+    // liberado: a tela é a do próximo desafio, não a do concluído — igual ao card da home.
+    const prox = d7Proximo(), novo = d7RunConcluida() && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
+    const D = novo || !S.d7 ? prox : d7Def(S.d7), e = novo ? null : d7Estado(), du = novo ? null : d7Dupla(), temGrupo = uid && d7Ids().length > 0, convites = d7Convites();
     const capa = `<div class="d7-capa"><img src="${D.capa || cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
     const ativo = e && !S.d7.espera;
     const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? d7ChefeIc(D, "d7-fase-img") : ""} ${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
@@ -8158,7 +8161,7 @@
       if (!D7[k] || !d7Liberado(k)) return;
       S.d7 = d7Novo({ k }); save(); render(); scrollTo(0, 0); return; }
     const cv = b("[data-d7-convidar]");
-    if (cv) { const id = cv.dataset.d7Convidar, D = S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo(); S.d7 = d7Novo({ k: D.k, ini: null, dupla: id, espera: true, convidou: hojeKey }); save(); if (location.hash !== "#/recruta") location.hash = "#/recruta"; else render(); scrollTo(0, 0);
+    if (cv) { const id = cv.dataset.d7Convidar, D = S.d7 && !d7RunConcluida() ? d7Def(S.d7) : d7Proximo(); S.d7 = d7Novo({ k: D.k, ini: null, dupla: id, espera: true, convidou: hojeKey }); save(); if (location.hash !== "#/recruta") location.hash = "#/recruta"; else render(); scrollTo(0, 0);
       d7Avisar(id, "convite"); autoPost(`d7conv:${hojeKey}:${id}`, `⚔️ Desafiei ${nome(id)} para o ${D.nome}: quem completar os 7 dias primeiro vence!`);
       toast(`Convite enviado para ${nome(id)}!`); return; }
     if (b("[data-d7-cancelar]") && S.d7?.espera) { S.d7 = null; save(); render(); return; }
