@@ -1,5 +1,5 @@
-// Programas montados pelo Coach AI: Hipertrofia (academia), Desafio 21 dias da Mei, Corrida e Híbrido e xTreme Workout.
-// POST /api/hiper  { programa: "hiper" | "c21" | "run" | "xt", acao: "plano" | "revisao", perfil, plano?, historico?, checkins?, feedback? }
+// Programas montados pelo Coach AI: Hipertrofia, Desafio do Gladiador (Orion, 30 dias), Desafio 21 dias da Mei, Corrida e Híbrido e xTreme Workout.
+// POST /api/hiper  { programa: "hiper" | "glad" | "c21" | "run" | "xt", acao: "plano" | "revisao", perfil, plano?, historico?, checkins?, feedback? }
 // Resposta: { mensagem, plano }. O plano usa só exercícios do catálogo do programa (public/academia.js ou
 // public/calistenia21.js) e é conferido aqui antes de voltar para o app.
 // Gerar ou revisar um plano conta como 3 perguntas do limite diário do Coach (é uma chamada maior).
@@ -83,7 +83,29 @@ Regras:
 - Priorize os grupos que a pessoa pediu, sem abandonar os outros.
 ${COMUM}`,
   },
+  glad: {
+    cat: (() => { const ac = globalThis.FITAI_ACADEMIA || [], ids = new Set(ac.map((e) => e.id)); return [...ac, ...(globalThis.FITAI_CAL21 || []).filter((e) => !ids.has(e.id))]; })(),
+    semanas: 5, dias: 30, maxEx: 10, carga: true, nome: "Desafio do Gladiador (30 dias)",
+    sistema: `Você é o Coach AI do FIT.AI e monta o DESAFIO DO GLADIADOR: 30 dias de hipertrofia do mestre Orion, como um personal trainer experiente. Progresso é ficha, séries e carga — nada de árvore de skills.
+Local (pergunta feita antes de equipamento):
+- "Na academia" → ficha completa: barra, halter, máquina, polia e corpo. Não pergunte nem exija equipamento nenhum.
+- "Em casa" → use só o equipamento informado: halteres → "halter" e "corpo"; barra fixa → "barra" (calistenia) e "corpo"; elástico → "corpo" e exercícios adaptáveis com elástico no obs; só peso do corpo → só "corpo". Em casa, prefira exercícios da calistenia quando o equipamento de academia não existir.
+Estrutura dos 30 dias (campo "semana" 0 a 4, "dia" 0 = segunda … 6 = domingo; treine nos dias pedidos, o resto é descanso):
+- Semana 1 (semana 0, adaptação): técnica, volume moderado, cargas de referência, 2–3 repetições de reserva, longe da falha.
+- Semanas 2–3 (semana 1 e 2, carga): progressão de carga e/ou volume a cada semana nos mesmos exercícios-base; registro de carga por série.
+- Semana 4 (semana 3, intensidade): séries finais mais pesadas, perto da falha nos isoladores, volume um pouco menor.
+- Dias 29–30 (semana 4, só segunda e terça): teste de força — repetições máximas com carga conhecida ou 1RM estimado nos básicos (supino, agachamento/leg press, remada/puxada conforme o local), com aquecimento progressivo no obs. Nenhum outro treino na semana 4.
+Regras:
+- Séries tradicionais sempre (circuito = false, sem rodadas): 4 a 7 exercícios por dia, no tempo informado (cerca de 1 série a cada 2–3 min com descanso).
+- Hipertrofia: 6–12 repetições nos compostos, 10–15 nos isoladores, descanso 60–120 s. Força: 4–6 repetições, descanso 2–3 min. Definição: musculação pesada + cardio curto no fim.
+- Divisão pela experiência e dias: iniciante → full body ou AB; intermediário → AB, ABC ou Upper/Lower; avançado → ABC, ABCD ou Push/Pull/Legs. Mantenha a mesma divisão nas 4 semanas, progredindo carga/volume — constância é o desafio.
+- "carga" = carga sugerida em kg só para exercícios com peso (barra/halter/máquina/polia da academia), conservadora e coerente com nível, sexo e peso; fora no peso do corpo. Na semana 1, carga de referência leve.
+- Título de cada treino com a fase (ex.: "Adaptação · A · Peito e tríceps", "Carga · B · Costas e bíceps", "Intensidade · Pernas", "Teste de força · Básicos").
+- Exercícios de tempo usam reps em segundos ("30-45 s"); cardio em minutos ("15 min").
+${COMUM}`,
+  },
   c21: {
+    nome: "Desafio 21 dias da Mei",
     cat: globalThis.FITAI_CAL21 || [], semanas: 3, maxEx: 12,
     sistema: `Você é o Coach AI do FIT.AI e monta programas de CALISTENIA DE 21 DIAS (3 semanas), a partir do material do treinador: os treinos de 21 dias de resistência (<referencia>), o Roteiro de Fortalecimento (<fortalecimento>) e o Calendário Calistênico (<calendario>).
 Qual base usar:
@@ -178,11 +200,11 @@ const FERRAMENTA = {
             items: {
               type: "object",
               properties: {
-                semana: { type: "integer", minimum: 0, maximum: 2, description: "Só no programa de 21 dias: 0, 1 ou 2." },
+                semana: { type: "integer", minimum: 0, maximum: 4, description: "Só nos desafios com semanas: 21 dias = 0 a 2; Gladiador 30 dias = 0 a 4 (semana 4 só segunda e terça, teste)." },
                 dia: { type: "integer", minimum: 0, maximum: 6, description: "0 = segunda … 6 = domingo" },
                 titulo: { type: "string", description: "Ex.: 'A · Peito e tríceps' ou 'Treino 3 · Superior e core'" },
                 foco: { type: "string", description: "Grupo principal em 1 ou 2 palavras" },
-                circuito: { type: "boolean", description: "Programa de 21 dias: true = circuito em voltas; false = séries tradicionais (força/habilidade)" },
+                circuito: { type: "boolean", description: "Desafios: true = circuito em voltas (só Mei); false = séries tradicionais (Gladiador sempre false)" },
                 rodadas: { type: "integer", minimum: 1, maximum: 6, description: "Voltas do circuito (só quando circuito = true)" },
                 ciclos: {
                   type: "array", description: "Só no xTreme Workout: os ciclos do dia, em ordem.",
@@ -244,8 +266,9 @@ function limparPlano(p, P) {
     const dia = num(d?.dia, 0, 6, -1), semana = P.semanas ? num(d?.semana, 0, P.semanas - 1, -1) : null;
     const chave = `${semana}-${dia}`;
     if (dia < 0 || semana === -1 || vistos.has(chave)) return null;
+    if (P.dias === 30 && semana === 4 && dia > 1) return null; // dias 29–30: só segunda e terça (teste de força)
     if (P.ciclos) { const r = limparDiaCiclos(d, dia, P); if (r) vistos.add(chave); return r; }
-    const circuito = P.semanas && d.circuito !== false && d.rodadas != null; // no 21 dias, dias de força/habilidade vêm sem voltas
+    const circuito = P.semanas && !P.carga && d.circuito !== false && d.rodadas != null; // Gladiador é sempre séries tradicionais; na Mei, força/habilidade vêm sem voltas
     const rodadas = circuito ? num(d.rodadas, 1, 6, 3) : null;
     const ex = (Array.isArray(d.exercicios) ? d.exercicios : []).filter((e) => P.ci[e?.id]).slice(0, P.maxEx).map((e) => ({
       id: e.id, series: num(rodadas || e.series, 1, P.ci[e.id].equip === "tiro" ? 12 : 6, 3), reps: txt(e.reps, 20) || "10", descanso: num(e.descanso, 0, circuito ? 60 : 300, circuito ? 15 : 90),
@@ -300,8 +323,8 @@ export default async (req, context) => {
     partes.push(`<historico>\n${String(c.historico || "sem registros").slice(0, 12000)}\n</historico>`);
     partes.push(`<checkins>\n${String(c.checkins || "nenhum").slice(0, 2000)}\n</checkins>`);
     partes.push(`Pedido da pessoa: ${txt(c.feedback, 600) || "revisar o plano com base no histórico"}`);
-    partes.push(P.semanas ? "Monte o próximo ciclo de 21 dias (ou ajuste o atual, se ele ainda não terminou) com base no histórico, explicando na mensagem o que mudou." : "Revise o plano: mantenha o que está funcionando, ajuste onde o histórico pedir e explique na mensagem o que mudou.");
-  } else partes.push(P.semanas ? "Monte o programa de 21 dias para esta pessoa." : "Monte o plano semanal inicial para esta pessoa.");
+    partes.push(P.semanas ? `Monte o próximo ciclo do ${P.nome || "desafio"} (ou ajuste o atual, se ele ainda não terminou) com base no histórico, explicando na mensagem o que mudou.` : "Revise o plano: mantenha o que está funcionando, ajuste onde o histórico pedir e explique na mensagem o que mudou.");
+  } else partes.push(P.semanas ? `Monte o ${P.nome || "programa"} para esta pessoa.` : "Monte o plano semanal inicial para esta pessoa.");
 
   // Montar 21 dias pode levar mais de um minuto: a resposta já sai com status 200 e manda um espaço a cada
   // 8 s (o JSON aceita espaços antes) para o proxy da hospedagem não derrubar a conexão parada. Erros vêm em { erro }.
