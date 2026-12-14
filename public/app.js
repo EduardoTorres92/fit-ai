@@ -807,7 +807,7 @@
           ${desafioHome()}
           ${pesagemPendente() ? `<details class="ac-linha ac-det"><summary><span class="ac-li-ic">⚖️</span><span><b>Pesagem da semana</b><small>Anote o peso e veja a evolução · +${XP.pesagem} XP</small></span><em>Anotar</em></summary><div class="ac-pz">${pesagemForm(true)}</div></details>` : ""}
           ${auxiliarHome()}
-          <div class="ac-acoes">${ativHome()}${w !== "E" ? `<a class="emerg" href="#/treino/E/0"><span>${icon("zap-blue.svg", 20)}</span><div><strong>Sem tempo hoje?</strong><small>Treino de emergência · 15 min · 100/100/100</small></div></a>` : ""}</div>
+          <div class="ac-acoes">${ativHome()}${w !== "E" && liberado("plano") ? `<a class="emerg" href="#/treino/E/0"><span>${icon("zap-blue.svg", 20)}</span><div><strong>Sem tempo hoje?</strong><small>Treino de emergência · 15 min · 100/100/100</small></div></a>` : ""}</div>
         </div></section>`;
     },
 
@@ -946,10 +946,10 @@
             <div class="sec-head"><h2>Meus recordes</h2>${uid ? `<span>visíveis para o sua guilda</span>` : ""}</div>
             ${recordesHtml(linhasLocais(), "Registre o Max Out no MAX:30 ou faça o Fit Test do Insanity para ver seus recordes aqui.")}
           </div>
-          <div class="field">
+          ${liberado("plano") ? `<div class="field">
             <span class="field-lbl">Em qual semana do programa você está?</span>
             <div class="seg">${PROGRAMA.map((s, i) => `<button class="${i === w ? "on" : ""}" data-semana="${i}">${i + 1}</button>`).join("")}</div>
-          </div>
+          </div>` : ""}
           ${tgCard()}
           <div class="field">
             <span class="field-lbl">${uid ? "Seus treinos ficam salvos na sua conta e neste aparelho." : "Seus dados ficam salvos neste aparelho. Faça backup de vez em quando."}</span>
@@ -4770,7 +4770,8 @@
 
   /* ==========================================================
      Trilhas: cada pessoa escolhe como treina; cada trilha tem etapas com formatura (80% das sessões + um teste de saída).
-     O XP é um só (troca de trilha mantém o XP e as formaturas). O Caminho do Monge ("plano") fica sempre liberado como apoio.
+     O XP é um só (troca de trilha mantém o XP e as formaturas). O Caminho do Monge ("plano") só libera
+     depois de concluir o Desafio 21 dias da Mei (usuário novo começa só pela Mei).
      ========================================================== */
   const TRILHAS = {
     insanos: { get nome() { return temInsanity() ? "Insanos" : "Ninja"; }, ic: "🔥", get desc() { return temInsanity() ? "MAX:30 e depois o Insanity: treinos em vídeo, em casa" : "Caminho do Ninja: HIIT em casa, com cronômetro e o movimento na tela"; } },
@@ -4861,9 +4862,13 @@
     return inv.includes("passe") || ((inv.includes("halteres") || inv.includes("kettlebell")) && inv.includes("barra"));
   }
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
+  // Caminho do Monge: só após concluir o Desafio 21 dias da Mei. Exceções: dono, quem já
+  // treinava no Monge antes da trava (logs existentes) e o fallback sem o catálogo da Mei.
+  const mongeLiberado = () => donoAtivo() || !IA.c21 || !!formaturas().c21 || Object.keys(S.logs || {}).length > 0;
   function liberado(k) {
     if (k === "coach") return !!S.coach?.plano;
-    if (k === "plano" || donoAtivo()) return true;
+    if (k === "plano") return mongeLiberado();
+    if (donoAtivo()) return true;
     if (VP[k]?.aberto) return true; // Caminho do Ninja: sem direitos de terceiros, liberado para todos
     if (VP[k] && !temInsanity()) return false; // vídeos do Insanity: só o grupo fechado
     if ((k === "glad" || k === "hiper") && ["academia", "hibrido"].includes(trilha())) return true;
@@ -4873,7 +4878,7 @@
     return trilha() === "hibrido" && k === forcaHibrido();
   }
   const travado = (k) => !liberado(k);
-  const motivoTrava = (k) => (etapasDe().some((e) => e.prog === k) ? `libera na formatura de ${etapaAtual().nome}` : `fora da trilha ${TRILHAS[trilha()].nome}`);
+  const motivoTrava = (k) => (k === "plano" ? "libera ao concluir o Desafio 21 dias da Mei" : etapasDe().some((e) => e.prog === k) ? `libera na formatura de ${etapaAtual().nome}` : `fora da trilha ${TRILHAS[trilha()].nome}`);
   function aplicarTrava() {
     if (donoAtivo() || liberado(principal())) return;
     escolherPrograma(etapaAtual().prog);
@@ -5020,7 +5025,7 @@
         <ol class="etapas">${etapas.map((e, i) => `<li class="${f[e.k] ? "ok" : i === at.i ? "on" : ""}">${f[e.k] ? "✓ " : ""}${esc(e.nome)}</li>`).join("")}</ol>
         ${g ? `<span class="xp-bar"><i style="width:${Math.min(100, Math.round((g.feitas / Math.max(1, g.precisa)) * 100))}%"></i></span>
         <p class="note small">${g.semPlano ? `Monte seu treino com o Coach (tela inicial) para começar a contar. ` : ""}Formatura: ${g.precisa ? `${g.precisa} de ${g.total} sessões` : "80% das sessões"} e <b>${esc(g.teste)}</b>${g.final ? " ✓" : ""}. Vale +${XP.formatura} XP${etapas[at.i + 1] ? ` e libera <b>${esc(etapas[at.i + 1].nome)}</b>` : ""}.</p>` : `<p class="note small">Etapa contínua: o Coach renova o plano em ciclos. Bata a meta da semana e os seus recordes para subir de nível.</p>`}
-        <p class="note small">O Caminho do Monge fica sempre liberado como apoio para as barras.</p></div>`}
+        <p class="note small">${liberado("plano") ? "O Caminho do Monge está liberado como apoio para as barras." : "O Caminho do Monge libera ao concluir o Desafio 21 dias da Mei."}</p></div>`}
       <details class="xp-regras"><summary>Como ganhar XP</summary><ul class="note small">
         <li>Vídeo principal: ${XP.video} · Pulse: ${XP.pulse} · Abdômen: ${XP.abs}</li>
         <li>Treino concluído (academia, calistenia): ${XP.sessao} + até ${XP.volumeMax} pelo volume · WOD do Cross: ${XP.cf}</li>
@@ -6372,6 +6377,8 @@
     else if (!telas[rota] || rota === "login" || rota === "onboarding") rota = "home";
     if (ENXUTO && ENX_ESCONDIDAS[rota]) { rota = ENX_ESCONDIDAS[rota]; p1 = p2 = undefined; }
     if (ENXUTO && rota === "dojo" && !(p1 && DOJO_MOV[p1])) { rota = telas[principal()] || VP[principal()] || IA[principal()] ? principal() : "plano"; p1 = p2 = undefined; }
+    if (S.logado && S.onboarded) aplicarTrava(); // principal travado (ex.: Monge antes da Mei) volta para a etapa atual
+    if ((rota === "plano" || rota === "treino") && travado("plano")) { rota = IA.c21 ? "c21" : "home"; p1 = p2 = undefined; setTimeout(() => toast("🔒 O Caminho do Monge libera ao concluir o Desafio 21 dias da Mei."), 50); }
     if ((VP[rota] || IA[rota]) && !IA[rota]?.doCoach && travado(rota)) { rota = liberado(principal()) ? principal() : etapaAtual().prog; p1 = p2 = undefined; setTimeout(() => toast("🔒 Esse programa libera na formatura do MAX:30."), 50); }
     if (rota === "treino" && (p2 === undefined || !treino(p1 === "E" ? "E" : Number(p1), Number(p2)))) rota = "home";
     let alvo = `#/${rota}`;
@@ -7253,9 +7260,11 @@
       // Duas calistenias: pergunta qual (o 21 dias montado pelo Coach ou o programa fixo)
       (async () => {
         const stop = typing(msgsEl); await wait(450); stop();
-        addMsg(msgsEl, IA.c21 && S.c21.plano ? "Qual calistenia hoje?" : `Qual calistenia? Posso seguir o <b>${esc(NOME_PROG)}</b> ou montar com você uma <b>Desafio 21 dias da Mei</b> no seu nível (peso do corpo ou barra fixa).`, false, chatLog);
-        setChips(chipsEl, [...(IA.c21 ? ["Desafio 21 dias da Mei"] : []), NOME_PROG]);
+        addMsg(msgsEl, !liberado("plano") ? `Na calistenia você começa pelo <b>Desafio 21 dias da Mei</b> no seu nível (peso do corpo ou barra fixa). O <b>${esc(NOME_PROG)}</b> libera quando você concluir os 21 dias.` : IA.c21 && S.c21.plano ? "Qual calistenia hoje?" : `Qual calistenia? Posso seguir o <b>${esc(NOME_PROG)}</b> ou montar com você uma <b>Desafio 21 dias da Mei</b> no seu nível (peso do corpo ou barra fixa).`, false, chatLog);
+        setChips(chipsEl, [...(IA.c21 ? ["Desafio 21 dias da Mei"] : []), ...(liberado("plano") ? [NOME_PROG] : [])]);
       })();
+    } else if (t === fera && !liberado("plano")) {
+      ir(`O <b>${esc(NOME_PROG)}</b> ainda está travado: ele libera ao concluir o <b>Desafio 21 dias da Mei</b>. Bora começar por ela? 🥋`, IA.c21 ? "#/c21" : "#/home");
     } else if (t === fera) {
       const { w, d } = ativoHoje(), tr = treino(w, d);
       ir(tr ? `Bora de <b>${esc(NOME_PROG)}</b>! Hoje é <b>${esc(tr.titulo)}</b>. Abrindo… 💪` : `Abrindo o <b>${esc(NOME_PROG)}</b>… 💪`, tr ? `#/treino/${w}/${d}` : "#/plano");
@@ -9090,7 +9099,7 @@
     const itens = [
       { href: fe ? "#/home" : linkBora(w, d), ic: "📅", t: fe ? "Treino de hoje · feito ✓" : (a?.titulo || "Treino de hoje"), s: fe ? "Hidrate e cuide da recuperação" : (a?.descanso ? "Descanso ativo" : "Abrir o dia no calendário") },
       { href: planoHref, ic: T.ic, t: prog?.nome || VP[pk]?.nome || NOME_PROG, s: "Plano e calendário do seu caminho" },
-      { href: "#/treino/E/0", ic: "⚡", t: "Treino de emergência", s: "15 min · 100/100/100" },
+      ...(liberado("plano") ? [{ href: "#/treino/E/0", ic: "⚡", t: "Treino de emergência", s: "15 min · 100/100/100" }] : []),
       { href: "#/coach", ic: "✨", t: "Falar com o Sensei", s: "Dúvidas de execução ou montagem" },
     ];
     return `<div class="dj-panel"><div class="sec-head"><h2>⚔️ Treinos</h2><span>${esc(T.nome)}</span></div>
@@ -10412,7 +10421,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
         <h2 class="enx-titulo">${esc(titulo)}</h2>
         <p class="enx-sub">${esc(sub)}</p>
         <a class="enx-iniciar${iniciar ? "" : " sec"}" href="${href}">${iniciar ? "⚔️ " : ""}${botao}</a>
-        ${!feitoHoje && w !== "E" ? `<a class="enx-mini" href="#/treino/E/0">Sem tempo? Treino de emergência de 15 min ›</a>` : ""}
+        ${!feitoHoje && w !== "E" && liberado("plano") ? `<a class="enx-mini" href="#/treino/E/0">Sem tempo? Treino de emergência de 15 min ›</a>` : ""}
       </div></div>
       <div class="enx-b"><div class="enx-card enx-card-b">
         <hr class="enx-junta">
