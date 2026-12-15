@@ -4085,7 +4085,7 @@
     for (const [k, l] of Object.entries(S.logs)) {
       const t = treino(l.w, l.d);
       out.push({ data: k, programa: "calistenia", titulo: (t ? t.titulo : "Treino").slice(0, 120), concluido: !!l.done, minutos: Math.min(600, minCalistenia(l)),
-        detalhes: { w: l.w, d: l.d, sets: l.sets || {}, dur: l.dur || 0, done: !!l.done, ...(l.extra?.length ? { extra: l.extra } : {}) } });
+        detalhes: { w: l.w, d: l.d, sets: l.sets || {}, dur: l.dur || 0, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
     }
     for (const p of VKEYS) for (const [k, l] of Object.entries(S[p].logs)) {
       const t = insDia(p, l.w, l.d), av = (l.avulso || []).map((id) => INSV[id]?.nome || id);
@@ -4096,7 +4096,7 @@
     for (const pk of IAK) for (const [k, l] of Object.entries(S[pk].logs)) {
       const t = iaSessao(pk, l.d, l.w ?? 0);
       out.push({ data: k, programa: pk, titulo: (t ? t.titulo : IA[pk].rotulo).slice(0, 120), concluido: !!l.done, minutos: Math.min(600, iaMin(pk, l)),
-        detalhes: { d: l.d, ...(l.w != null ? { w: l.w } : {}), sets: l.sets || {}, done: !!l.done, ...(l.extra?.length ? { extra: l.extra } : {}) } });
+        detalhes: { d: l.d, ...(l.w != null ? { w: l.w } : {}), sets: l.sets || {}, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
     }
     for (const [k, l] of Object.entries(S.livres || {})) for (const mod of Object.keys(LIVRE_MOD)) {
       const it = (l || []).filter((t) => t.mod === mod); if (!it.length) continue;
@@ -4125,7 +4125,7 @@
       if (!x?.em || !d7DataOk(x.em) || d7Datas.has(x.em)) continue;
       d7Datas.add(x.em);
       out.push({ data: x.em, programa: "recruta", titulo: `${D.nome} dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
-        detalhes: { d7: true, k: D.k, dia: i + 1, ini: run.ini || null, ok: x.ok || {}, ...(x.max ? { max: x.max } : {}) } });
+        detalhes: { d7: true, k: D.k, dia: i + 1, ini: run.ini || null, ok: x.ok || {}, ...(x.retro ? { retro: true } : {}), ...(x.max ? { max: x.max } : {}) } });
     }
     return out;
   }
@@ -4264,7 +4264,7 @@
         if (antes > (d.feitos || []).length + (d.avulso || []).length) localMaior.add(`${r.data}|${r.programa}`);
       }
       if (r.programa === "calistenia" && !S.logs[r.data]) {
-        S.logs[r.data] = { w: d.w === "E" ? "E" : Number(d.w) || 0, d: Number(d.d) || 0, sets: d.sets && typeof d.sets === "object" ? d.sets : {}, dur: Number(d.dur) || 0, done: !!d.done, ...(Array.isArray(d.extra) ? { extra: d.extra.slice(0, 20) } : {}) }; mudou = true;
+        S.logs[r.data] = { w: d.w === "E" ? "E" : Number(d.w) || 0, d: Number(d.d) || 0, sets: d.sets && typeof d.sets === "object" ? d.sets : {}, dur: Number(d.dur) || 0, done: !!d.done, ...(d.retro ? { retro: true } : {}), ...(Array.isArray(d.extra) ? { extra: d.extra.slice(0, 20) } : {}) }; mudou = true;
       }
       if (r.programa === "cf" && !S.cf.logs[r.data] && d.wod && Array.isArray(d.wod.partes)) {
         S.cf.logs[r.data] = { wod: d.wod, res: d.res && typeof d.res === "object" ? d.res : {}, done: !!d.done, ...(d.msg ? { msg: String(d.msg) } : {}) }; mudou = true;
@@ -4286,7 +4286,7 @@
       if (IA[r.programa] && !S[r.programa].logs[r.data]) {
         const sets = {};
         for (const [id, v] of Object.entries(d.sets && typeof d.sets === "object" ? d.sets : {})) if (Array.isArray(v)) sets[id] = v.filter((x) => x && Number(x.r) > 0).map((x) => ({ ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}), r: Number(x.r) }));
-        S[r.programa].logs[r.data] = { d: Number(d.d) || 0, ...(d.w != null ? { w: Number(d.w) || 0 } : {}), sets, done: !!d.done, ...(Array.isArray(d.extra) ? { extra: d.extra.slice(0, 20) } : {}) }; mudou = true;
+        S[r.programa].logs[r.data] = { d: Number(d.d) || 0, ...(d.w != null ? { w: Number(d.w) || 0 } : {}), sets, done: !!d.done, ...(d.retro ? { retro: true } : {}), ...(Array.isArray(d.extra) ? { extra: d.extra.slice(0, 20) } : {}) }; mudou = true;
       }
       if (VP[r.programa] && !S[r.programa].logs[r.data]) {
         S[r.programa].logs[r.data] = { w: Number(d.w) || 0, d: Number(d.d) || 0, feitos: Array.isArray(d.feitos) ? d.feitos.filter((x) => INSV[x]) : [], max: d.max && typeof d.max === "object" ? d.max : {},
@@ -10434,9 +10434,67 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   function coachAvisoHome() { return (window.fitaiCoachAvisos?.html?.() || "") + coachPlanoHome(); }
 
   let enxCalMes = null, enxCalDia = null;
+  // Registro retroativo (até 7 dias, janela que o banco aceita): treinou e o registro
+  // não subiu/não foi marcado. Marca só a conclusão na data certa, sem inventar séries:
+  // as séries que já existirem no aparelho são preservadas, nenhuma é criada.
+  const retroOk = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k || "") && k < hojeKey && k >= keyOf(addDays(hoje, -7));
+  const retroProgs = () => [...new Set([principal(), ...(liberado("plano") ? ["plano"] : [])])].filter((pk) => pk !== "cf" && liberado(pk));
+  const retroProgFeito = (pk, k) => pk === "plano" ? !!S.logs[k]?.done : VP[pk] ? insFeito(pk, k) : !!S[pk]?.logs[k]?.done;
+  const retroProgNome = (pk) => pk === "plano" ? NOME_PROG : progDe(pk)?.nome || IA[pk]?.nome || VP[pk]?.nome || pk;
+  function retroD7(k) {
+    const d = S.d7;
+    if (!d || d.espera || d.fim || !retroOk(k)) return null;
+    const n = d7Feitos(d);
+    if (n >= 7 || (d.dias || []).some((x) => x?.em === k)) return null;
+    const ant = (d.dias || []).map((x) => x?.em).filter(Boolean).sort().pop();
+    if (ant && k <= ant) return null;
+    if (n > 0 && d.ini && k < d.ini) return null;
+    return { D: d7Def(d), dia: n + 1 };
+  }
+  function retroMarcarProg(pk, k) {
+    if (!retroOk(k) || retroProgFeito(pk, k) || !confirm(`Lançar ${retroProgNome(pk)} como concluído em ${ddmm(k)}?\n\nSó a conclusão entra nessa data, sem séries inventadas.`)) return;
+    const dt = parseKey(k), d = (dt.getDay() + 6) % 7;
+    if (pk === "plano") S.logs[k] = { w: Math.max(0, semanaDe(dt)), d, sets: {}, dur: 0, ...(S.logs[k] || {}), done: true, retro: true };
+    else if (VP[pk]) {
+      const l = insLogDe(pk, k), t = insDia(pk, l.w, l.d);
+      if (!t || !t.ids.length) { delete S[pk].logs[k]; toast("Sem sessão desse programa nesse dia."); return; }
+      t.ids.forEach((id) => marcarVideo(pk, l, id));
+    } else if (IA[pk]) {
+      if (!S[pk].plano) { toast("Esse programa ainda não tem plano montado."); return; }
+      const w = S[pk].inicio ? Math.max(0, Math.floor(diffDays(mondayOf(parseKey(S[pk].inicio)), dt) / 7)) : 0;
+      S[pk].logs[k] = { d, w, sets: {}, ...(S[pk].logs[k] || {}), done: true, retro: true };
+    } else return;
+    save(); conferirXp(false, `${retroProgNome(pk)} · ${ddmm(k)}`);
+    if (uid) sincronizar();
+    toast(`Lançado em ${ddmm(k)} ✓`);
+    render();
+  }
+  function retroMarcarD7(k) {
+    const r = retroD7(k);
+    if (!r || !confirm(`Lançar o dia ${r.dia} do ${r.D.nome} como concluído em ${ddmm(k)}?\n\nSó a conclusão entra nessa data, sem séries inventadas.`)) return;
+    const d = S.d7, f = d7Fase(r.dia, r.D), reg = d.dias[r.dia - 1] || {};
+    reg.ok = { ...(reg.ok || {}) };
+    for (const [item, , , num] of f.itens) if (!num) reg.ok[item] = true;
+    reg.em = k; reg.retro = true; d.dias[r.dia - 1] = reg;
+    if (r.dia === 1 && (!d.ini || k < d.ini)) d.ini = k;
+    if (r.dia === 7) {
+      d.fim = k;
+      const f0 = d7Concluido(r.D.k), dias = d.dias.map((x) => (x ? { ...x } : {}));
+      const novo = { k: r.D.k, ini: d.ini, fim: k, xp: d7XpUm(r.D, d, null), dias };
+      if (!f0) { if (r.D.k === "recruta") S.d7Feito = novo; else S.d7FeitoK = { ...(S.d7FeitoK || {}), [r.D.k]: novo }; }
+      else if (!f0.dias?.length && d.ini === f0.ini) f0.dias = dias;
+    }
+    save(); conferirXp(false, `${r.D.nome} · dia ${r.dia}`);
+    if (uid) sincronizar();
+    toast(`Dia ${r.dia} lançado em ${ddmm(k)} ✓`);
+    render();
+  }
   document.addEventListener("click", (e) => {
     const nav = e.target.closest("[data-cal-mes]"), dia = e.target.closest("[data-cal-dia]");
-    if (nav) { const base = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1); enxCalMes = new Date(base.getFullYear(), base.getMonth() + Number(nav.dataset.calMes), 1); render(); }
+    const rp = e.target.closest("[data-retro-prog]"), rd = e.target.closest("[data-retro-d7]");
+    if (rp) retroMarcarProg(rp.dataset.retroProg, rp.dataset.retroDia);
+    else if (rd) retroMarcarD7(rd.dataset.retroD7);
+    else if (nav) { const base = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1); enxCalMes = new Date(base.getFullYear(), base.getMonth() + Number(nav.dataset.calMes), 1); render(); }
     else if (dia) { enxCalDia = dia.dataset.calDia; render(); }
   });
   function enxCalendario(seq) {
@@ -10453,8 +10511,12 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       return `<button type="button" data-cal-dia="${k}" class="enx-cal-dia${ok ? " feito" : ""}${k === hojeKey ? " hoje" : ""}${k === sel ? " sel" : ""}${k > hojeKey ? " futuro" : ""}" aria-label="${i + 1}${ok ? ", treino feito" : ""}">${i + 1}${ok ? "<i>✓</i>" : ""}</button>`;
     })].join("");
     const det = sel ? (porDia[sel] || []) : [];
+    const retroBtns = sel && retroOk(sel) ? [
+      ...retroProgs().filter((pk) => !retroProgFeito(pk, sel)).map((pk) => `<button type="button" class="lnk-btn" data-retro-prog="${pk}" data-retro-dia="${sel}">Treinei ${esc(retroProgNome(pk))} em ${ddmm(sel)} e não registrou</button>`),
+      ...(retroD7(sel) ? [`<button type="button" class="lnk-btn" data-retro-d7="${sel}">Fiz o dia ${retroD7(sel).dia} do ${esc(retroD7(sel).D.nome)} em ${ddmm(sel)} e não registrou</button>`] : []),
+    ].join("") : "";
     const detHtml = sel ? (det.length ? det.map((r) => `<b>${esc(r.titulo)}</b><small>${r.minutos ? fmtMin(r.minutos) + " · " : ""}concluído ✓</small>`).join("")
-      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>`) : `<b>Toque num dia</b><small>para ver o treino</small>`;
+      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>`) + retroBtns : `<b>Toque num dia</b><small>para ver o treino</small>`;
     const nomeMes = ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     return `<div class="enx-cal">
       <div class="enx-cal-top"><button type="button" data-cal-mes="-1" aria-label="Mês anterior">‹</button>
