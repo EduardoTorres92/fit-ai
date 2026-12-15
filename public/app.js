@@ -272,6 +272,9 @@
       return d7Conta(nuvem) > d7Conta(local) ? nuvem : local;
     }
     const li = local.ini || "", ni = nuvem.ini || "";
+    // Mesmo desafio, inicios diferentes = execucoes diferentes: nao mesclar dias da outra,
+    // senao a run nova herda dias (e o dia 7) da antiga e o chefe aparece derrotado sem ter sido feito.
+    if (li && ni && li !== ni) return ni > li ? nuvem : local;
     let base, outro;
     if (ni > li) { base = { ...nuvem, dias: [...(nuvem.dias || [])] }; outro = local; }
     else if (li > ni) { base = { ...local, dias: [...(local.dias || [])] }; outro = nuvem; }
@@ -1001,6 +1004,7 @@
             <div class="field">
               <span class="field-lbl">${uid ? "Seus treinos ficam salvos na sua conta e neste aparelho." : "Seus dados ficam salvos neste aparelho. Faça backup de vez em quando."}</span>
               <div class="row2">
+                ${uid ? `<button class="btn btn-outline" id="sincronizar-agora">Sincronizar agora</button>` : ""}
                 <button class="btn btn-outline" id="exportar">Exportar backup</button>
                 <button class="btn btn-outline" id="importar">Importar backup</button>
               </div>
@@ -4168,12 +4172,17 @@
     }
     // Dias de desafio (a execução atual primeiro, depois as conclusões arquivadas); uma linha por data
     const d7Datas = new Set();
-    for (const { D, run } of d7Runs()) for (const [i, x] of (run.dias || []).entries()) {
-      if (!x?.em || !d7DataOk(x.em) || d7Datas.has(x.em)) continue;
+    for (const { D, run } of d7Runs()) { let ultD7 = "";
+      for (const [i, x] of (run.dias || []).entries()) {
+      // Dia fora de sequencia (herdado de outra run/aparelho) nao vira linha: sem isso o
+      // Kobold aparecia no dia 7 com so o dia 1 feito. Para no primeiro buraco.
+      if (!x?.em || !d7DataOk(x.em) || x.em > hojeKey || (run.ini && x.em < run.ini) || (ultD7 && x.em <= ultD7)) break;
+      ultD7 = x.em;
+      if (d7Datas.has(x.em)) continue;
       d7Datas.add(x.em);
       out.push({ data: x.em, programa: "recruta", titulo: `${D.nome} dia ${i + 1}`.slice(0, 120), concluido: true, minutos: 18,
         detalhes: { d7: true, k: D.k, dia: i + 1, ini: run.ini || null, ok: x.ok || {}, ...(x.retro ? { retro: true } : {}), ...(x.max ? { max: x.max } : {}) } });
-    }
+      } }
     return out;
   }
 
@@ -4280,6 +4289,7 @@
     if (sincronizando) { deNovo = true; return; }
     sincronizando = true;
     try {
+      await puxarTreinos(); // mescla o servidor antes de subir: retroativo vazio deste aparelho nao apaga as series do outro
       const chave = (r) => `${uid}|${r.data}|${r.programa}`;
       // O banco só aceita treino de até 7 dias atrás (trava do XP): o que for mais antigo fica só neste aparelho, sem travar o resto do envio
       const desde7 = keyOf(addDays(hoje, -7));
@@ -4410,6 +4420,20 @@
         if (rp.length) { l.rep = [...(l.rep || []), ...rp]; mudou = true; }
         if (antes > (d.feitos || []).length + (d.avulso || []).length) localMaior.add(`${r.data}|${r.programa}`);
       }
+      // Ja existe neste aparelho (ex.: retroativo vazio no PC, series reais no celular): mescla
+      // ficando com as series mais ricas, nunca so o primeiro registro que chegou.
+      const mesclarSets = (l) => {
+        if (!l || !d.sets || typeof d.sets !== "object") return;
+        l.sets = l.sets || {};
+        const tot = (v) => (Array.isArray(v) ? v.reduce((a, x) => a + (typeof x === "number" ? x : Number(x?.r) || 0), 0) : 0);
+        for (const [id, v] of Object.entries(d.sets)) if (Array.isArray(v) && v.length && (tot(v) > tot(l.sets[id]) || v.length > (l.sets[id] || []).length)) { l.sets[id] = v; mudou = true; }
+        if (d.done && !l.done) { l.done = true; mudou = true; }
+        if (Number(d.dur) > (Number(l.dur) || 0)) { l.dur = Number(d.dur); mudou = true; }
+        if (Array.isArray(d.extra) && d.extra.length && !(l.extra || []).length) { l.extra = d.extra.slice(0, 20); mudou = true; }
+        if (l.retro && Object.values(l.sets).some((v) => Array.isArray(v) && v.length)) { delete l.retro; mudou = true; }
+      };
+      if (r.programa === "calistenia" && S.logs[r.data]) mesclarSets(S.logs[r.data]);
+      if (IA[r.programa] && S[r.programa].logs[r.data]) mesclarSets(S[r.programa].logs[r.data]);
       if (r.programa === "calistenia" && !S.logs[r.data]) {
         S.logs[r.data] = { w: d.w === "E" ? "E" : Number(d.w) || 0, d: Number(d.d) || 0, sets: d.sets && typeof d.sets === "object" ? d.sets : {}, dur: Number(d.dur) || 0, done: !!d.done, ...(d.retro ? { retro: true } : {}), ...(Array.isArray(d.extra) ? { extra: d.extra.slice(0, 20) } : {}) }; mudou = true;
       }
@@ -7112,6 +7136,7 @@
       sb.from("membros").delete().eq("grupo_id", g.id).eq("usuario_id", uid).then(({ error }) => { if (error) toast("Não consegui sair da guilda."); else { G.sel = null; carregarGrupos(true); toast("Você saiu da guilda."); } });
     } else if (t.dataset.evoMax) { evoMax = t.dataset.evoMax; $("#max-box").innerHTML = cartaoMaxOut(); }
     else if (t.id === "excluir-conta") excluirConta();
+    else if (t.id === "sincronizar-agora") { t.disabled = true; t.textContent = "Sincronizando…"; puxadoEm = 0; atualizarDaConta().then(() => { toast("Sincronizado com a conta ✓"); render(); }); }
     else if (t.id === "sair") { if (modoVisitante) voltarParaConta(); else { if (sb && uid) sb.auth.signOut(); uid = null; souDono = false; S.logado = false; S.user = null; S.sessao = null; save(); chatLog = []; location.hash = "#/login"; } }
     else if (t.id === "iniciar") t.textContent = toggleTimer();
     else if (t.hasAttribute("data-ins-carregar")) { t.disabled = true; carregarVideos(true, t.closest(".ex.ins")?.dataset.ins).then((ok) => { if (ok) toast("Vídeos carregados ✓ Toque em Assistir."); else t.disabled = false; }); }
@@ -7344,7 +7369,7 @@
     return { k, quando: dif === 0 ? "hoje" : dif === 1 ? "ontem" : `${DIAS[parseKey(k).getDay() === 0 ? 6 : parseKey(k).getDay() - 1]}, ${ddmm(k)}`,
       titulo: doDia.map((r) => r.titulo).join(" + ").slice(0, 70),
       assin: k + "|" + doDia.map((r) => `${r.programa}:${r.minutos}:${JSON.stringify(r.detalhes).length}`).join(","),
-      texto: doDia.map((r) => `- ${NOME_PROGRAMA(r.programa)} · ${r.titulo} · ${r.minutos} min. Registro: ${JSON.stringify(r.detalhes).slice(0, 1800)}`).join("\n") };
+      texto: doDia.map((r) => `- ${NOME_PROGRAMA(r.programa)} · ${r.titulo} · ${r.minutos} min.${r.detalhes?.retro ? " Registro RETROATIVO lançado depois, sem séries anotadas: não conclua evolução, queda nem conclusão de desafio a partir dele." : ""} Registro: ${JSON.stringify(r.detalhes).slice(0, 1800)}`).join("\n") };
   }
   async function analisarUltimo(u) {
     const salva = S.coachAnalise?.assin === u.assin ? S.coachAnalise.txt : "";
