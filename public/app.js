@@ -193,14 +193,25 @@
   {
     const f0 = window.fetch.bind(window);
     window.fetch = (u, o = {}) => {
-      if (typeof u === "string" && /^\/api\/(coach|hiper|wod|evolucao)\b/.test(u) && (() => { try { return JSON.parse(localStorage.getItem("fitai-state-v1") || "{}").verComoMembro; } catch { return false; } })())
+      if (typeof u === "string" && /^\/api\/(coach|hiper|wod|evolucao)\b/.test(u) && (() => { try { return localStorage.getItem("fitai-modo-visitante") !== "1" && JSON.parse(localStorage.getItem("fitai-state-v1") || "{}").verComoMembro; } catch { return false; } })())
         o = { ...o, headers: { ...(o.headers || {}), "x-fitai-membro": "1" } };
       return f0(u, o);
     };
   }
 
   /* ---------- Estado ---------- */
-  const KEY = "fitai-state-v1";
+  // Conta e visitante têm estados separados neste aparelho: entrar como visitante mostra um usuário
+  // novo (quiz do zero), sem ler nem apagar o estado real da conta, e vice-versa.
+  const KEY_CONTA = "fitai-state-v1";
+  const KEY_VISITANTE = "fitai-state-visitante-v1";
+  const MODO_VISITANTE_KEY = "fitai-modo-visitante";
+  let modoVisitante = (() => { try { return localStorage.getItem(MODO_VISITANTE_KEY) === "1"; } catch { return false; } })();
+  let KEY = modoVisitante ? KEY_VISITANTE : KEY_CONTA;
+  function trocarModo(visitante) {
+    modoVisitante = !!visitante;
+    KEY = modoVisitante ? KEY_VISITANTE : KEY_CONTA;
+    try { if (modoVisitante) localStorage.setItem(MODO_VISITANTE_KEY, "1"); else localStorage.removeItem(MODO_VISITANTE_KEY); } catch {}
+  }
   const padrao = { user: null, logado: false, onboarded: false, inicio: keyOf(mondayOf(hoje)), logs: {}, perfil: { peso: "", altura: "", idade: "" } };
   let S = load();
   function load() {
@@ -3690,7 +3701,7 @@
 
   /* Vídeos do Insanity: vêm de /api/videos para quem está logado (interativo = avisa se der erro) */
   let souDono = false; // o servidor diz se a conta é a do dono (ALLOWED_EMAIL)
-  const veCorridas = () => !uid || (souDono && !S.verComoMembro); // as corridas do Strava são do dono; visitante vê como demonstração
+  const veCorridas = () => souDono && !S.verComoMembro; // as corridas do Strava são do dono; visitante (usuário novo) não vê
   // idVideo: o vídeo cujo botão foi tocado (para explicar por que ele não veio)
   async function carregarVideos(interativo = false, idVideo = null) {
     if ((!interativo && Object.keys(INS_VID).length) || !uid || location.protocol === "file:") return false;
@@ -6684,11 +6695,37 @@
     S.logado = true; S.user = user; save();
     location.hash = S.onboarded ? "#/home" : "#/onboarding";
   }
+  // Visitante = usuário novo limpo a cada entrada (para testar a experiência sem login):
+  // grava o estado atual na chave dele, encerra a sessão da conta e começa do zero na chave do visitante.
+  // O estado real da conta fica intacto em KEY_CONTA e volta ao sair do modo visitante / entrar na conta.
+  async function entrarVisitante() {
+    save(); // estado atual (conta) preservado na própria chave
+    if (sb) await sb.auth.signOut().catch(() => {});
+    uid = null; souDono = false; xpAntes = null; G.grupos = null; chatLog = []; chatLogs.coach = chatLog; chatLogs.nutri = [];
+    try { localStorage.removeItem(KEY_VISITANTE); } catch {}
+    trocarModo(true);
+    S = load(); // sem nada gravado: padrao (onboarded false, sem logs/XP/mestre)
+    entrar(null); // vai para o quiz, como usuário novo
+    render();
+  }
+  // Sai do visitante de volta ao estado da conta guardado neste aparelho (sem apagar nenhum dos dois).
+  function voltarParaConta() {
+    save(); // progresso do visitante fica na chave dele
+    uid = null; souDono = false; xpAntes = null; G.grupos = null; chatLog = []; chatLogs.coach = chatLog; chatLogs.nutri = [];
+    trocarModo(false);
+    S = load();
+    S.logado = false; S.user = null; S.sessao = null;
+    save();
+    location.hash = "#/login";
+    render();
+  }
   // Sessão do Supabase -> estado do app
   async function aoLogar(session) {
+    if (modoVisitante) return; // visitante não herda a sessão/estado da conta neste aparelho
     const u = session.user, novo = uid !== u.id;
     // Outra conta neste aparelho: não mistura os treinos de uma pessoa com os da outra
     if (S.contaId && S.contaId !== u.id) { S.logs = {}; VKEYS.forEach((p) => (S[p] = vazioVP())); S.conquistas = {}; S.cartasGuilda = null; S.cgEntrou = null; S.onboarded = false; S.dono = false; S.graduadoMax30 = null; S.formaturas = {}; S.trilha = null; S.forca = null; S.desafiosN = 0; xpAntes = null; G.grupos = null; }
+    const tinhaEstadoConta = !!(S.contaId || S.onboarded);
     S.contaId = u.id;
     uid = u.id;
     evento("abriu");
@@ -6705,6 +6742,15 @@
     else if (priv) perfil = { ...(perfil || {}), config: priv };
     // Sem peso no aparelho e nem na conta: usa o último peso das fotos de evolução
     setTimeout(() => { if (!S.perfil.peso && uid) sb.from("evolucao").select("peso, data").eq("usuario_id", uid).order("data", { ascending: false }).limit(10).then(({ data }) => { const v = (data || []).find((x) => Number(x.peso) > 0)?.peso; if (v && !S.perfil.peso) { S.perfil.peso = String(Number(v)); save(); if (location.hash.startsWith("#/perfil")) render(); } }, () => {}); }, 2000);
+    // Visitante que cria conta nova neste aparelho leva o progresso; conta que já existia
+    // (config na nuvem ou estado local da conta) descarta o visitante e restaura o real.
+    if (!perfil?.config && !tinhaEstadoConta) {
+      try {
+        const bruto = localStorage.getItem(KEY_VISITANTE);
+        if (bruto && JSON.parse(bruto)?.onboarded) { KEY = KEY_VISITANTE; const vis = load(); KEY = KEY_CONTA; vis.contaId = u.id; S = vis; }
+      } catch { KEY = KEY_CONTA; }
+    }
+    try { localStorage.removeItem(KEY_VISITANTE); } catch {}
     const meta = u.user_metadata || {};
     const nome = (perfil?.nome || meta.nome || meta.full_name || meta.name || u.email.split("@")[0]).trim();
     const user = { id: uid, nome, primeiro: nome.split(" ")[0], foto: perfil?.foto_url || meta.avatar_url || null, email: u.email };
@@ -6960,12 +7006,12 @@
     const t = e.target.closest("button, a, [data-membro]");
     if (!t) return;
     if (t.id === "google") loginGoogle(t);
-    else if (t.id === "visitante") entrar(null);
+    else if (t.id === "visitante") entrarVisitante();
     else if (t.id === "email-login") { loginModo = "entrar"; render(); }
     else if (t.id === "voltar-login") { loginModo = null; render(); }
     else if (t.dataset.modo) { loginModo = t.dataset.modo; render(); }
     else if (t.id === "esqueci") esqueciSenha();
-    else if (t.id === "ir-login") { S.logado = false; save(); location.hash = "#/login"; }
+    else if (t.id === "ir-login") { if (modoVisitante) voltarParaConta(); else { S.logado = false; save(); location.hash = "#/login"; } }
     else if (t.id === "trocar-foto") $("#foto-arquivo").click();
     else if (t.id === "trocar-nome") trocarNome();
     else if (t.id === "g-criar") criarGrupo();
@@ -7028,7 +7074,7 @@
       sb.from("membros").delete().eq("grupo_id", g.id).eq("usuario_id", uid).then(({ error }) => { if (error) toast("Não consegui sair da guilda."); else { G.sel = null; carregarGrupos(true); toast("Você saiu da guilda."); } });
     } else if (t.dataset.evoMax) { evoMax = t.dataset.evoMax; $("#max-box").innerHTML = cartaoMaxOut(); }
     else if (t.id === "excluir-conta") excluirConta();
-    else if (t.id === "sair") { if (sb && uid) sb.auth.signOut(); uid = null; S.logado = false; S.user = null; S.sessao = null; save(); chatLog = []; location.hash = "#/login"; }
+    else if (t.id === "sair") { if (modoVisitante) voltarParaConta(); else { if (sb && uid) sb.auth.signOut(); uid = null; souDono = false; S.logado = false; S.user = null; S.sessao = null; save(); chatLog = []; location.hash = "#/login"; } }
     else if (t.id === "iniciar") t.textContent = toggleTimer();
     else if (t.hasAttribute("data-ins-carregar")) { t.disabled = true; carregarVideos(true, t.closest(".ex.ins")?.dataset.ins).then((ok) => { if (ok) toast("Vídeos carregados ✓ Toque em Assistir."); else t.disabled = false; }); }
     else if (t.hasAttribute("data-ins-play")) abrirVideo(t.dataset.insPlay);
