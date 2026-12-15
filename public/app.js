@@ -4155,11 +4155,35 @@
     if (c.incCartas && typeof c.incCartas === "object") S.incCartas = { ...c.incCartas, ...(S.incCartas || {}) };
     if (c.cartasGuilda && typeof c.cartasGuilda === "object") S.cartasGuilda = { ...c.cartasGuilda, ...(S.cartasGuilda || {}) };
     if (c.arena && typeof c.arena === "object" && !S.arena) { S.arena = c.arena; S.arenaVisto = c.arenaVisto || S.arenaVisto; }
-    if (c.jornada && typeof c.jornada === "object") {
-      const j = { ...(S.jornada || {}) };
-      for (const [k, v] of Object.entries(c.jornada)) if ((Number(v?.tier) || 0) > (j[k]?.tier || 0)) j[k] = { tier: Math.min(4, Number(v.tier)), em: String(v.em || "") };
+    {
+      // Tier da jornada: merge por máximo, MAS tier sem o desafio de 7 dias do chefe concluído
+      // não é carta ganha — é estado inválido (ex.: Kobold "Diamante" com o desafio no dia 2).
+      // Sem limpar aqui, o merge por máximo propagava o tier inválido PC -> conta -> celular para
+      // sempre, e ele ressuscitaria como Diamante ao concluir o dia 7. Só descarta com evidência
+      // positiva (desafio daquele chefe em andamento e não concluído, neste aparelho ou no config
+      // recebido); sem evidência, mantém (a exibição/XP já ignoram tier sem conclusão, PR #90) para
+      // não apagar carta legítima cujo arquivo de conclusão ainda não chegou a este aparelho.
+      const d7DoChefe = { "goblin-taverna": "recruta", kobold: "kobold", "troll-ponte": "troll" };
+      const concluido = (k) => !!(d7Concluido(d7DoChefe[k]) || d7Concluido(d7DoChefe[k], c));
+      const emAndamento = (k) => [S.d7, c.d7].some((d) => d && !d.espera && d7Def(d).k === d7DoChefe[k] && !d.fim && d7Conta(d) < 7);
+      const j = {}, chaves = new Set([...Object.keys(S.jornada || {}), ...Object.keys(c.jornada || {})]);
+      for (const k of chaves) {
+        const loc = S.jornada?.[k], rem = c.jornada?.[k];
+        const maior = (Number(rem?.tier) || 0) > (Number(loc?.tier) || 0) ? rem : loc;
+        if (!maior || !(Number(maior.tier) > 0)) continue;
+        if (d7DoChefe[k] && !concluido(k) && emAndamento(k)) continue; // tier inválido: não entra nem fica
+        j[k] = { tier: Math.min(4, Number(maior.tier)), em: String(maior.em || "") };
+      }
       S.jornada = j;
-      if (c.jornadaVisto && typeof c.jornadaVisto === "object" && !S.jornadaVisto) S.jornadaVisto = c.jornadaVisto;
+      // "Visto" converge entre aparelhos (máximo), mas nunca acima do tier válido: visto Diamante
+      // de um tier inválido suprimiria o aviso da carta legítima quando ela for conquistada.
+      const visto = {}, vChaves = new Set([...Object.keys(S.jornadaVisto || {}), ...Object.keys(c.jornadaVisto || {})]);
+      for (const k of vChaves) {
+        const tierVisto = Math.max(Number(S.jornadaVisto?.[k]?.tier) || 0, Number(c.jornadaVisto?.[k]?.tier) || 0);
+        const feitasVisto = Math.max(Number(S.jornadaVisto?.[k]?.feitas) || 0, Number(c.jornadaVisto?.[k]?.feitas) || 0);
+        visto[k] = tierVisto > (j[k]?.tier || 0) ? { tier: j[k]?.tier || 0, feitas: 0 } : { tier: tierVisto, feitas: feitasVisto };
+      }
+      if (vChaves.size) S.jornadaVisto = visto;
     }
     if (Array.isArray(c.inventario) && !Array.isArray(S.inventario)) S.inventario = c.inventario.filter((x) => typeof x === "string").slice(0, 30);
     if (c.nutri && !S.nutri) S.nutri = c.nutri;
@@ -4250,7 +4274,7 @@
       // se outro aparelho regrediu o config, este reenvia o mesclado e conserta.
       let cfgServidor = null;
       try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
-      if (cfgServidor) mesclarConfigConta(cfgServidor);
+      mesclarConfigConta(cfgServidor || {}); // mesmo sem config no servidor: sanitiza tier inválido local antes de subir
       const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
       // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
       // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
