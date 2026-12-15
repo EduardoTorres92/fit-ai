@@ -4139,6 +4139,70 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => { hpRegistrarTreinos(); verificarConquistas(); let mud = registrarMissoes() || registrarSensei(); if (mud) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } conferirXp(); if (uid) { sincronizar(); if (typeof incSincronizar === "function" && IG.lista) incSincronizar(); } }, 1200);
   }
+  // Mescla o config da conta (perfis.config) no estado local, componente a componente, sempre ficando
+  // com o mais avancado. O XP e derivado de varios pedacos locais (missoes, sensei, d7, jornada, ficha,
+  // conquistas, veterano...): se um aparelho nao recebe o pedaco do outro, cada tela mostra um XP.
+  function mesclarConfigConta(c) {
+    if (!c || typeof c !== "object") return;
+    if (c.inicio && !Object.keys(S.logs).length) S.inicio = c.inicio;
+    for (const pk of VKEYS) if (c[pk] !== undefined && !Object.keys(S[pk].logs).length) S[pk].inicio = c[pk];
+    if (c.principal && !S.principal) S.principal = c.principal;
+    if (c.nivel && !S.nivel) S.nivel = c.nivel;
+    if (c.incXp && typeof c.incXp === "object") { S.incXp = S.incXp || {}; for (const [k, v] of Object.entries(c.incXp)) S.incXp[k] = Math.max(Number(S.incXp[k]) || 0, Number(v) || 0); }
+    if (c.conquistas && typeof c.conquistas === "object") { S.conquistas = S.conquistas || {}; for (const [k, v] of Object.entries(c.conquistas)) if (!S.conquistas[k] || String(v) < S.conquistas[k]) S.conquistas[k] = v; }
+    if (c.veterano) S.veterano = true; // bonus de veterano vale na conta, nao so no aparelho que tem o treino antigo
+    if (Number(c.arenaXpCong) > (Number(S.arenaXpCong) || 0)) S.arenaXpCong = Number(c.arenaXpCong);
+    if (c.incCartas && typeof c.incCartas === "object") S.incCartas = { ...c.incCartas, ...(S.incCartas || {}) };
+    if (c.cartasGuilda && typeof c.cartasGuilda === "object") S.cartasGuilda = { ...c.cartasGuilda, ...(S.cartasGuilda || {}) };
+    if (c.arena && typeof c.arena === "object" && !S.arena) { S.arena = c.arena; S.arenaVisto = c.arenaVisto || S.arenaVisto; }
+    if (c.jornada && typeof c.jornada === "object") {
+      const j = { ...(S.jornada || {}) };
+      for (const [k, v] of Object.entries(c.jornada)) if ((Number(v?.tier) || 0) > (j[k]?.tier || 0)) j[k] = { tier: Math.min(4, Number(v.tier)), em: String(v.em || "") };
+      S.jornada = j;
+      if (c.jornadaVisto && typeof c.jornadaVisto === "object" && !S.jornadaVisto) S.jornadaVisto = c.jornadaVisto;
+    }
+    if (Array.isArray(c.inventario) && !Array.isArray(S.inventario)) S.inventario = c.inventario.filter((x) => typeof x === "string").slice(0, 30);
+    if (c.nutri && !S.nutri) S.nutri = c.nutri;
+    if (c.graduado && !S.graduadoMax30) S.graduadoMax30 = c.graduado;
+    if (c.formaturas && typeof c.formaturas === "object") S.formaturas = { ...c.formaturas, ...(S.formaturas || {}) };
+    if (c.trilha && !S.trilha) S.trilha = c.trilha;
+    if (c.forca && !S.forca) S.forca = c.forca;
+    if (c.quiz && !S.quiz) S.quiz = c.quiz;
+    if (c.auxiliar && !S.auxiliar) S.auxiliar = c.auxiliar;
+    if (c.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = c.auxiliarRecusado;
+    if (c.ficha && !S.ficha) S.ficha = c.ficha;
+    if (Number(c.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(c.nivel_xp)));
+    if (c.arte && !S.arte) S.arte = c.arte;
+    if (c.d7) S.d7 = mesclarD7(S.d7, c.d7);
+    if (c.desafio3km && (c.desafio3km.dias?.length || 0) > (S.desafio3km?.dias?.length || 0)) S.desafio3km = c.desafio3km;
+    if (c.desafio3kmFeito && !S.desafio3kmFeito) S.desafio3kmFeito = c.desafio3kmFeito;
+    if (c.d7Feito && (!S.d7Feito || (Number(c.d7Feito.xp) || 0) > (Number(S.d7Feito.xp) || 0))) S.d7Feito = c.d7Feito;
+    if (c.d7FeitoK) for (const [k, f] of Object.entries(c.d7FeitoK)) if (f && D7[k] && (!S.d7FeitoK?.[k] || (Number(f.xp) || 0) > (Number(S.d7FeitoK[k].xp) || 0))) S.d7FeitoK = { ...(S.d7FeitoK || {}), [k]: f };
+    if (c.album) { S.album = { ...(S.album || {}) }; for (const [k, v] of Object.entries(c.album)) S.album[k] = Math.max(S.album[k] ?? -1, Number(v)); }
+    if (c.perfil) for (const [k, v] of Object.entries(c.perfil)) if (v && !S.perfil[k]) S.perfil[k] = v;
+    if (Array.isArray(c.medidas)) { const por = Object.fromEntries((S.medidas || []).map((m) => [m.d, m])); c.medidas.forEach((m) => { if (m?.d && !por[m.d]) por[m.d] = m; }); S.medidas = Object.values(por).sort((a, b) => a.d.localeCompare(b.d)); }
+    if (c.pesagemPulada && !S.pesagemPulada) S.pesagemPulada = c.pesagemPulada;
+    if (c.missoes) { S.missoes = S.missoes || {}; for (const [k, n] of Object.entries(c.missoes)) S.missoes[k] = Math.max(S.missoes[k] || 0, Number(n) || 0); }
+    if (c.missoesTot) { S.missoesTot = S.missoesTot || {}; for (const [k, n] of Object.entries(c.missoesTot)) S.missoesTot[k] = Math.max(S.missoesTot[k] || 0, Number(n) || 0); }
+    if (c.missoesXpAnt > (S.missoesXpAnt || 0)) S.missoesXpAnt = c.missoesXpAnt;
+    if (c.sensei && typeof c.sensei === "object") { S.sensei = S.sensei || {}; for (const [k, v] of Object.entries(c.sensei)) { const dia = { ...(S.sensei[k] || {}) }; for (const [id, ok] of Object.entries(v || {})) dia[id] = !!(dia[id] || ok); S.sensei[k] = dia; } }
+    if (c.senseiN) { S.senseiN = S.senseiN || {}; for (const [k, n] of Object.entries(c.senseiN)) S.senseiN[k] = Math.max(S.senseiN[k] || 0, Number(n) || 0); }
+    if (c.senseiXpAnt > (S.senseiXpAnt || 0)) S.senseiXpAnt = c.senseiXpAnt;
+    if (c.principal) S.onboarded = true;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+    CACHE_CHEFES = null; CACHE_ARENA = null; CACHE_JORNADA = null;
+  }
+  // Traz o config da conta e mescla (login e volta para a tela). Sem isso o XP de cada aparelho diverge.
+  async function puxarConfig() {
+    if (!uid || !sb) return;
+    try {
+      const perfil = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data;
+      let cfg = perfil?.config || null;
+      try { const priv = (await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle()).data?.dados || null;
+        if (cfg && priv) cfg = { ...cfg, ...Object.fromEntries(Object.entries(priv).filter(([, v]) => v)) }; else if (priv) cfg = priv; } catch {}
+      if (cfg) mesclarConfigConta(cfg);
+    } catch {}
+  }
   async function sincronizar() {
     if (!uid || !sb) return;
     if (sincronizando) { deNovo = true; return; }
@@ -4180,8 +4244,18 @@
         if (!error) { aguaPend.forEach((r) => (enviados[`${uid}|agua|${r.data}`] = `${r.ml}/${r.meta}`)); guardarEnviados(); }
       }
       jSalvar();
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
-      if (enviados[`${uid}|cfg`] !== JSON.stringify(cfg)) {
+      // Config da conta primeiro: mescla o que outro aparelho gravou antes de montar o nosso.
+      // Sem isso, o aparelho desatualizado sobrescrevia xp/missoes/d7 do outro (ultimo a sincronizar vencia)
+      // e cada tela mostrava um XP. A comparacao e com o servidor, nao com o cache local de enviados:
+      // se outro aparelho regrediu o config, este reenvia o mesclado e conserta.
+      let cfgServidor = null;
+      try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
+      if (cfgServidor) mesclarConfigConta(cfgServidor);
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
+      // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
+      if (Number(cfgServidor?.xp) > cfg.xp) { cfg.xp = Number(cfgServidor.xp); cfg.nivel_xp = Math.max(cfg.nivel_xp || 1, Number(cfgServidor.nivel_xp) || 1); }
+      if (JSON.stringify(cfgServidor) !== JSON.stringify(cfg)) {
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
       }
@@ -4203,11 +4277,12 @@
   let puxadoEm = 0;
   async function atualizarDaConta() {
     if (!uid || !sb || document.visibilityState !== "visible" || Date.now() - puxadoEm < 60000) return;
-    const antes = JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]);
+    const antes = JSON.stringify(S);
+    await puxarConfig(); // xp/missoes/d7/etc. de outro aparelho (antes o config so vinha no login: telas divergiam)
     await puxarTreinos();
     sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta
     await tgSincronizar(true);
-    if (JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]) !== antes) { G.carregadoEm = 0; render(); }
+    if (JSON.stringify(S) !== antes) { G.carregadoEm = 0; render(); }
   }
   document.addEventListener("visibilitychange", atualizarDaConta);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) sincronizar(); });
@@ -4738,7 +4813,7 @@
     return { xp, nivel: n, classe: nome, slug, metal, ci, rank: ((n - 1) % 5) + 1, ini, fim, pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
   }
   const meuXp = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
-    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + (veterano() ? XP.veterano : 0);
+    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + ((S.veterano || veterano()) ? XP.veterano : 0);
   // Piso: o nível que a pessoa já tinha antes da curva nova (calculado uma vez pela curva antiga) ou o que a conta já mostrava
   function nivelPiso(xp) {
     if (S.nivelPiso == null) { let n = 1; if (S.ficha) while (n < NIVEL_MAX && xp >= xpParaAntigo(n + 1)) n++; S.nivelPiso = n; }
@@ -6609,50 +6684,7 @@
     const meta = u.user_metadata || {};
     const nome = (perfil?.nome || meta.nome || meta.full_name || meta.name || u.email.split("@")[0]).trim();
     const user = { id: uid, nome, primeiro: nome.split(" ")[0], foto: perfil?.foto_url || meta.avatar_url || null, email: u.email };
-    if (perfil?.config) {
-      if (perfil.config.inicio && !Object.keys(S.logs).length) S.inicio = perfil.config.inicio;
-      for (const p of VKEYS) if (perfil.config[p] !== undefined && !Object.keys(S[p].logs).length) S[p].inicio = perfil.config[p];
-      if (perfil.config.principal && !S.principal) S.principal = perfil.config.principal;
-      if (perfil.config.nivel && !S.nivel) S.nivel = perfil.config.nivel;
-      if (perfil.config.incXp && typeof perfil.config.incXp === "object" && !S.incXp) S.incXp = perfil.config.incXp;
-      if (perfil.config.incCartas && typeof perfil.config.incCartas === "object") S.incCartas = { ...perfil.config.incCartas, ...(S.incCartas || {}) };
-      if (perfil.config.cartasGuilda && typeof perfil.config.cartasGuilda === "object") S.cartasGuilda = { ...perfil.config.cartasGuilda, ...(S.cartasGuilda || {}) };
-      if (perfil.config.arena && typeof perfil.config.arena === "object" && !S.arena) { S.arena = perfil.config.arena; S.arenaVisto = perfil.config.arenaVisto || S.arenaVisto; }
-      if (perfil.config.jornada && typeof perfil.config.jornada === "object") {
-        const j = { ...(S.jornada || {}) };
-        for (const [k, v] of Object.entries(perfil.config.jornada)) if ((Number(v?.tier) || 0) > (j[k]?.tier || 0)) j[k] = { tier: Math.min(4, Number(v.tier)), em: String(v.em || "") };
-        S.jornada = j;
-        if (perfil.config.jornadaVisto && typeof perfil.config.jornadaVisto === "object" && !S.jornadaVisto) S.jornadaVisto = perfil.config.jornadaVisto;
-      }
-      if (Array.isArray(perfil.config.inventario) && !Array.isArray(S.inventario)) S.inventario = perfil.config.inventario.filter((x) => typeof x === "string").slice(0, 30);
-      if (perfil.config.nutri && !S.nutri) S.nutri = perfil.config.nutri;
-      if (perfil.config.graduado && !S.graduadoMax30) S.graduadoMax30 = perfil.config.graduado;
-      if (perfil.config.formaturas && typeof perfil.config.formaturas === "object") S.formaturas = { ...perfil.config.formaturas, ...(S.formaturas || {}) };
-      if (perfil.config.trilha && !S.trilha) S.trilha = perfil.config.trilha;
-      if (perfil.config.forca && !S.forca) S.forca = perfil.config.forca;
-      if (perfil.config.quiz && !S.quiz) S.quiz = perfil.config.quiz;
-      if (perfil.config.auxiliar && !S.auxiliar) S.auxiliar = perfil.config.auxiliar;
-      if (perfil.config.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = perfil.config.auxiliarRecusado;
-      if (perfil.config.ficha && !S.ficha) S.ficha = perfil.config.ficha;
-      if (Number(perfil.config.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(perfil.config.nivel_xp))); // nível que a conta já tinha
-      if (perfil.config.arte && !S.arte) S.arte = perfil.config.arte;
-      if (perfil.config.d7) S.d7 = mesclarD7(S.d7, perfil.config.d7);
-      if (perfil.config.desafio3km && (perfil.config.desafio3km.dias?.length || 0) > (S.desafio3km?.dias?.length || 0)) S.desafio3km = perfil.config.desafio3km;
-      if (perfil.config.desafio3kmFeito && !S.desafio3kmFeito) S.desafio3kmFeito = perfil.config.desafio3kmFeito; // desafio de 7 dias: junta progresso, não substitui cegamente
-      if (perfil.config.d7Feito && !S.d7Feito) S.d7Feito = perfil.config.d7Feito;
-      if (perfil.config.d7FeitoK) for (const [k, f] of Object.entries(perfil.config.d7FeitoK)) if (f && D7[k] && !S.d7FeitoK?.[k]) S.d7FeitoK = { ...(S.d7FeitoK || {}), [k]: f };
-      if (perfil.config.album) { S.album = { ...(S.album || {}) }; for (const [k, v] of Object.entries(perfil.config.album)) S.album[k] = Math.max(S.album[k] ?? -1, Number(v)); }
-      if (perfil.config.perfil) for (const [k, v] of Object.entries(perfil.config.perfil)) if (v && !S.perfil[k]) S.perfil[k] = v;
-      if (Array.isArray(perfil.config.medidas)) { const por = Object.fromEntries((S.medidas || []).map((m) => [m.d, m])); perfil.config.medidas.forEach((m) => { if (m?.d && !por[m.d]) por[m.d] = m; }); S.medidas = Object.values(por).sort((a, b) => a.d.localeCompare(b.d)); }
-      if (perfil.config.pesagemPulada && !S.pesagemPulada) S.pesagemPulada = perfil.config.pesagemPulada;
-      if (perfil.config.missoes) { S.missoes = S.missoes || {}; for (const [k, n] of Object.entries(perfil.config.missoes)) S.missoes[k] = Math.max(S.missoes[k] || 0, Number(n) || 0); }
-      if (perfil.config.missoesTot) S.missoesTot = { ...(S.missoesTot || {}), ...perfil.config.missoesTot };
-      if (perfil.config.missoesXpAnt > (S.missoesXpAnt || 0)) S.missoesXpAnt = perfil.config.missoesXpAnt;
-      if (perfil.config.sensei && typeof perfil.config.sensei === "object") S.sensei = { ...perfil.config.sensei, ...(S.sensei || {}) };
-      if (perfil.config.senseiN) { S.senseiN = S.senseiN || {}; for (const [k, n] of Object.entries(perfil.config.senseiN)) S.senseiN[k] = Math.max(S.senseiN[k] || 0, Number(n) || 0); }
-      if (perfil.config.senseiXpAnt > (S.senseiXpAnt || 0)) S.senseiXpAnt = perfil.config.senseiXpAnt;
-      if (perfil.config.principal) S.onboarded = true; // já escolheu o programa em outro aparelho
-    }
+    if (perfil?.config) mesclarConfigConta(perfil.config);
     if (!S.logado || !S.user || S.user.id !== uid) entrar(user);
     else { S.user = user; save(); }
     if (novo) { await puxarTreinos(); conferirXp(true); tgCarregar().then(() => tgSincronizar(true)); setTimeout(conferirAvisos, 1500); sincronizar(); verificarConquistas(true); if (S.convite) entrarComCodigo(S.convite); carregarVideos(); }
