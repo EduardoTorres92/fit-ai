@@ -9757,7 +9757,9 @@
     const c = jContagens();
     const l = JORNADA.map((b) => {
       let t = 0; while (t < 4 && jEtapas(b, c, b.x[t]).every((e) => e.ok)) t++;
-      const tier = Math.max(t, S.jornada?.[b.k]?.tier || 0);
+      // Carta salva não vale sem as etapas base: sem concluir o desafio de 7 dias do chefe
+      // (requisito da etapa final), o boss NÃO está derrotado, mesmo com tier gravado/sincronizado.
+      const tier = t >= 1 ? Math.max(t, S.jornada?.[b.k]?.tier || 0) : 0;
       const etapas = jEtapas(b, c, b.x[Math.min(3, tier)]), nOk = etapas.filter((e) => e.ok).length;
       const etapa = tier >= 4 ? 0 : Math.max(0, etapas.findIndex((e) => !e.ok));
       const estado = c.nivel < b.faixa[0] ? "bloqueado" : c.nivel > b.faixa[1] ? (tier ? "vencido" : "pendente") : "atual";
@@ -9766,7 +9768,8 @@
     CACHE_JORNADA = { v: S, l };
     return l;
   }
-  const jornadaXp = () => soma(JORNADA.map((b) => J_XP(S.jornada?.[b.k]?.tier || 0)));
+  const J_D7 = { "goblin-taverna": "recruta", kobold: "kobold", "troll-ponte": "troll" };
+  const jornadaXp = () => soma(JORNADA.map((b) => J_XP(d7Concluido(J_D7[b.k]) ? (S.jornada?.[b.k]?.tier || 0) : 0)));
   // Grava as cartas conquistadas (só sobe). Devolve os chefes que ganharam carta nova.
   function jSalvar() {
     const novos = jornada().filter((b) => b.t > (S.jornada?.[b.k]?.tier || 0));
@@ -9859,7 +9862,17 @@
   function enxBossHtml() {
     setTimeout(jAvisos, 0);
     const l = jornada(), b = jAtual(l);
-    return [b, ...l.filter((x) => x.estado === "pendente" && x !== b)].map(enxBossCard).join("");
+    const prox = l[l.indexOf(b) + 1];
+    // Chefe atual derrotado e o próximo ainda travado por nível: mostra o próximo meio oculto (silhueta),
+    // para o usuário saber que existe um próximo chefe e em que nível ele libera (ex.: Kobold -> Troll no 11).
+    const proxHtml = prox && prox.estado === "bloqueado" && b.tier >= 1 ? `<div class="enx-boss prox" aria-label="Próximo chefe bloqueado até o nível ${prox.faixa[0]}">
+      <summary style="display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none">
+        <div class="enx-boss-txt"><p class="enx-k">Próximo chefe · níveis ${prox.faixa[0]} a ${prox.faixa[1]}</p><b>${esc(prox.nome)}</b>
+          <small>🔒 Libera no nível ${prox.faixa[0]} — você está no nível ${meuNivel().nivel}</small></div>
+        <span class="enx-boss-img"><img src="${jCarta(prox.k)}" alt="" loading="lazy" style="filter:brightness(.12) saturate(0);opacity:.6"></span>
+      </summary>
+    </div>` : "";
+    return [b, ...l.filter((x) => x.estado === "pendente" && x !== b)].map(enxBossCard).join("") + proxHtml;
   }
   document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("[data-enx-boss]")) { if (d.open) enxBossAbertos.add(d.dataset.enxBoss); else enxBossAbertos.delete(d.dataset.enxBoss); } }, true);
   /* ==========================================================
