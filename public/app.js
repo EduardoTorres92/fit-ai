@@ -264,6 +264,13 @@
   function mesclarD7(local, nuvem) {
     if (!nuvem) return local || null;
     if (!local) return nuvem;
+    // Desafios diferentes (ex.: run velha do Goblin neste aparelho, Kobold na nuvem): nao mesclar
+    // dias nem fim, senao o Kobold herda os 7 dias do Goblin e aparece derrotado sem ter sido feito.
+    // Fica a run mais nova (ini maior); em empate, a com mais dias fechados.
+    if ((local.k || "recruta") !== (nuvem.k || "recruta")) {
+      if ((nuvem.ini || "") !== (local.ini || "")) return (nuvem.ini || "") > (local.ini || "") ? nuvem : local;
+      return d7Conta(nuvem) > d7Conta(local) ? nuvem : local;
+    }
     const li = local.ini || "", ni = nuvem.ini || "";
     let base, outro;
     if (ni > li) { base = { ...nuvem, dias: [...(nuvem.dias || [])] }; outro = local; }
@@ -4165,7 +4172,8 @@
     if (Number(c.arenaXpCong) > (Number(S.arenaXpCong) || 0)) S.arenaXpCong = Number(c.arenaXpCong);
     if (c.incCartas && typeof c.incCartas === "object") S.incCartas = { ...c.incCartas, ...(S.incCartas || {}) };
     if (c.cartasGuilda && typeof c.cartasGuilda === "object") S.cartasGuilda = { ...c.cartasGuilda, ...(S.cartasGuilda || {}) };
-    if (c.arena && typeof c.arena === "object" && !S.arena) { S.arena = c.arena; S.arenaVisto = c.arenaVisto || S.arenaVisto; }
+    if (Number(c.desafiosN) > (Number(S.desafiosN) || 0)) S.desafiosN = Number(c.desafiosN);
+    if (c.arena && typeof c.arena === "object") { S.arena = S.arena || {}; for (const [k, v] of Object.entries(c.arena)) if (Array.isArray(v)) { const tem = new Set((S.arena[k] || []).map((x) => JSON.stringify(x))); S.arena[k] = [...(S.arena[k] || []), ...v.filter((x) => !tem.has(JSON.stringify(x)))]; } S.arenaVisto = S.arenaVisto || c.arenaVisto; }
     {
       // Tier da jornada: merge por máximo, MAS tier sem o desafio de 7 dias do chefe concluído
       // não é carta ganha — é estado inválido (ex.: Kobold "Diamante" com o desafio no dia 2).
@@ -4205,7 +4213,7 @@
     if (c.quiz && !S.quiz) S.quiz = c.quiz;
     if (c.auxiliar && !S.auxiliar) S.auxiliar = c.auxiliar;
     if (c.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = c.auxiliarRecusado;
-    if (c.ficha && !S.ficha) S.ficha = c.ficha;
+    if (c.ficha && (!S.ficha || (c.ficha.criada && (!S.ficha.criada || c.ficha.criada < S.ficha.criada)))) S.ficha = c.ficha;
     if (Number(c.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(c.nivel_xp)));
     if (c.arte && !S.arte) S.arte = c.arte;
     if (c.d7) S.d7 = mesclarD7(S.d7, c.d7);
@@ -4286,7 +4294,7 @@
       let cfgServidor = null;
       try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
       mesclarConfigConta(cfgServidor || {}); // mesmo sem config no servidor: sanitiza tier inválido local antes de subir
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
       // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
       // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
       if (Number(cfgServidor?.xp) > cfg.xp) { cfg.xp = Number(cfgServidor.xp); cfg.nivel_xp = Math.max(cfg.nivel_xp || 1, Number(cfgServidor.nivel_xp) || 1); }
@@ -4847,8 +4855,9 @@
     const ini = xpPara(n), fim = n < NIVEL_MAX ? xpPara(n + 1) : ini;
     return { xp, nivel: n, classe: nome, slug, metal, ci, rank: ((n - 1) % 5) + 1, ini, fim, pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
   }
-  const meuXp = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
-    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + jornadaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + ((S.veterano || veterano()) ? XP.veterano : 0);
+  const xpSemJornada = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
+    + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + ((S.veterano || veterano()) ? XP.veterano : 0);
+  const meuXp = () => xpSemJornada() + jornadaXp();
   // Piso: o nível que a pessoa já tinha antes da curva nova (calculado uma vez pela curva antiga) ou o que a conta já mostrava
   function nivelPiso(xp) {
     if (S.nivelPiso == null) { let n = 1; if (S.ficha) while (n < NIVEL_MAX && xp >= xpParaAntigo(n + 1)) n++; S.nivelPiso = n; }
@@ -9798,7 +9807,7 @@
     const sem = {};
     rows.forEach((r) => { const s = keyOf(mondayOf(parseKey(r.data))); sem[s] = (sem[s] || 0) + 1; });
     return {
-      nivel: meuNivel().nivel, treinos: rows.length, estilo: e,
+      nivel: nivelDe(xpSemJornada() + jornadaXpSalvo(), nivelPiso(xpSemJornada())).nivel, treinos: rows.length, estilo: e,
       // Treinos da classe: os da modalidade da liga, mais os dias dos desafios de 7 dias (valem igual para todas as classes)
       classe: e === "ronin" ? rows.length : rows.filter((r) => r.programa === "recruta" || MOD_DE(r.programa) === liga).length,
       semanas: Object.values(sem),
@@ -9839,7 +9848,10 @@
     return l;
   }
   const J_D7 = { "goblin-taverna": "recruta", kobold: "kobold", "troll-ponte": "troll" };
-  const jornadaXp = () => soma(JORNADA.map((b) => J_XP(d7Concluido(J_D7[b.k]) ? (S.jornada?.[b.k]?.tier || 0) : 0)));
+  const jornadaXpSalvo = () => soma(JORNADA.map((b) => J_XP(d7Concluido(J_D7[b.k]) ? (S.jornada?.[b.k]?.tier || 0) : 0)));
+  // XP da jornada pelo tier CALCULADO das etapas, nao so o salvo neste aparelho: a carta Diamante
+  // do Goblin vale 250 XP e, se so o PC tinha o tier gravado, o celular mostrava 250 a menos.
+  const jornadaXp = () => soma(jornada().map((b) => J_XP(d7Concluido(J_D7[b.k]) ? Math.max(b.tier || 0, b.t || 0) : 0)));
   // Grava as cartas conquistadas (só sobe). Devolve os chefes que ganharam carta nova.
   function jSalvar() {
     const novos = jornada().filter((b) => b.t > (S.jornada?.[b.k]?.tier || 0));
