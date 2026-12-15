@@ -158,17 +158,17 @@
   const IA_KEYS = ["hiper", "glad", "c21", "run", "xt", "coach"]; // programas montados pelo Coach AI e o plano do coach da equipe (o motor fica mais abaixo)
   // Catálogo em ordem de nível: o caminho natural é do primeiro ao último (MAX:30 → Insanity → calistenia)
   // Hipertrofia (academia) é um programa à parte: entra no catálogo (dá para escolher como principal), mas não no caminho de níveis
-  const HIPER = { k: "hiper", nome: "Hipertrofia", curto: "Hipertrofia", nivel: "Academia", ordem: 99, extra: true,
+  const HIPER = { k: "hiper", nome: "Hipertrofia — Musculação", curto: "Musculação · Orion", nivel: "Academia · Mestre Orion", ordem: 99, extra: true,
     sobre: "Musculação na academia: o Coach AI faz uma entrevista (objetivo, dias, experiência, peso) e monta o treino semanal, com registro de carga e repetições, vídeo de execução em cada exercício e revisão semanal do plano." };
-  const GLAD = { k: "glad", nome: "Desafio do Gladiador", curto: "Gladiador 30d", nivel: "Orion · Hipertrofia", ordem: 97.5, extra: true,
+  const GLAD = { k: "glad", nome: "Desafio do Gladiador", curto: "Academia 30d · Orion", nivel: "Desafio de 30 dias · Mestre Orion", ordem: 97.5, extra: true,
     sobre: "30 dias de hipertrofia com o Orion: entrevista (casa ou academia), ficha montada pelo Coach em 4 fases — adaptação, carga, intensidade e teste de força — com registro de séries e carga. Quem chega ao fim ganha a carta do Gladiador e segue na Hipertrofia contínua." };
-  const C21 = { k: "c21", nome: "Desafio 21 dias da Mei", curto: "21 dias", nivel: "Montado pelo Coach", ordem: 98, extra: true,
+  const C21 = { k: "c21", nome: "Desafio 21 dias da Mei", curto: "Calistenia 21d · Mei", nivel: "Peso do corpo · Mestra Mei", ordem: 98, extra: true,
     sobre: "Calistenia de resistência em 3 semanas, montada pelo Coach AI no seu nível a partir dos treinos do treinador: circuitos com peso do corpo ou barra fixa, contador de voltas e cronômetro." };
-  const RUNP = { k: "run", nome: "Corrida e Híbrido", curto: "Corrida", nivel: "Montado pelo Coach", ordem: 96, extra: true,
+  const RUNP = { k: "run", nome: "Corrida e Híbrido", curto: "Corrida · Zion e Kaya", nivel: "Corrida · Zion e Kaya", ordem: 96, extra: true,
     sobre: "Corrida do primeiro trote à meia maratona, ou treino híbrido: o Coach AI mistura corrida (rodagem, tiros, longão) com força na academia ou com o peso do corpo, no seu nível e nos seus dias." };
-  const CF = { k: "cf", nome: "CrossFit", curto: "CrossFit", nivel: "Box ou garagem", ordem: 97, extra: true,
+  const CF = { k: "cf", nome: "CrossFit", curto: "CrossFit · Freya", nivel: "Box ou garagem · Mestra Freya", ordem: 97, extra: true,
     sobre: "O WOD do dia do seu box: tire uma foto do quadro e a IA lança o treino (blocos, formato, movimentos e cargas); cronômetro de For Time, AMRAP, EMOM e Tabata, resultado RX/Scaled e recordes nos WODs repetidos. Sem box, o Coach monta um WOD." };
-  const XT = { k: "xt", nome: "Treino do Mestre Ronin", curto: "Mestre Ronin", nivel: "As 21 fichas do Mestre Ronin", ordem: 95, extra: true,
+  const XT = { k: "xt", nome: "Treino do Mestre Ronin", curto: "Híbrido · Takeshi", nivel: "Força + HIIT · Mestre Takeshi", ordem: 95, extra: true,
     sobre: "As 21 fichas do treinador, na ordem dele: 3 treinos por semana durante 7 semanas, em ciclos repetidos em voltas, máximos e HIIT de 20 s, com halteres leves e barra fixa (caixa e tapete dá para improvisar). Sem entrevista: escolha o nível e os dias e comece. Aparece em todas as trilhas." };
   const CATALOGO = [...VPROGS, CALI, ...(window.FITAI_CAL21 ? [C21] : []), ...(window.FITAI_XTREME ? [XT] : []), ...(window.FITAI_ACADEMIA ? [GLAD, HIPER] : []), ...(window.FITAI_CORRIDA ? [RUNP] : []), CF].sort((a, b) => (a.ordem || 9) - (b.ordem || 9));
   const TRILHA = CATALOGO.filter((x) => !x.extra); // caminho natural de níveis
@@ -718,7 +718,9 @@
   const INS_IMG = { Cardio: ["cardio-1", "cardio-2"], Intervalos: ["cardio-2", "cardio-1"], Tabata: ["potencia-1", "potencia-2"], Potência: ["potencia-2", "potencia-1"], Pliometria: ["potencia-1"],
     Teste: ["teste-1"], Core: ["core-2", "core-1"], Abdômen: ["core-1", "core-2"], Força: ["forca-1"], Luta: ["luta-1"], Recuperação: ["recuperacao-1"] };
   const progSwitch = (on) => {
-    const abas = [["plano", NOME_PROG], ...VPROGS.map((p) => [p.k, VPROGS.length > 1 ? p.curto : p.nome]), ...IAK.map((k) => [k, progDe(k)?.curto || IA[k].nome]), ["cf", "CrossFit"]].filter(([k]) => liberado(k));
+    // Rótulo da aba diz O QUE é + quem é o mestre: usuário novo não conhece os nomes internos.
+    const ROTULO_ABA = { plano: "Monge · Mei", ninja: "HIIT em casa · Kenji", insanity: "HIIT em vídeo", insanity60: "HIIT em vídeo 60d", cf: "CrossFit · Freya" };
+    const abas = [["plano", ROTULO_ABA.plano], ...VPROGS.map((p) => [p.k, ROTULO_ABA[p.k] || p.curto || p.nome]), ...IAK.map((k) => [k, progDe(k)?.curto || IA[k].nome]), ["cf", ROTULO_ABA.cf]].filter(([k]) => liberado(k));
     const rolar = abas.length > 4; // muitas abas: vira uma faixa que rola para o lado
     return `<nav class="seg prog${rolar ? " rolar" : ""}" aria-label="Programa" ${rolar ? "" : `style="grid-template-columns:repeat(${abas.length},1fr)"`}>
       ${abas.map(([r, nome]) => `<a href="#/${r}" class="${on === r ? "on" : ""}"${on === r ? ' aria-current="page"' : ""}>${esc(nome)}</a>`).join("")}</nav>`;
