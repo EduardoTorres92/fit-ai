@@ -274,11 +274,11 @@
       } else if (emA) dias[i] = { ...a, ok: { ...(b.ok || {}), ...(a.ok || {}) }, max: Math.max(Number(a.max) || 0, Number(b.max) || 0) };
       else if (b.ok || b.max) dias[i] = { ...a, ...b };
     });
-    const ih = (local.dias || []).findIndex((x) => x?.em === hojeKey);
-    if (ih >= 0) {
-      const lh = local.dias[ih];
-      dias[ih] = { ...(dias[ih] || {}), ...lh, em: hojeKey, ok: { ...(dias[ih]?.ok || {}), ...(lh.ok || {}) }, max: Math.max(Number(dias[ih]?.max) || 0, Number(lh.max) || 0) };
-    }
+    // Dia fechado neste aparelho nunca some no merge (a nuvem pode estar atrasada: sync do config falhou ou ainda nao subiu)
+    (local.dias || []).forEach((lh, ih) => {
+      if (!lh?.em || !d7DataOk(lh.em)) return;
+      dias[ih] = { ...(dias[ih] || {}), ...lh, em: lh.em, ok: { ...(dias[ih]?.ok || {}), ...(lh.ok || {}) }, max: Math.max(Number(dias[ih]?.max) || 0, Number(lh.max) || 0) };
+    });
     const fim = [local.fim, nuvem.fim, base.fim].filter(d7DataOk).sort().pop() || null;
     return { ...base, dias, fim: fim || base.fim || null };
   }
@@ -4150,11 +4150,15 @@
       // Mesmos limites do banco nas séries (≤ 900 reps/segundos, ≤ 300 reps, ≤ 400 kg): uma linha fora disso seria recusada e travaria o lote
       const serieOk = (x) => (typeof x === "number" ? x >= 0 && x <= 900 : !x || typeof x !== "object" || (!(x.r > 300 || x.r < 0) && !(x.kg > 400 || x.kg < 0)));
       const linhaOk = (r) => Object.values(r.detalhes?.sets || {}).every((s) => !Array.isArray(s) || s.every(serieOk));
-      const linhas = linhasLocais().filter((r) => r.data >= desde7 && linhaOk(r) && enviados[chave(r)] !== JSON.stringify(r));
+      // Serie fora do limite do banco e ajustada ao limite em vez de a linha inteira ficar de fora do envio para sempre
+      const clampSerie = (x) => (typeof x === "number" ? Math.min(900, Math.max(0, x)) : x && typeof x === "object" ? { ...x, ...(x.r != null ? { r: Math.min(300, Math.max(0, x.r)) } : {}), ...(x.kg != null ? { kg: Math.min(400, Math.max(0, x.kg)) } : {}) } : x);
+      const clampLinha = (r) => linhaOk(r) ? r : { ...r, detalhes: { ...r.detalhes, sets: Object.fromEntries(Object.entries(r.detalhes?.sets || {}).map(([k, v]) => [k, Array.isArray(v) ? v.map(clampSerie) : v])) } };
+      const linhas = linhasLocais().filter((r) => r.data >= desde7 && enviados[chave(r)] !== JSON.stringify(r));
       if (linhas.length) {
         const agora = new Date().toISOString();
-        const { error } = await sb.from("treinos").upsert(linhas.map((r) => ({ ...r, usuario_id: uid, atualizado_em: agora })));
+        const { error } = await sb.from("treinos").upsert(linhas.map((r) => ({ ...clampLinha(r), usuario_id: uid, atualizado_em: agora })));
         if (!error) { linhas.forEach((r) => (enviados[chave(r)] = JSON.stringify(r))); guardarEnviados(); G.carregadoEm = 0; }
+        else setTimeout(() => { if (uid) sincronizar(); }, 30000); // falhou: tenta de novo em 30s em vez de esperar o proximo save
       }
       for (const pk of IAK) { // planos dos programas do Coach (tabela "hiper", uma linha por programa); o do coach da equipe vem de planos_coach
         if (IA[pk].doCoach) continue;
@@ -4201,10 +4205,13 @@
     if (!uid || !sb || document.visibilityState !== "visible" || Date.now() - puxadoEm < 60000) return;
     const antes = JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]);
     await puxarTreinos();
+    sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta
     await tgSincronizar(true);
     if (JSON.stringify([S.logs, S.cf.logs, S.corrida.logs, ...VKEYS.map((p) => S[p].logs), ...IAK.map((k) => S[k].logs), S.coach?.planoEm || null]) !== antes) { G.carregadoEm = 0; render(); }
   }
   document.addEventListener("visibilitychange", atualizarDaConta);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) sincronizar(); });
+  window.addEventListener("pagehide", () => { if (uid) sincronizar(); });
   window.addEventListener("focus", atualizarDaConta);
   setInterval(atualizarDaConta, 5 * 60 * 1000);
   // Plano do coach (tabela planos_coach, escrita só pelo coach): troca o plano quando chega um novo ou editado; os registros ficam
@@ -4232,7 +4239,7 @@
   }
   async function puxarTreinos() {
     if (!uid || !sb) return;
-    const { data, error } = await sb.from("treinos").select("data, programa, detalhes").eq("usuario_id", uid);
+    const { data, error } = await sb.from("treinos").select("data, programa, titulo, concluido, minutos, detalhes").eq("usuario_id", uid);
     if (error || !data) return;
     puxadoEm = Date.now();
     let mudou = false;
@@ -4317,17 +4324,27 @@
     // Registro que este aparelho já tinha enviado e que não está mais na conta: foi apagado ou mudado de data
     // (em outro aparelho ou pelo suporte). Apaga aqui também, senão ele contaria em dobro neste aparelho.
     const naContaTodos = new Set(data.map((r) => `${r.data}|${r.programa}`));
-    for (const ch of Object.keys(enviados)) {
+    // Fetch vazio com historico enviado = leitura falhou (sessao/RLS), nao conta apagada: nao apaga nada local
+    for (const ch of data.length ? Object.keys(enviados) : []) {
       const m = ch.match(/^([^|]+)\|(\d{4}-\d{2}-\d{2})\|(.+)$/);
       if (!m || m[1] !== uid || naContaTodos.has(`${m[2]}|${m[3]}`)) continue;
       const [, , dia, prog] = m;
       const logs = prog === "calistenia" ? S.logs : prog === "cf" ? S.cf.logs : IA[prog] || VP[prog] ? S[prog].logs : null;
-      if (logs && logs[dia] && JSON.stringify(linhasLocais().find((r) => r.data === dia && r.programa === prog)) === enviados[ch]) { delete logs[dia]; mudou = true; }
+      const linhaLocal = linhasLocais().find((r) => r.data === dia && r.programa === prog);
+      // Treino concluido neste aparelho nunca e apagado so porque nao apareceu no fetch (pode ser leitura parcial/atrasada)
+      if (logs && logs[dia] && !linhaLocal?.concluido && JSON.stringify(linhaLocal) === enviados[ch]) { delete logs[dia]; mudou = true; }
       delete enviados[ch];
     }
     if (mudou) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
-    const naConta = new Set(data.map((r) => `${r.data}|${r.programa}`).filter((x) => !localMaior.has(x)));
-    linhasLocais().filter((r) => naConta.has(`${r.data}|${r.programa}`)).forEach((r) => (enviados[`${uid}|${r.data}|${r.programa}`] = JSON.stringify(r)));
+    const daConta = new Map(data.map((r) => [`${r.data}|${r.programa}`, r]));
+    linhasLocais().forEach((r) => {
+      const k = `${r.data}|${r.programa}`, c = daConta.get(k);
+      if (!c || localMaior.has(k)) return;
+      const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v);
+      const igual = c.titulo === r.titulo && !!c.concluido === !!r.concluido && Number(c.minutos) === Number(r.minutos) && canon(c.detalhes || {}) === canon(r.detalhes || {});
+      if (igual) enviados[`${uid}|${k}`] = JSON.stringify(r);
+      else if (enviados[`${uid}|${k}`] === JSON.stringify(r)) delete enviados[`${uid}|${k}`]; // conta atrasada: volta para a fila de envio
+    });
     guardarEnviados();
   }
 
