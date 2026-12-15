@@ -931,56 +931,83 @@
       setToolbar("perfil");
       const w = semanaDe(hoje);
       const P = S.perfil;
+      const n = meuNivel(), T = TRILHAS[trilha()], prog = progDe(principal());
+      const num = (v, l) => `<div style="background:var(--secondary);border-radius:16px;padding:14px"><strong style="display:block;font-size:20px">${v}</strong><small style="color:var(--muted)">${l}</small></div>`;
+      const grupo = (t) => `<h2 style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 -8px">${t}</h2>`;
+      const item = (t, sub, corpo) => `<details style="background:var(--secondary);border-radius:16px;padding:14px 16px"><summary style="cursor:pointer;list-style:none"><strong style="display:block;font-size:16px">${t} <span style="float:right;color:var(--muted)">›</span></strong><small style="color:var(--muted)">${sub}</small></summary><div style="display:flex;flex-direction:column;gap:16px;margin-top:16px">${corpo}</div></details>`;
+      const link = (href, ic, t, sub) => `<a href="${href}" style="background:var(--secondary);border-radius:16px;padding:14px 16px;text-decoration:none;color:inherit;display:block"><strong style="display:block;font-size:16px">${ic} ${t} <span style="float:right;color:var(--muted)">›</span></strong><small style="color:var(--muted)">${sub}</small></a>`;
+      const fichaResumo = S.ficha ? (() => { const f = fichaAtual(); return link("#/ficha", "🃏", "Ficha de herói", `Rank ${f.rank} → meta ${S.ficha.meta} · ${ATRIB.map(([k, r]) => `${r} ${f.attrs[k]}`).join(" · ")}`); })()
+        : link("#/ficha", "🃏", "Monte a sua ficha de herói", `${QUIZ.length} perguntas rápidas · +${XP.ficha} XP · rank, atributos e meta de 30 dias`);
       return `<section class="screen has-toolbar">
         <header class="header"><span class="logo-txt dark">Nexus Quest</span></header>
         ${ENXUTO ? enxHeroiSeg("perfil") : ""}
-        ${ENXUTO && uid ? proCardHtml() : ""}
-        <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
-          <div class="profile">
-            <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(meuNivel().slug)}" alt="" aria-hidden="true"></button>
-            <input type="file" id="foto-arquivo" accept="image/*" hidden>
-            <div><button class="nome-btn" id="trocar-nome" ${S.user ? "" : "disabled"}><strong>${esc(nomeCompleto())}</strong></button><span>${uid && S.user?.email ? esc(S.user.email) : `${esc(NOME_PROG)} · Semana ${Math.max(w, 0) + 1}`}</span>${d7TituloDe(S) ? `<span class="pf-titulo">🎖️ ${esc(d7TituloDe(S))}</span>` : ""}</div></div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:16px">
+          <div style="background:var(--secondary);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div class="profile">
+              <button class="foto-btn" id="trocar-foto" aria-label="Trocar foto de perfil"><img src="${esc(fotoPerfil())}" alt="Foto de ${esc(nomeCompleto())}" referrerpolicy="no-referrer"><span class="foto-cam" aria-hidden="true">📷</span><img class="foto-classe" src="${classeImg(n.slug)}" alt="" aria-hidden="true"></button>
+              <input type="file" id="foto-arquivo" accept="image/*" hidden>
+              <div><button class="nome-btn" id="trocar-nome" ${S.user ? "" : "disabled"}><strong>${esc(nomeCompleto())}</strong></button><span>${esc(n.classe)} · ${esc(T.nome)}${prog ? ` · ${esc(prog.nome)}` : ""}</span>${uid && S.user?.email ? `<span>${esc(S.user.email)}</span>` : `<span>${esc(NOME_PROG)} · Semana ${Math.max(w, 0) + 1}</span>`}${d7TituloDe(S) ? `<span class="pf-titulo">🎖️ ${esc(d7TituloDe(S))}</span>` : ""}</div></div>
+            <div><div style="display:flex;justify-content:space-between;align-items:baseline"><strong>NÍVEL ${n.nivel}${n.nivel >= NIVEL_MAX ? " · máximo" : ""}</strong><span>${n.xp.toLocaleString("pt-BR")} XP</span></div>
+            <span class="xp-bar" style="margin:8px 0 6px"><i style="width:${n.pct}%"></i></span>
+            <small style="color:var(--muted)">${n.nivel < NIVEL_MAX ? `Faltam ${(n.fim - n.xp).toLocaleString("pt-BR")} XP para o nível ${n.nivel + 1}` : "Nível máximo alcançado"}</small></div>
+          </div>
           ${fichaPerfil()}
-          ${nivelCard()}
-          ${ligasPerfilHtml(linhasLocais(), true, meuOpts())}
-          ${uid ? "" : `<div class="note-box"><p>Você está como <b>visitante</b>: seus treinos ficam só neste aparelho. Entre com uma conta para salvar na nuvem, participar de guildas e aparecer no ranking.</p><button class="btn btn-blue" id="ir-login">Entrar ou criar conta</button></div>`}
-          <div class="stats-grid">
-            ${stat("weight.svg", P.peso || "—", "Peso (kg)", { edit: "peso" })}
-            ${stat("ruler.svg", P.altura || "—", "Altura (cm)", { edit: "altura" })}
-            ${stat("user-small.svg", P.idade || "—", "Idade (anos)", { edit: "idade" })}
-            ${stat("circle-check.svg", treinosFeitos(), "Treinos feitos")}
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+            ${num(`${sequencia()} ${sequencia() === 1 ? "dia" : "dias"}`, "sequência")}
+            ${num(`${feitosSemana()}/${metaSemana()}`, "na semana")}
+            ${num(treinosFeitos(), "treinos")}
           </div>
-          ${evolucaoCorpoHtml()}
-          ${trilhaHtml()}
-          ${ENXUTO ? `<a class="enx-link" href="#/arsenal"><span>🎒</span><b>Meus equipamentos</b><small>O Sensei monta os treinos com o que você tem</small></a>` : ""}
-          <div class="field">
-            <span class="field-lbl">Aparência</span>
-            <div class="tema-seg" role="group" aria-label="Tema">${[["claro", "☀️ Claro"], ["escuro", "🌙 Escuro"], ["auto", "Automático"]].map(([v, l]) => `<button type="button" data-tema="${v}" aria-pressed="${temaEscolhido() === v}">${l}</button>`).join("")}</div>
-          </div>
-          <div class="field">
-            <span class="field-lbl">Seu programa principal</span>
-            <div class="prog-cat">${CATALOGO.map((x, i) => `<button class="prog-opt${principal() === x.k ? " on" : ""}${travado(x.k) ? " lock" : ""}" data-principal="${x.k}"${travado(x.k) ? ' aria-disabled="true"' : ""}>
-              <span class="po-n">${travado(x.k) ? "🔒" : i + 1}</span><span class="po-txt"><strong>${esc(x.nome)}</strong><small>${travado(x.k) ? esc(motivoTrava(x.k)[0].toUpperCase() + motivoTrava(x.k).slice(1)) : `${esc(x.nivel)}${S.nivel === x.nivel ? " · seu nível" : ""}`}</small></span>${principal() === x.k ? "<b>✓</b>" : ""}</button>`).join("")}</div>
-          </div>
-          <div class="perfil-rec">
-            <div class="sec-head"><h2>Meus recordes</h2>${uid ? `<span>visíveis para o sua guilda</span>` : ""}</div>
-            ${recordesHtml(linhasLocais(), "Registre o Max Out no MAX:30 ou faça o Fit Test do Insanity para ver seus recordes aqui.")}
-          </div>
-          ${liberado("plano") ? `<div class="field">
-            <span class="field-lbl">Em qual semana do programa você está?</span>
-            <div class="seg">${PROGRAMA.map((s, i) => `<button class="${i === w ? "on" : ""}" data-semana="${i}">${i + 1}</button>`).join("")}</div>
-          </div>` : ""}
-          ${tgCard()}
-          <div class="field">
-            <span class="field-lbl">${uid ? "Seus treinos ficam salvos na sua conta e neste aparelho." : "Seus dados ficam salvos neste aparelho. Faça backup de vez em quando."}</span>
-            <div class="row2">
-              <button class="btn btn-outline" id="exportar">Exportar backup</button>
-              <button class="btn btn-outline" id="importar">Importar backup</button>
+          ${fichaResumo}
+          ${grupo("Meu treino")}
+          ${item("Programa principal", prog ? esc(prog.nome) : "Escolha seu programa", `
+            ${trilhaHtml()}
+            <div class="field">
+              <span class="field-lbl">Seu programa principal</span>
+              <div class="prog-cat">${CATALOGO.map((x, i) => `<button class="prog-opt${principal() === x.k ? " on" : ""}${travado(x.k) ? " lock" : ""}" data-principal="${x.k}"${travado(x.k) ? ' aria-disabled="true"' : ""}>
+                <span class="po-n">${travado(x.k) ? "🔒" : i + 1}</span><span class="po-txt"><strong>${esc(x.nome)}</strong><small>${travado(x.k) ? esc(motivoTrava(x.k)[0].toUpperCase() + motivoTrava(x.k).slice(1)) : `${esc(x.nivel)}${S.nivel === x.nivel ? " · seu nível" : ""}`}</small></span>${principal() === x.k ? "<b>✓</b>" : ""}</button>`).join("")}</div>
             </div>
-            <input type="file" id="arquivo" accept="application/json,.json" hidden>
-          </div>
-          <button class="btn logout" id="sair">${uid ? "Sair da conta" : "Sair do modo visitante"}${icon("log-out.svg", 16)}</button>
-          <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a>${uid ? `<button type="button" class="btn-excluir" id="excluir-conta">Excluir minha conta</button>` : ""}</div>
+            ${liberado("plano") ? `<div class="field">
+              <span class="field-lbl">Em qual semana do programa você está?</span>
+              <div class="seg">${PROGRAMA.map((s2, i) => `<button class="${i === w ? "on" : ""}" data-semana="${i}">${i + 1}</button>`).join("")}</div>
+            </div>` : ""}`)}
+          ${ENXUTO ? link("#/arsenal", "🎒", "Meus equipamentos", "O Sensei monta os treinos com o que você tem") : ""}
+          ${grupo("Progresso")}
+          ${link("#/evolucao", "📈", "Evolução", "Peso, fotos e consistência")}
+          ${link("#/album", "🏆", "Álbum e conquistas", "Cartas e medalhas")}
+          ${item("Corpo e medidas", "Peso, altura, idade e evolução do corpo", `
+            <div class="stats-grid">
+              ${stat("weight.svg", P.peso || "—", "Peso (kg)", { edit: "peso" })}
+              ${stat("ruler.svg", P.altura || "—", "Altura (cm)", { edit: "altura" })}
+              ${stat("user-small.svg", P.idade || "—", "Idade (anos)", { edit: "idade" })}
+              ${stat("circle-check.svg", treinosFeitos(), "Treinos feitos")}
+            </div>
+            ${evolucaoCorpoHtml()}`)}
+          ${item("Meus recordes", uid ? "Visíveis para a sua guilda" : "Seus melhores resultados", `
+            <div class="perfil-rec">
+              ${recordesHtml(linhasLocais(), "Registre o Max Out no MAX:30 ou faça o Fit Test do Insanity para ver seus recordes aqui.")}
+            </div>`)}
+          ${item("Nível, etapa e ligas", `Nível ${n.nivel} · ${esc(n.classe)}`, `
+            ${nivelCard()}
+            ${ligasPerfilHtml(linhasLocais(), true, meuOpts())}`)}
+          ${grupo("Conta")}
+          ${ENXUTO && uid ? proCardHtml() : ""}
+          ${item("Ajustes", "Tema, backup, sair e privacidade", `
+            ${uid ? "" : `<div class="note-box"><p>Você está como <b>visitante</b>: seus treinos ficam só neste aparelho. Entre com uma conta para salvar na nuvem, participar de guildas e aparecer no ranking.</p><button class="btn btn-blue" id="ir-login">Entrar ou criar conta</button></div>`}
+            <div class="field">
+              <span class="field-lbl">Aparência</span>
+              <div class="tema-seg" role="group" aria-label="Tema">${[["claro", "☀️ Claro"], ["escuro", "🌙 Escuro"], ["auto", "Automático"]].map(([v, l]) => `<button type="button" data-tema="${v}" aria-pressed="${temaEscolhido() === v}">${l}</button>`).join("")}</div>
+            </div>
+            ${tgCard()}
+            <div class="field">
+              <span class="field-lbl">${uid ? "Seus treinos ficam salvos na sua conta e neste aparelho." : "Seus dados ficam salvos neste aparelho. Faça backup de vez em quando."}</span>
+              <div class="row2">
+                <button class="btn btn-outline" id="exportar">Exportar backup</button>
+                <button class="btn btn-outline" id="importar">Importar backup</button>
+              </div>
+              <input type="file" id="arquivo" accept="application/json,.json" hidden>
+            </div>
+            <button class="btn logout" id="sair">${uid ? "Sair da conta" : "Sair do modo visitante"}${icon("log-out.svg", 16)}</button>
+            <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a>${uid ? `<button type="button" class="btn-excluir" id="excluir-conta">Excluir minha conta</button>` : ""}</div>`)}
         </div></section>`;
     },
   };
