@@ -1553,12 +1553,17 @@
     if (layer.hidden || chatPapel !== "coach") openChat();
     iaChat = pk;
     if (refazer) { S[pk].etapa = 0; S[pk].pre = {}; }
-    // Modo enxuto: vale também para quem já tinha conta ou está refazendo o plano (não só logo depois do quiz)
-    if (ENXUTO && !(S[pk].etapa > 0)) {
+    // Resposta do quiz nao se repergunta: reaplica o prefill ao abrir (conta antiga, outro
+    // aparelho sem o pre sincronizado, entrevista continuada), em qualquer modo. Resposta
+    // diferente ja dada na entrevista fica; so completa o que falta ou confirma o do quiz.
+    {
       const St = S[pk], m = QZ_COACH[pk], q = S.quiz || {};
       St.pre = St.pre || {};
-      if (m) for (const [k, f] of Object.entries(m)) { const v = f(q); if (v && !St.pre[k]) { St.perfil[k] = String(v); St.pre[k] = true; } }
-      coachPadroes(pk, q); save();
+      if (m) for (const [k, f] of Object.entries(m)) { const v = f(q); if (!v || St.pre[k]) continue;
+        if (!St.perfil[k]) { St.perfil[k] = String(v); St.pre[k] = true; }
+        else if (String(St.perfil[k]) === String(v)) St.pre[k] = true; }
+      if (ENXUTO && !(St.etapa > 0)) coachPadroes(pk, q);
+      save();
     }
     const I = IA[pk], et = S[pk].etapa || 0, ja = I.passos.length - coachFaltam(pk);
     const stop = typing(msgsEl); await wait(500); stop();
@@ -2077,7 +2082,7 @@
     return [`${IA[pk].nome}: semana ${iaSemana(pk) + 1}${IA[pk].semanas ? ` de ${IA[pk].semanas}` : ""}. Hoje: ${t ? `${t.titulo}${S[pk].logs[hojeKey]?.done ? " (feito)" : S[pk].logs[hojeKey] ? " (em andamento)" : ""}` : "descanso"}.`,
       `Registros (${IA[pk].carga ? "carga × reps" : "reps ou segundos"}):\n${iaHistoricoTexto(pk, 28)}`, `Check-ins de peso:\n${iaCheckinsTexto(pk)}`].join("\n");
   }
-  const iaDados = (pk) => { const St = S[pk]; return St.plano || St.etapa ? { perfil: St.perfil, etapa: St.etapa || 0, plano: St.plano, inicio: St.inicio, checkins: St.checkins || [], msgs: (St.msgs || []).slice(-6), atualizado: St.atualizado || 0 } : null; };
+  const iaDados = (pk) => { const St = S[pk]; return St.plano || St.etapa || Object.keys(St.pre || {}).length ? { perfil: St.perfil, pre: St.pre || {}, etapa: St.etapa || 0, plano: St.plano, inicio: St.inicio, checkins: St.checkins || [], msgs: (St.msgs || []).slice(-6), atualizado: St.atualizado || 0 } : null; };
 
   IAK.forEach((pk) => {
     telas[pk] = (p1, p2) => {
@@ -4514,7 +4519,7 @@
         }
         if (!IA[pk] || IA[pk].doCoach || !r) continue;
         if ((r.plano || r.etapa) && (!S[pk].plano || (r.atualizado || 0) > (S[pk].atualizado || 0))) {
-          Object.assign(S[pk], { perfil: r.perfil || {}, etapa: r.etapa || 0, plano: r.plano || null, inicio: r.inicio || null, checkins: r.checkins || [], msgs: r.msgs || [], atualizado: r.atualizado || 0 });
+          Object.assign(S[pk], { perfil: r.perfil || {}, pre: r.pre || S[pk].pre || {}, etapa: r.etapa || 0, plano: r.plano || null, inicio: r.inicio || null, checkins: r.checkins || [], msgs: r.msgs || [], atualizado: r.atualizado || 0 });
           mudou = true;
         }
         enviados[`${uid}|ia|${pk}`] = JSON.stringify(iaDados(pk));
@@ -9230,17 +9235,27 @@
   }
 
   /* Respostas do quiz que valem para a entrevista do Coach: só as que batem com uma opção dele (as outras ele pergunta) */
+  const qzObjetivo = (mapa) => (q) => mapa[q.objetivo] || (q.objetivo ? qzTxt("objetivo", q.objetivo) : undefined);
+  const qzLocal = (mapa) => (q) => mapa[q.local] || (q.local ? qzTxt("local", q.local) : undefined);
   const QZ_COACH = {
-    hiper: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ massa: "Ganhar massa muscular", gordura: "Perder gordura", forca: "Ganhar força", saude: "Saúde e condicionamento" }[q.objetivo]),
-      dias: (q) => q.dias, tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]), local: (q) => q.local === "academia" ? "Academia completa" : q.local === "halteres" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("halteres")) ? "Em casa com halteres" : undefined },
-    c21: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura", forca: "Ganhar força (primeira barra, mais flexões)", saude: "Condicionamento e saúde" }[q.objetivo]),
-      equipamento: (q) => q.local === "casa" ? "Só peso do corpo" : q.local === "praca" || q.local === "barra" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("barra")) ? ((q.arsenal || []).includes("paralelas") || q.local === "praca" ? "Barra fixa e paralelas" : "Tenho barra fixa") : q.local === "casa-equipamentos" ? "Só peso do corpo" : undefined, dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
+    hiper: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ massa: "Ganhar massa muscular", gordura: "Perder gordura", forca: "Ganhar força", saude: "Saúde e condicionamento" }),
+      dias: (q) => q.dias, tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]), local: qzLocal({ academia: "Academia completa", halteres: "Em casa com halteres", box: "Academia completa" }) },
+    c21: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ gordura: "Perder gordura", forca: "Ganhar força (primeira barra, mais flexões)", saude: "Condicionamento e saúde" }),
+      nivel: (q) => IA.c21?.passos.find((p) => p.k === "nivel")?.op[{ Iniciante: 0, "Intermediário": 1, "Avançado": 2 }[q.nivel]],
+      equipamento: (q) => { const a = Array.isArray(q.arsenal) ? q.arsenal : [];
+        if (a.includes("barra") && a.some((x) => /paralel/.test(x))) return "Barra fixa e paralelas";
+        if (a.includes("barra") || q.local === "barra" || q.local === "praca") return "Tenho barra fixa";
+        return ({ academia: "Barra fixa e paralelas", box: "Barra fixa e paralelas" }[q.local]) || (q.local ? "Só peso do corpo" : undefined); },
+      dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
       tempo: (q) => ({ 20: "20 min", 30: "30 min", 45: "45 min", 60: "45 min" }[q.tempo]) },
-    glad: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ massa: "Ganhar massa muscular", forca: "Ganhar força" }[q.objetivo]),
-      local: (q) => ({ academia: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa", "casa-equipamentos": "Em casa" }[q.local]),
-      equipamento: (q) => { const a = q.arsenal || []; if (q.local === "casa") return "Só peso do corpo"; if (q.local === "halteres") return "Halteres"; if (q.local === "barra") return "Barra fixa"; if (q.local !== "casa-equipamentos") return undefined; return a.includes("halteres") && a.includes("barra") ? "Halteres e barra fixa" : a.includes("halteres") ? "Halteres" : a.includes("barra") ? "Barra fixa" : a.includes("elasticos") ? "Elástico" : "Só peso do corpo"; },
+    glad: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ massa: "Ganhar massa muscular", forca: "Ganhar força", gordura: "Definir (perder gordura sem perder músculo)" }),
+      local: qzLocal({ academia: "Na academia", box: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa", rua: "Em casa", praca: "Em casa" }),
+      equipamento: (q) => { const a = Array.isArray(q.arsenal) ? q.arsenal : [];
+        if (a.includes("halteres") && a.includes("barra")) return "Halteres e barra fixa";
+        return ({ halteres: "Halteres", casa: "Só peso do corpo", barra: "Barra fixa", rua: "Só peso do corpo", praca: "Barra fixa" }[q.local]); },
       dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]) },
-    run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura" }[q.objetivo]), forca: (q) => q.local === "academia" ? "Academia" : q.local === "halteres" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("halteres")) ? "Em casa com halteres" : q.local === "casa" ? "Só peso do corpo" : q.local === "praca" || q.local === "barra" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("barra")) ? "Barra fixa e peso do corpo" : q.local === "casa-equipamentos" ? "Só peso do corpo" : undefined,
+    run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ gordura: "Perder gordura", forca: "Híbrido: correr e ganhar força" }),
+      forca: qzLocal({ academia: "Academia", box: "Academia", halteres: "Em casa com halteres", casa: "Só peso do corpo", barra: "Barra fixa e peso do corpo", praca: "Barra fixa e peso do corpo" }),
       dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
   };
   function preencherCoach(q) {
