@@ -1823,7 +1823,7 @@
   }
   const exxLog = (alvo) => (alvo === "cal" ? S.logs[hojeKey] : S[alvo]?.logs[hojeKey]);
   function exxGarantir(alvo) {
-    if (alvo === "cal") { if (!S.logs[hojeKey]) { const { w, d } = ativoHoje(); S.logs[hojeKey] = { w, d, sets: {}, dur: 0, done: false }; } return S.logs[hojeKey]; }
+    if (alvo === "cal") return garantirLog();
     return iaGarantirLog(alvo);
   }
   // Botão no treino de hoje: abre o Sensei esperando o exercício extra ("3x15 flexão, 2x60s prancha, 4x10 supino 40kg")
@@ -1861,7 +1861,7 @@
   function livreResumo(r) {
     return `${r.exs.length ? r.exs.map((x) => `• <b>${esc(x.nome)}</b>: ${x.sets[0].tot ? `${x.sets[0].r} no total` : `${x.sets.length}×${x.sets[0].r}${x.un === "s" ? "s" : ""}`}${x.sets[0].kg ? ` com ${String(x.sets[0].kg).replace(".", ",")} kg` : ""}`).join("<br>") + "<br>" : ""}⏱️ ${r.min} min${r.minEst ? " (estimei pelas séries)" : ""} · ${esc(LIVRE_MOD[r.mod] || "escolha a modalidade")}`;
   }
-  const livreChips = (r) => [...(r.mod ? ["Salvar treino"] : []), ...Object.entries(LIVRE_MOD).filter(([k]) => k !== r.mod).map(([, n]) => `É ${n.toLowerCase()}`), "Cancelar"];
+  const livreChips = (r) => [...(r.mod ? ["Salvar · hoje", `Salvar · ontem ${ddmm(ontemKey)}`] : []), ...Object.entries(LIVRE_MOD).filter(([k]) => k !== r.mod).map(([, n]) => `É ${n.toLowerCase()}`), "Cancelar"];
   function livreAbrirChat() {
     livreChat = { rascunho: null }; exxChat = null; openChat();
     addMsg(msgsEl, `Treinou por conta própria? Me conta o que você fez, do seu jeito, que eu conto como treino do dia (XP, missões, sequência e HP). 💪<br>Exemplos:<br>• <b>45 min de academia: 4x12 supino 40kg, 3x10 remada, 3x15 leg press 120kg</b><br>• <b>1h de calistenia: 5x10 flexão, 4x8 barras, 3x60s prancha</b><br>• <b>30 min de esteira, 5 km</b>`, false, chatLog);
@@ -1874,11 +1874,16 @@
     if (r0) {
       const mudaMod = Object.entries(LIVRE_MOD).find(([, n]) => new RegExp(`^é ${n.toLowerCase().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}$`, "i").test(t));
       if (mudaMod) { r0.mod = mudaMod[0]; addMsg(msgsEl, `Anotado como <b>${esc(mudaMod[1])}</b>.<br>${livreResumo(r0)}`, false, chatLog); setChips(chipsEl, livreChips(r0)); return; }
-      if (/^salvar( treino)?$/i.test(t) && r0.mod) {
+      const salvarM = t.match(/^salvar(?: treino)?(?: · (hoje|ontem)(?: \d{2}\/\d{2})?)?$/i);
+      if (salvarM && r0.mod) {
+        // Hoje ou ontem (máx. 1 dia retroativo): as séries entram na data escolhida
+        const k = salvarM[1] && /^ontem$/i.test(salvarM[1]) ? ontemKey : hojeKey;
         S.livres = S.livres || {};
-        (S.livres[hojeKey] = S.livres[hojeKey] || []).push({ titulo: r0.titulo, min: r0.min, mod: r0.mod, texto: r0.texto, exs: r0.exs });
+        const item = { titulo: r0.titulo, min: r0.min, mod: r0.mod, texto: r0.texto, exs: r0.exs };
+        const jaTem = (S.livres[k] || []).some((x) => x.texto === item.texto && x.titulo === item.titulo && x.mod === item.mod);
+        if (!jaTem) (S.livres[k] = S.livres[k] || []).push(item);
         livreChat = null; save(); render();
-        addMsg(msgsEl, `Treino livre salvo ✅ Conta como treino de hoje: XP, sequência, meta da semana, missões e HP.${r0.exs.length ? " As séries também valem para recordes, chefes e incursões." : ""} 🔥`, false, chatLog);
+        addMsg(msgsEl, jaTem ? `Esse treino já estava lançado em ${k === hojeKey ? "hoje" : `ontem (${ddmm(k)})`}; não dupliquei. 👍` : `Treino livre salvo ✅ Conta como treino de ${k === hojeKey ? "hoje" : `ontem (${ddmm(k)})`}: XP, sequência e meta da semana.${r0.exs.length ? " As séries também valem para recordes, chefes e incursões." : ""} 🔥`, false, chatLog);
         setChips(chipsEl, CHIPS_PADRAO);
         toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); return;
       }
@@ -1893,7 +1898,7 @@
     const r = { texto: t.slice(0, 400), exs: exs.filter((x) => !/^(min|minutos|km|h)$/i.test(x.nome)), min: min || 30, minEst: minEst || !min, mod,
       titulo: mod === "corrida" && km ? `Corrida livre · ${km.replace(".", ",")} km` : `Treino livre${mod ? ` de ${LIVRE_MOD[mod].toLowerCase()}` : ""}` };
     livreChat.rascunho = r;
-    addMsg(msgsEl, `Entendi assim:<br>${livreResumo(r)}<br>${r.mod ? "Está certo? Toque em <b>Salvar treino</b>, troque a modalidade ou me corrija o tempo (ex.: <b>foram 50 min</b>)." : "Qual foi a modalidade?"}`, false, chatLog);
+    addMsg(msgsEl, `Entendi assim:<br>${livreResumo(r)}<br>${r.mod ? `Está certo? Foi <b>hoje</b> ou <b>ontem (${ddmm(ontemKey)})</b>? Toque em salvar na data certa, troque a modalidade ou me corrija o tempo (ex.: <b>foram 50 min</b>).` : "Qual foi a modalidade?"}`, false, chatLog);
     setChips(chipsEl, livreChips(r));
   }
   /* Lê séries escritas do jeito da pessoa:
@@ -1991,6 +1996,7 @@
     if (el && ex) { el.outerHTML = iaExCard(pk, ex, true, t); eqUmPorItem(); }
   }
   function iaGarantirLog(pk) {
+    if (S[pk].logs[hojeKey]) delete S[pk].logs[hojeKey].movidoPara;
     if (!S[pk].logs[hojeKey]) {
       const h = iaHoje(pk) || { d: hojeDia, w: Math.max(0, iaSemana(pk)) };
       S[pk].logs[hojeKey] = { d: h.d, w: h.w ?? 0, ...(h.pronto ? { pronto: h.pronto } : {}), sets: {}, done: false };
@@ -3089,9 +3095,13 @@
       if (Object.values(iaLogHoje(pk)?.sets || {}).some((s) => s.length) && !confirm("Você já anotou séries hoje em outro treino. Trocar para este? (as séries de hoje serão apagadas)")) return;
       S[pk].logs[hojeKey] = { d, w, sets: {}, done: false }; save(); render(); toast("Treino de hoje trocado.");
     } else if (ds.iaConcluir) {
-      const l = iaGarantirLog(ds.iaConcluir);
-      l.done = !l.done; save(); render();
-      if (l.done) { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
+      const pk2 = ds.iaConcluir, l = iaGarantirLog(pk2);
+      if (l.done) { l.done = false; save(); render(); }
+      else perguntarQuandoTreino((k) => {
+        if (k === hojeKey) { l.done = true; save(); render(); toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); }
+        else if (moverLogParaOntem(S[pk2].logs)) { save(); conferirXp(false, `${IA[pk2].nome} · ontem`); render(); toast(`Treino lançado ontem (${ddmm(ontemKey)}) ✓ séries na data certa`); }
+        else toast(`Esse treino já estava lançado ontem (${ddmm(ontemKey)}); não dupliquei.`);
+      });
     } else if (ds.iaAsk) openChat(`Como executar corretamente o ${exDe(pk, ds.iaAsk)?.nome || ds.iaAsk}? Quais os erros comuns${IA[pk]?.carga ? " e que carga eu deveria usar hoje" : " e como deixar mais fácil ou mais difícil"}?`);
     else if (ds.iaRevisar) iaRevisar(ds.iaRevisar);
     else if (ds.iaCheckin) iaCheckin(ds.iaCheckin);
@@ -3675,6 +3685,7 @@
   /* ---------- Registro ---------- */
   function garantirLog() {
     if (!S.logs[hojeKey]) { const { w, d } = ativoHoje(); S.logs[hojeKey] = { w, d, sets: {}, dur: 0, done: false }; }
+    delete S.logs[hojeKey].movidoPara; // registrou de novo hoje: a lápide do treino movido para ontem sai
     return S.logs[hojeKey];
   }
   function refazerCard(id) {
@@ -4141,7 +4152,7 @@
     for (const [k, l] of Object.entries(S.logs)) {
       const t = treino(l.w, l.d);
       out.push({ data: k, programa: "calistenia", titulo: (t ? t.titulo : "Treino").slice(0, 120), concluido: !!l.done, minutos: Math.min(600, minCalistenia(l)),
-        detalhes: { w: l.w, d: l.d, sets: l.sets || {}, dur: l.dur || 0, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
+        detalhes: { w: l.w, d: l.d, sets: l.sets || {}, dur: l.dur || 0, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.movidoPara ? { movidoPara: l.movidoPara } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
     }
     for (const p of VKEYS) for (const [k, l] of Object.entries(S[p].logs)) {
       const t = insDia(p, l.w, l.d), av = (l.avulso || []).map((id) => INSV[id]?.nome || id);
@@ -4152,7 +4163,7 @@
     for (const pk of IAK) for (const [k, l] of Object.entries(S[pk].logs)) {
       const t = iaSessao(pk, l.d, l.w ?? 0);
       out.push({ data: k, programa: pk, titulo: (t ? t.titulo : IA[pk].rotulo).slice(0, 120), concluido: !!l.done, minutos: Math.min(600, iaMin(pk, l)),
-        detalhes: { d: l.d, ...(l.w != null ? { w: l.w } : {}), sets: l.sets || {}, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
+        detalhes: { d: l.d, ...(l.w != null ? { w: l.w } : {}), sets: l.sets || {}, done: !!l.done, ...(l.retro ? { retro: true } : {}), ...(l.movidoPara ? { movidoPara: l.movidoPara } : {}), ...(l.extra?.length ? { extra: l.extra } : {}) } });
     }
     for (const [k, l] of Object.entries(S.livres || {})) for (const mod of Object.keys(LIVRE_MOD)) {
       const it = (l || []).filter((t) => t.mod === mod); if (!it.length) continue;
@@ -4456,8 +4467,15 @@
       }
       // Ja existe neste aparelho (ex.: retroativo vazio no PC, series reais no celular): mescla
       // ficando com as series mais ricas, nunca so o primeiro registro que chegou.
+      // Treino movido para ontem em outro aparelho: a linha de hoje vira lápide vazia.
+      // Sem isso, as séries que este aparelho ainda tem em hoje ressuscitariam duplicadas.
+      if (d.movidoPara && (r.programa === "calistenia" || IA[r.programa])) {
+        const logs = r.programa === "calistenia" ? S.logs : S[r.programa].logs;
+        if (!logs[r.data]?.done) { logs[r.data] = { ...(r.programa === "calistenia" ? { w: d.w === "E" ? "E" : Number(d.w) || 0, dur: 0 } : { ...(d.w != null ? { w: Number(d.w) || 0 } : {}) }), d: Number(d.d) || 0, sets: {}, done: false, movidoPara: d.movidoPara }; mudou = true; }
+        continue;
+      }
       const mesclarSets = (l) => {
-        if (!l || !d.sets || typeof d.sets !== "object") return;
+        if (!l || l.movidoPara || !d.sets || typeof d.sets !== "object") return;
         l.sets = l.sets || {};
         const tot = (v) => (Array.isArray(v) ? v.reduce((a, x) => a + (typeof x === "number" ? x : Number(x?.r) || 0), 0) : 0);
         for (const [id, v] of Object.entries(d.sets)) if (Array.isArray(v) && v.length && (tot(v) > tot(l.sets[id]) || v.length > (l.sets[id] || []).length)) { l.sets[id] = v; mudou = true; }
@@ -4785,7 +4803,7 @@
       <em class="btn btn-blue">${hojeIt.length ? "+ Outra" : "Enviar print"}</em><input type="file" accept="image/*" data-ativ-print hidden${ativLendo ? " disabled" : ""}></label>
       ${(() => { const ex = S.extras?.[hojeKey] || [];
         const lv = S.livres?.[hojeKey] || [];
-        return `<button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez e ele vale como treino do dia</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>
+        return `<button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez, hoje ou ontem, e ele vale na data certa</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>
         <button type="button" class="emerg extra-home" data-extra-abrir><span>🏅</span><div><strong>${ex.length ? `Hoje: ${esc(ex.map((a) => EXTRA_DE(a).nome).join(" + "))} ✓` : "Fez aula, dança ou esporte?"}</strong><small>Aula de bike, dança, futebol, tênis, luta… vale como treino do dia</small></div><em class="btn btn-outline">${ex.length ? "+ Outra" : "Lançar"}</em></button>`; })()}`;
   }
   function secaoAtividades() {
@@ -7212,13 +7230,13 @@
       save(); render(); toast("Treino de hoje trocado.");
     } else if (t.id === "concluir") {
       const l = garantirLog();
-      if (l.done) l.done = false;
-      else {
-        l.done = true;
+      if (l.done) { l.done = false; save(); render(); }
+      else perguntarQuandoTreino((k) => {
         if (timer.seg) { l.dur = timer.seg; clearInterval(timer.id); Object.assign(timer, { ativo: false, seg: 0 }); }
-      }
-      save(); render();
-      if (l.done) { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
+        if (k === hojeKey) { l.done = true; save(); render(); toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); }
+        else if (moverLogParaOntem(S.logs)) { save(); conferirXp(false, `${NOME_PROG} · ontem`); render(); toast(`Treino lançado ontem (${ddmm(ontemKey)}) ✓ séries na data certa`); }
+        else toast(`Esse treino já estava lançado ontem (${ddmm(ontemKey)}); não dupliquei.`);
+      });
     } else if (t.id === "puxar-tiros") {
       const l = garantirLog();
       const atuais = l.sets["tiro-200"] || [];
@@ -8432,13 +8450,21 @@
   function d7Fechar() {
     const e = d7Estado(), d = S.d7, f = e.fase, reg = d.dias[e.dia - 1] || {};
     const pronto = f.itens.every(([k, , , num]) => (num ? reg.max > 0 : reg.ok?.[k]));
-    if (!pronto) return;
-    reg.em = hojeKey; d.dias[e.dia - 1] = reg; evento("recruta_dia", { dia: e.dia });
-    const D = d7Def(d);
-    if (e.dia === 7) {
-      d.fim = hojeKey;
+    if (!pronto || e.hojeOk || e.fim) return;
+    perguntarQuandoTreino((k) => d7FecharEm(k, e.dia));
+  }
+  function d7FecharEm(k, dia) {
+    const d = S.d7, reg = d.dias[dia - 1] || {};
+    const ant = (d.dias || []).slice(0, dia - 1).map((x) => x?.em).filter(Boolean).sort().pop();
+    if (k === ontemKey && ant && ant >= ontemKey) { toast(`O dia anterior já fechou ontem (${ddmm(ontemKey)}); este só pode ser de hoje.`); perguntarQuandoTreino((k2) => d7FecharEm(k2, dia)); return; }
+    reg.em = k; if (k === ontemKey) reg.retro = true; else delete reg.retro;
+    d.dias[dia - 1] = reg; evento("recruta_dia", { dia });
+    if (dia === 1 && (!d.ini || k < d.ini)) d.ini = k;
+    const D = d7Def(d), e = { dia };
+    if (dia === 7) {
+      d.fim = k;
       const f0 = d7Concluido(D.k), dias = d.dias.map((x) => (x ? { ...x } : {}));
-      const novo = { k: D.k, ini: d.ini, fim: hojeKey, xp: d7XpUm(D, d, null), dias };
+      const novo = { k: D.k, ini: d.ini, fim: k, xp: d7XpUm(D, d, null), dias };
       if (!f0) { if (D.k === "recruta") S.d7Feito = novo; else S.d7FeitoK = { ...(S.d7FeitoK || {}), [D.k]: novo }; }
       else if (!f0.dias?.length && d.ini === f0.ini) f0.dias = dias;
     }
@@ -8447,12 +8473,12 @@
     if (uid) { sincronizar(); if (typeof incSincronizar === "function" && IG.lista) incSincronizar(); }
     const du = d7Dupla();
     if (du) d7Avisar(du.id, e.dia === 7 ? (du.venc === "eu" ? "venceu" : "dia") : e.dia === 6 ? "reta" : "dia", e.dia);
-    const seqD7 = () => { toast(`Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); convidarPost(); };
+    const seqD7 = () => { toast(k === ontemKey ? `Dia ${dia} lançado ontem (${ddmm(ontemKey)}) ✓ o próximo já abre hoje` : `Treino concluído! 🔥 ${sequencia()} ${sequencia() === 1 ? "dia" : "dias"} seguidos`); if (k === hojeKey) convidarPost(); };
     if (e.dia === 7) {
       autoPost(`d7fim:${d.ini}`, du?.venc === "eu" ? `🏆 Completei o ${D.nome} antes da minha dupla, ${(pfDe(du.id)?.nome || "").split(" ")[0]}! Agora sou ${D.titulo}.` : `🎖️ Completei o ${D.nome}: 7 dias sem academia! Agora sou ${D.titulo}.`);
       setTimeout(seqD7, 300);
       setTimeout(() => dlgGami(`<div class="gami-crest ch-crest">${D.chefe.img ? `<img src="${D.chefe.img}" alt="">` : "🎖️"}</div><p class="gami-k">${esc(D.chefe.nome)} derrotado</p><h2>${esc(D.titulo)}</h2><p class="note">Você completou os 7 dias do ${esc(D.nome)}.${du?.venc === "eu" ? ` E chegou antes de ${d7Nome(du.id)}! 🏆` : ""}</p>`), 1500);
-    } else if (e.dia === 6) { setTimeout(() => toast(`${D.chefe.ic} ${D.chefe.nome} perdeu metade da vida! Amanhã é o golpe final.`), 1600); setTimeout(seqD7, 1700); }
+    } else if (e.dia === 6) { setTimeout(() => toast(`${D.chefe.ic} ${D.chefe.nome} perdeu metade da vida! ${k === ontemKey ? "O golpe final já pode ser hoje." : "Amanhã é o golpe final."}`), 1600); setTimeout(seqD7, 1700); }
     else seqD7();
     render();
   }
@@ -10674,67 +10700,44 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   function coachAvisoHome() { return (window.fitaiCoachAvisos?.html?.() || "") + coachPlanoHome(); }
 
   let enxCalMes = null, enxCalDia = null;
-  // Registro retroativo (até 7 dias, janela que o banco aceita): treinou e o registro
-  // não subiu/não foi marcado. Marca só a conclusão na data certa, sem inventar séries:
-  // as séries que já existirem no aparelho são preservadas, nenhuma é criada.
-  const retroOk = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k || "") && k < hojeKey && k >= keyOf(addDays(hoje, -7));
-  const retroProgs = () => [...new Set([principal(), ...(liberado("plano") ? ["plano"] : [])])].filter((pk) => pk !== "cf" && liberado(pk));
-  const retroProgFeito = (pk, k) => pk === "plano" ? !!S.logs[k]?.done : VP[pk] ? insFeito(pk, k) : !!S[pk]?.logs[k]?.done;
-  const retroProgNome = (pk) => pk === "plano" ? NOME_PROG : progDe(pk)?.nome || IA[pk]?.nome || VP[pk]?.nome || pk;
-  function retroD7(k) {
-    const d = S.d7;
-    if (!d || d.espera || d.fim || !retroOk(k)) return null;
-    const n = d7Feitos(d);
-    if (n >= 7 || (d.dias || []).some((x) => x?.em === k)) return null;
-    const ant = (d.dias || []).map((x) => x?.em).filter(Boolean).sort().pop();
-    if (ant && k <= ant) return null;
-    if (n > 0 && d.ini && k < d.ini) return null;
-    return { D: d7Def(d), dia: n + 1 };
+  // Quando foi o treino? Ao marcar feito (plano, Coach, desafio de 7 dias) e no treino
+  // livre, a pessoa escolhe hoje ou ontem — retroativo de no máximo 1 dia, com as séries
+  // anotadas entrando na data escolhida. Substitui o registro retroativo vazio do
+  // calendário (até 7 dias, só a conclusão, sem séries): quem fez ontem e não lançou
+  // lança hoje e vale como ontem, sem inventar série nenhuma.
+  const ontemKey = keyOf(addDays(hoje, -1));
+  let quandoTreinoCb = null;
+  function perguntarQuandoTreino(cb) {
+    quandoTreinoCb = cb;
+    dlgGami(`<p class="gami-k">Quando foi o treino?</p><h2>Hoje ou ontem?</h2>
+      <p class="note">As séries anotadas entram na data escolhida. Retroativo: no máximo ontem (${ddmm(ontemKey)}).</p>
+      <div class="row2"><button type="button" class="btn btn-blue" data-quando-treino="${hojeKey}">Hoje · ${ddmm(hojeKey)}</button><button type="button" class="btn btn-outline" data-quando-treino="${ontemKey}">Ontem · ${ddmm(ontemKey)}</button></div>`, "Cancelar");
   }
-  function retroMarcarProg(pk, k) {
-    if (!retroOk(k) || retroProgFeito(pk, k) || !confirm(`Lançar ${retroProgNome(pk)} como concluído em ${ddmm(k)}?\n\nSó a conclusão entra nessa data, sem séries inventadas.`)) return;
-    const dt = parseKey(k), d = (dt.getDay() + 6) % 7;
-    if (pk === "plano") S.logs[k] = { w: Math.max(0, semanaDe(dt)), d, sets: {}, dur: 0, ...(S.logs[k] || {}), done: true, retro: true };
-    else if (VP[pk]) {
-      const l = insLogDe(pk, k), t = insDia(pk, l.w, l.d);
-      if (!t || !t.ids.length) { delete S[pk].logs[k]; toast("Sem sessão desse programa nesse dia."); return; }
-      t.ids.forEach((id) => marcarVideo(pk, l, id));
-    } else if (IA[pk]) {
-      if (!S[pk].plano) { toast("Esse programa ainda não tem plano montado."); return; }
-      const w = S[pk].inicio ? Math.max(0, Math.floor(diffDays(mondayOf(parseKey(S[pk].inicio)), dt) / 7)) : 0;
-      S[pk].logs[k] = { d, w, sets: {}, ...(S[pk].logs[k] || {}), done: true, retro: true };
-    } else return;
-    save(); conferirXp(false, `${retroProgNome(pk)} · ${ddmm(k)}`);
-    if (uid) sincronizar();
-    toast(`Lançado em ${ddmm(k)} ✓`);
-    render();
-  }
-  function retroMarcarD7(k) {
-    const r = retroD7(k);
-    if (!r || !confirm(`Lançar o dia ${r.dia} do ${r.D.nome} como concluído em ${ddmm(k)}?\n\nSó a conclusão entra nessa data, sem séries inventadas.`)) return;
-    const d = S.d7, f = d7Fase(r.dia, r.D), reg = d.dias[r.dia - 1] || {};
-    reg.ok = { ...(reg.ok || {}) };
-    for (const [item, , , num] of f.itens) if (!num) reg.ok[item] = true;
-    reg.em = k; reg.retro = true; d.dias[r.dia - 1] = reg;
-    if (r.dia === 1 && (!d.ini || k < d.ini)) d.ini = k;
-    if (r.dia === 7) {
-      d.fim = k;
-      const f0 = d7Concluido(r.D.k), dias = d.dias.map((x) => (x ? { ...x } : {}));
-      const novo = { k: r.D.k, ini: d.ini, fim: k, xp: d7XpUm(r.D, d, null), dias };
-      if (!f0) { if (r.D.k === "recruta") S.d7Feito = novo; else S.d7FeitoK = { ...(S.d7FeitoK || {}), [r.D.k]: novo }; }
-      else if (!f0.dias?.length && d.ini === f0.ini) f0.dias = dias;
-    }
-    save(); conferirXp(false, `${r.D.nome} · dia ${r.dia}`);
-    if (uid) sincronizar();
-    toast(`Dia ${r.dia} lançado em ${ddmm(k)} ✓`);
-    render();
+  // Move o log de hoje (séries, extras, duração) para ontem, mesclando com o que já
+  // houver lá (séries mais ricas por exercício, sem duplicar). Hoje fica uma lápide
+  // vazia (movidoPara): a linha de hoje sobe vazia e nenhum aparelho ressuscita as
+  // séries em hoje duplicando XP. Retorna false se ontem já tinha esse treino feito.
+  function moverLogParaOntem(logs) {
+    const l = logs[hojeKey];
+    if (!l) return false;
+    const ex = logs[ontemKey];
+    if (ex?.done && ex.w === l.w && ex.d === l.d && (ex.pronto || "") === (l.pronto || "")) return false;
+    const sets = { ...(ex?.sets || {}) };
+    for (const [id, v] of Object.entries(l.sets || {})) if (Array.isArray(v) && v.length >= (sets[id] || []).length) sets[id] = v;
+    const extra = [...(ex?.extra || [])];
+    for (const x of l.extra || []) if (!extra.some((y) => JSON.stringify(y) === JSON.stringify(x))) extra.push(x);
+    const temSeries = Object.values(sets).some((v) => Array.isArray(v) && v.length) || extra.length > 0;
+    logs[ontemKey] = { ...ex, ...l, sets, dur: Math.max(Number(ex?.dur) || 0, Number(l.dur) || 0), done: true, ...(extra.length ? { extra } : {}), ...(temSeries ? {} : { retro: true }) };
+    if (temSeries) delete logs[ontemKey].retro;
+    delete logs[ontemKey].movidoPara;
+    logs[hojeKey] = { w: l.w, d: l.d, ...(l.pronto ? { pronto: l.pronto } : {}), sets: {}, dur: 0, done: false, movidoPara: ontemKey };
+    return true;
   }
   document.addEventListener("click", (e) => {
+    const q = e.target.closest("[data-quando-treino]");
+    if (q) { const cb = quandoTreinoCb; quandoTreinoCb = null; document.getElementById("gami-dlg")?.close(); if (cb) cb(q.dataset.quandoTreino); return; }
     const nav = e.target.closest("[data-cal-mes]"), dia = e.target.closest("[data-cal-dia]");
-    const rp = e.target.closest("[data-retro-prog]"), rd = e.target.closest("[data-retro-d7]");
-    if (rp) retroMarcarProg(rp.dataset.retroProg, rp.dataset.retroDia);
-    else if (rd) retroMarcarD7(rd.dataset.retroD7);
-    else if (nav) { const base = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1); enxCalMes = new Date(base.getFullYear(), base.getMonth() + Number(nav.dataset.calMes), 1); render(); }
+    if (nav) { const base = enxCalMes || new Date(hoje.getFullYear(), hoje.getMonth(), 1); enxCalMes = new Date(base.getFullYear(), base.getMonth() + Number(nav.dataset.calMes), 1); render(); }
     else if (dia) { enxCalDia = dia.dataset.calDia; render(); }
   });
   function enxCalendario(seq) {
@@ -10751,12 +10754,8 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       return `<button type="button" data-cal-dia="${k}" class="enx-cal-dia${ok ? " feito" : ""}${k === hojeKey ? " hoje" : ""}${k === sel ? " sel" : ""}${k > hojeKey ? " futuro" : ""}" aria-label="${i + 1}${ok ? ", treino feito" : ""}">${i + 1}${ok ? "<i>✓</i>" : ""}</button>`;
     })].join("");
     const det = sel ? (porDia[sel] || []) : [];
-    const retroBtns = sel && retroOk(sel) ? [
-      ...retroProgs().filter((pk) => !retroProgFeito(pk, sel)).map((pk) => `<button type="button" class="lnk-btn" data-retro-prog="${pk}" data-retro-dia="${sel}">Treinei ${esc(retroProgNome(pk))} em ${ddmm(sel)} e não registrou</button>`),
-      ...(retroD7(sel) ? [`<button type="button" class="lnk-btn" data-retro-d7="${sel}">Fiz o dia ${retroD7(sel).dia} do ${esc(retroD7(sel).D.nome)} em ${ddmm(sel)} e não registrou</button>`] : []),
-    ].join("") : "";
     const detHtml = sel ? (det.length ? det.map((r) => `<b>${esc(r.titulo)}</b><small>${r.minutos ? fmtMin(r.minutos) + " · " : ""}concluído ✓</small>`).join("")
-      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>`) + retroBtns : `<b>Toque num dia</b><small>para ver o treino</small>`;
+      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>${sel === ontemKey ? "<small>Fez ontem e não lançou? Marque o treino como feito e escolha ontem.</small>" : ""}`) : `<b>Toque num dia</b><small>para ver o treino</small>`;
     const nomeMes = ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     return `<div class="enx-cal">
       <div class="enx-cal-top"><button type="button" data-cal-mes="-1" aria-label="Mês anterior">‹</button>
