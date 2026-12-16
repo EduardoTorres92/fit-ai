@@ -596,7 +596,7 @@
       <div class="bottom">
         <div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div>
         ${botao}
-      </div></${tag}>`;
+      </div></${tag}>${t.ex.length ? btnOntem(`plano:${w}:${d}`) : ""}`;
   }
 
   function weekStrip() {
@@ -738,7 +738,7 @@
     return `<${tag} class="wcard${t.ids.length ? "" : " pending"}" ${link && t.ids.length ? `href="#/${p}/${w}/${d}"` : ""} aria-label="${esc(P.nome)}, semana ${w + 1}, ${DIAS[d]}: ${esc(t.titulo)}">
       <img class="cover" src="${A(C(t.ids.length ? (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"])[(Math.floor(d / 2) + w) % (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"]).length] : "recuperacao-1"))}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${DIAS[d]} · ${t.ids.length ? esc(INSV[t.ids[0]].tipo) : "Descanso"}${ok ? " · ✓" : ""}</span>
-      <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div></div></${tag}>`;
+      <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div></div></${tag}>${t.ids.length ? btnOntem(`ins:${p}:${w}:${d}`) : ""}`;
   }
   // editavel = dia do calendário que já chegou. Fora disso (extra, bônus, dia futuro, programa não iniciado),
   // o vídeo é "avulso": se fizer, conta como treino de hoje.
@@ -1344,7 +1344,7 @@
     peito: [/peito|ombro|superior|push|upper|empurr|flex/i, ["academia-peito"], ["calistenia-paralelas"]], cardio: [/cardio|corpo|full|circuito|hiit/i, ["cross-1", "cardio-1"], ["potencia-2", "cardio-2"]] };
   const iaImg = (foco, pk = "hiper") => { const g = Object.values(IA_IMG).find(([re]) => re.test(foco)); const lista = g ? g[pk === "hiper" ? 1 : 2] : pk === "hiper" ? ["academia-peito", "academia-costas"] : ["calistenia-barra", "forca-1"]; return A(C(varia(lista, foco))); };
 
-  function iaCard(pk, t, { link = true, href } = {}) {
+  function iaCard(pk, t, { link = true, href, ontem } = {}) {
     const tag = link ? "a" : "div", ok = iaSessFeita(pk, t), w = t.semana ?? 0, n = t.exercicios.length;
     const quando = t.semana != null ? `Dia ${w * 7 + t.dia + 1} · ${DIAS[t.dia]}` : DIAS[t.dia];
     const discs = pk === "c21" ? c21DiscsDoTreino(t) : [];
@@ -1353,7 +1353,7 @@
       <img class="cover" src="${iaImg(t.foco + " " + t.titulo, pk)}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${discs.length ? ` · ${discs.map((d) => esc(d.nome)).join(" + ")}` : ""}${ok ? " · ✓" : ""}</span>
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
-        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>`;
+        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>${n ? btnOntem(ontem || `ia:${pk}:${t.dia}:${t.semana ?? Math.max(0, iaSemana(pk))}`) : ""}`;
   }
   const iaBanner = (pk, titulo, selo) => pk === "c21" ? `<div class="banner banner-mei-topo">
       <img class="mei-topo-img" src="${A(IA[pk].banner)}" alt="${esc(titulo)}"></div>` : `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
@@ -1371,7 +1371,7 @@
       <span class="pill glass">${icon("zap.svg")}Treino pronto${ok ? " · ✓" : ""} · ${esc(c.foco)}</span>
       <div class="bottom"><div class="info"><h3>${esc(c.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
         <span>${icon("zap.svg")}${t.rodadas} voltas · ${t.exercicios.length} exercícios</span></div>
-        ${c.resumo ? `<p class="meta" style="margin-top:6px;opacity:.85">${esc(c.resumo)}</p>` : ""}</div></div></a>`;
+        ${c.resumo ? `<p class="meta" style="margin-top:6px;opacity:.85">${esc(c.resumo)}</p>` : ""}</div></div></a>${btnOntem(`pronto:${c.id}`)}`;
   }
   function telaHiperProntos(pk) {
     const lista = HIPER_CIRCUITOS();
@@ -1861,10 +1861,10 @@
   function livreResumo(r) {
     return `${r.exs.length ? r.exs.map((x) => `• <b>${esc(x.nome)}</b>: ${x.sets[0].tot ? `${x.sets[0].r} no total` : `${x.sets.length}×${x.sets[0].r}${x.un === "s" ? "s" : ""}`}${x.sets[0].kg ? ` com ${String(x.sets[0].kg).replace(".", ",")} kg` : ""}`).join("<br>") + "<br>" : ""}⏱️ ${r.min} min${r.minEst ? " (estimei pelas séries)" : ""} · ${esc(LIVRE_MOD[r.mod] || "escolha a modalidade")}`;
   }
-  const livreChips = (r) => [...(r.mod ? ["Salvar · hoje", `Salvar · ontem ${ddmm(ontemKey)}`] : []), ...Object.entries(LIVRE_MOD).filter(([k]) => k !== r.mod).map(([, n]) => `É ${n.toLowerCase()}`), "Cancelar"];
-  function livreAbrirChat() {
-    livreChat = { rascunho: null }; exxChat = null; openChat();
-    addMsg(msgsEl, `Treinou por conta própria? Me conta o que você fez, do seu jeito, que eu conto como treino do dia (XP, missões, sequência e HP). 💪<br>Exemplos:<br>• <b>45 min de academia: 4x12 supino 40kg, 3x10 remada, 3x15 leg press 120kg</b><br>• <b>1h de calistenia: 5x10 flexão, 4x8 barras, 3x60s prancha</b><br>• <b>30 min de esteira, 5 km</b>`, false, chatLog);
+  const livreChips = (r) => [...(r.mod ? (livreChat?.dataAlvo === ontemKey ? [`Salvar · ontem ${ddmm(ontemKey)}`, "Salvar · hoje"] : ["Salvar · hoje", `Salvar · ontem ${ddmm(ontemKey)}`]) : []), ...Object.entries(LIVRE_MOD).filter(([k]) => k !== r.mod).map(([, n]) => `É ${n.toLowerCase()}`), "Cancelar"];
+  function livreAbrirChat(dataAlvo = null) {
+    livreChat = { rascunho: null, dataAlvo }; exxChat = null; openChat();
+    addMsg(msgsEl, `${dataAlvo === ontemKey ? `Lançando o treino de <b>ontem (${ddmm(ontemKey)})</b>: me conta o que você fez que ele entra ontem, com as séries. 💪<br>` : "Treinou por conta própria? Me conta o que você fez, do seu jeito, que eu conto como treino do dia (XP, missões, sequência e HP). 💪<br>"}Exemplos:<br>• <b>45 min de academia: 4x12 supino 40kg, 3x10 remada, 3x15 leg press 120kg</b><br>• <b>1h de calistenia: 5x10 flexão, 4x8 barras, 3x60s prancha</b><br>• <b>30 min de esteira, 5 km</b>`, false, chatLog);
     setChips(chipsEl, ["Cancelar"]);
     if (matchMedia("(hover: hover)").matches) $("#chat-input")?.focus();
   }
@@ -1976,7 +1976,7 @@
       <div class="page-head">
         <a class="icon-btn" href="#/${prontoId ? `${pk}/prontos` : pk}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
         <h1>${ehHoje ? "Treino de Hoje" : prontoId ? "Treino pronto" : t.semana != null ? `Dia ${w * 7 + d + 1}` : DIAS[d]}</h1><span class="spacer"></span></div>
-      ${iaCard(pk, t, { link: false })}
+      ${iaCard(pk, t, { link: false, ...(prontoId ? { ontem: `pronto:${prontoId}` } : {}) })}
       ${grupos.length ? `<p class="ia-grupos">💪 <b>Grupos musculares:</b> ${grupos.map(esc).join(" · ")}</p>` : ""}
       ${t.rodadas ? `<div class="note-box"><p><b>Circuito de ${t.rodadas} voltas:</b> faça os exercícios em sequência${t.exercicios.some((e) => e.descanso) ? " com a pausa indicada entre eles" : ""} e descanse <b>${fmtDesc(t.descansoRodada || 60)}</b> ao fim de cada volta. Marque cada exercício a cada volta.</p></div>` : ""}
       ${t.ciclos?.length ? `<div class="note-box"><p><b>${t.ciclos.length > 1 ? `${t.ciclos.length} ciclos` : "Um ciclo"}:</b> faça os exercícios do ciclo em sequência e descanse ao fim de cada volta; repita o ciclo todas as voltas antes de passar para o próximo. Marque cada exercício a cada volta.</p></div>` : ""}
@@ -2909,7 +2909,7 @@
       const corpo = cfEdit && cfEdit.k === k ? cfEditorHtml() : l?.wod ? cfWodHtml(l, true) + cfResultadoHtml(l, k) + (l.done ? cfAnaliseHtml(l, k) : "") : `<p class="note">Nenhum WOD neste dia.</p>`;
       return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
         <div class="page-head"><a class="icon-btn" href="#/cf/historico" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a><h1>WOD de ${ddmm(k)}</h1><span class="spacer"></span></div>
-        <div class="section cf">${corpo}</div></div></section>`;
+        <div class="section cf">${corpo}${k === ontemKey && !l?.wod ? `<p class="note">Fez o WOD ontem e não lançou? Escreva o WOD e o resultado aqui que entra ontem (${ddmm(ontemKey)}).</p><button class="btn btn-blue" data-cf-escrever-ontem>Escrever o WOD de ontem</button>` : ""}</div></div></section>`;
     }
     let corpo;
     if (sub === "timer") corpo = cfTelaTimer();
@@ -2922,15 +2922,15 @@
     if (uid && !sub && ehHoje && l?.wod?.titulo && G.grupos?.length && Date.now() - G.carregadoEm > 60000 && !G.carregando) carregarGrupos();
     return `<section class="screen has-toolbar"><div class="list" style="gap:16px">
       <div class="page-head"><h1>CrossFit</h1><span class="spacer"></span></div>${progSwitch("cf")}${cfMenu(sub || "")}
-      <div class="section cf">${corpo}</div></div></section>`;
+      <div class="section cf">${corpo}${!sub ? btnOntem("cf") : ""}</div></div></section>`;
   };
   // Card na tela inicial
   function cfHome(principalAqui) {
     const l = cfLog(), titulo = principalAqui ? "Treino de Hoje" : "CrossFit";
     const head = `<div class="sec-head"><h2>${titulo}</h2><a href="#/cf">CrossFit</a></div>`;
-    if (!l?.wod) return head + `<a class="emerg" href="#/cf"><span>📷</span><div><strong>Fotografe o WOD do quadro</strong><small>A IA lê e lança o treino; você só anota o resultado</small></div></a>`;
+    if (!l?.wod) return head + `<a class="emerg" href="#/cf"><span>📷</span><div><strong>Fotografe o WOD do quadro</strong><small>A IA lê e lança o treino; você só anota o resultado</small></div></a>` + btnOntem("cf");
     const p = l.wod.partes[l.wod.pontuado];
-    return head + `<a class="emerg" href="#/cf"><span>${l.done ? "✅" : "🔥"}</span><div><strong>${esc(l.wod.titulo)}</strong><small>${l.done ? esc(cfResTxt(l) || "Feito") : esc(`${p.nome} · ${cfParteTxt(p)}`)}</small></div></a>`;
+    return head + `<a class="emerg" href="#/cf"><span>${l.done ? "✅" : "🔥"}</span><div><strong>${esc(l.wod.titulo)}</strong><small>${l.done ? esc(cfResTxt(l) || "Feito") : esc(`${p.nome} · ${cfParteTxt(p)}`)}</small></div></a>` + btnOntem("cf");
   }
   function cfContextoTexto() {
     const ds = Object.entries(S.cf.logs).filter(([, l]) => l.wod).sort().slice(-12);
@@ -2948,7 +2948,7 @@
     else if (t.closest("#cf-timer-form") && t.name === "tipo") { S.cf.timer = { ...(S.cf.timer || {}), tipo: t.value }; save(); render(); }
   });
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-cf-bench],[data-cf-pr-apagar],[data-cf-escrever],[data-cf-gerar],[data-cf-editar],[data-cf-trocar],[data-cf-timer],[data-cf-parar],[data-cf-volta],[data-cf-mais-parte],[data-cf-tirar-parte],[data-cf-cancelar-edit],[data-cf-reabrir],[data-cf-wod-lb]");
+    const t = e.target.closest("[data-cf-bench],[data-cf-pr-apagar],[data-cf-escrever],[data-cf-escrever-ontem],[data-cf-gerar],[data-cf-editar],[data-cf-trocar],[data-cf-timer],[data-cf-parar],[data-cf-volta],[data-cf-mais-parte],[data-cf-tirar-parte],[data-cf-cancelar-edit],[data-cf-reabrir],[data-cf-wod-lb]");
     if (!t) return;
     const ds = t.dataset, k = /^#\/cf\/(\d{4}-\d{2}-\d{2})/.exec(location.hash)?.[1] || hojeKey;
     if (ds.cfBench) {
@@ -2959,6 +2959,7 @@
     }
     if (ds.cfPrApagar) { if (!confirm("Apagar este registro?")) return; S.cf.prs = (S.cf.prs || []).filter((x) => x.id !== ds.cfPrApagar); S.cf.prsEm = Date.now(); save(); render(); return; }
     if (t.hasAttribute("data-cf-escrever")) { cfEdit = { k, titulo: "", partes: [cfParteVazia("Força", "forca"), cfParteVazia("WOD", "for_time")], pontuado: 1 }; render(); }
+    else if (t.hasAttribute("data-cf-escrever-ontem")) { cfEdit = { k: ontemKey, titulo: "", partes: [cfParteVazia("Força", "forca"), cfParteVazia("WOD", "for_time")], pontuado: 1 }; render(); }
     else if (t.hasAttribute("data-cf-gerar")) {
       const pedido = prompt("O que você quer hoje? (tempo, equipamento, foco)\nEx.: 30 min, só halteres e barra fixa, foco em pernas", S.cf.ultimoPedido || "");
       if (pedido === null) return;
@@ -4759,31 +4760,31 @@
     skate: { nome: "Skate / surf", ic: "🛹", gr: "individual" },
   };
   const EXTRA_DE = (a) => (EXTRA[a.id] ? EXTRA[a.id] : { nome: a.nome || "Atividade", ic: "🏅", gr: EXTRA_GR[a.gr] ? a.gr : "individual" });
-  function extraAbrir(sel = "", gr = "") {
-    const hojeIt = S.extras?.[hojeKey] || [];
+  function extraAbrir(sel = "", gr = "", dataKey = hojeKey) {
+    const hojeIt = S.extras?.[dataKey] || [];
     dlgGami(`<form class="ex-form" data-extra-form>
-      <p class="gami-k">Atividade extra</p><h2>O que você fez hoje?</h2>
+      <p class="gami-k">Atividade extra</p><h2>O que você fez ${dataKey === ontemKey ? `ontem (${ddmm(ontemKey)})` : "hoje"}?</h2>
       ${Object.entries(EXTRA_GR).map(([g, G0]) => `<p class="ex-gr">${esc(G0.nome)} <small>conta para o estilo ${esc(ESTILOS[G0.estilo].nome)} ${ESTILOS[G0.estilo].ic}</small></p>
-        <div class="ex-ops">${Object.entries(EXTRA).filter(([, x]) => x.gr === g).map(([id, x]) => `<button type="button" class="chip${sel === id ? " primary" : ""}" data-extra-sel="${id}">${x.ic} ${esc(x.nome)}</button>`).join("")}</div>`).join("")}
-      <p class="ex-gr">Outra</p><div class="ex-ops"><button type="button" class="chip${sel === "outra" ? " primary" : ""}" data-extra-sel="outra">🏅 Outra atividade</button></div>
-      <input type="hidden" name="id" value="${esc(sel)}">
+        <div class="ex-ops">${Object.entries(EXTRA).filter(([, x]) => x.gr === g).map(([id, x]) => `<button type="button" class="chip${sel === id ? " primary" : ""}" data-extra-sel="${id}" data-extra-data="${dataKey}">${x.ic} ${esc(x.nome)}</button>`).join("")}</div>`).join("")}
+      <p class="ex-gr">Outra</p><div class="ex-ops"><button type="button" class="chip${sel === "outra" ? " primary" : ""}" data-extra-sel="outra" data-extra-data="${dataKey}">🏅 Outra atividade</button></div>
+      <input type="hidden" name="id" value="${esc(sel)}"><input type="hidden" name="data" value="${dataKey}">
       ${sel === "outra" ? `<label>Qual atividade?<input name="nome" maxlength="40" required placeholder="Ex.: Canoagem"></label>
         <label>Ela é mais…<select name="gr">${Object.entries(EXTRA_GR).map(([g, G0]) => `<option value="${g}"${g === gr ? " selected" : ""}>${esc(G0.nome)}</option>`).join("")}</select></label>` : ""}
       <label>Quanto tempo?<div class="ex-ops">${[30, 45, 60, 90].map((m) => `<label class="chip ex-min"><input type="radio" name="min" value="${m}"${m === 60 ? " checked" : ""}> ${m} min</label>`).join("")}</div></label>
       <label>Intensidade<select name="int"><option value="leve">Leve</option><option value="moderada" selected>Moderada</option><option value="intensa">Intensa</option></select></label>
       <button type="submit" class="btn btn-blue"${sel ? "" : " disabled"}>Lançar atividade</button>
-      ${hojeIt.length ? `<p class="ex-gr">Hoje</p><ul class="ex-hoje">${hojeIt.map((a, i) => `<li>${EXTRA_DE(a).ic} ${esc(EXTRA_DE(a).nome)} · ${a.min} min <button type="button" class="lnk-btn" data-extra-del="${i}" aria-label="Apagar">✕</button></li>`).join("")}</ul>` : ""}
+      ${hojeIt.length ? `<p class="ex-gr">${dataKey === ontemKey ? "Ontem" : "Hoje"}</p><ul class="ex-hoje">${hojeIt.map((a, i) => `<li>${EXTRA_DE(a).ic} ${esc(EXTRA_DE(a).nome)} · ${a.min} min <button type="button" class="lnk-btn" data-extra-del="${i}" data-extra-data="${dataKey}" aria-label="Apagar">✕</button></li>`).join("")}</ul>` : ""}
     </form>`, "Fechar");
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-extra-abrir],[data-extra-sel],[data-extra-del]"); if (!b) return;
     if (b.hasAttribute("data-extra-abrir")) extraAbrir();
-    else if (b.dataset.extraSel) extraAbrir(b.dataset.extraSel);
+    else if (b.dataset.extraSel) extraAbrir(b.dataset.extraSel, "", b.dataset.extraData || hojeKey);
     else if (b.dataset.extraDel) {
-      const l = S.extras?.[hojeKey] || [], [a] = l.splice(Number(b.dataset.extraDel), 1);
-      if (!l.length) delete S.extras[hojeKey];
-      if (a && uid && sb && !l.some((x) => EXTRA_DE(x).gr === EXTRA_DE(a).gr)) sb.from("treinos").delete().eq("usuario_id", uid).eq("data", hojeKey).eq("programa", `extra-${EXTRA_DE(a).gr}`).then(() => {});
-      save(); extraAbrir(); render();
+      const dk = b.dataset.extraData || hojeKey, l = S.extras?.[dk] || [], [a] = l.splice(Number(b.dataset.extraDel), 1);
+      if (!l.length) delete S.extras[dk];
+      if (a && uid && sb && !l.some((x) => EXTRA_DE(x).gr === EXTRA_DE(a).gr)) sb.from("treinos").delete().eq("usuario_id", uid).eq("data", dk).eq("programa", `extra-${EXTRA_DE(a).gr}`).then(() => {});
+      save(); extraAbrir("", "", dk); render();
     }
   });
   document.addEventListener("submit", (e) => {
@@ -4792,19 +4793,20 @@
     const d = Object.fromEntries(new FormData(f)), id = d.id;
     if (!id) return;
     const a = { id, min: Math.max(5, Math.min(600, Number(d.min) || 60)), int: d.int || "moderada", ...(id === "outra" ? { nome: String(d.nome || "").trim().slice(0, 40) || "Atividade", gr: EXTRA_GR[d.gr] ? d.gr : "individual" } : {}) };
-    S.extras = S.extras || {}; (S.extras[hojeKey] = S.extras[hojeKey] || []).push(a);
+    const dk = d.data === ontemKey ? ontemKey : hojeKey;
+    S.extras = S.extras || {}; (S.extras[dk] = S.extras[dk] || []).push(a);
     save(); document.getElementById("gami-dlg")?.close(); render();
-    const x = EXTRA_DE(a); toast(`${x.ic} ${x.nome} lançada · conta como treino do dia e para o estilo ${ESTILOS[EXTRA_GR[x.gr].estilo].nome}`, 3800);
+    const x = EXTRA_DE(a); toast(`${x.ic} ${x.nome} lançada ${dk === ontemKey ? `ontem (${ddmm(ontemKey)})` : "hoje"} · conta como treino do dia e para o estilo ${ESTILOS[EXTRA_GR[x.gr].estilo].nome}`, 3800);
   });
   function ativHome() {
     const hojeIt = S.corrida.logs[hojeKey]?.itens || [];
     return `<label class="emerg ativ-home${ativLendo ? " lendo" : ""}"><span>${ativLendo ? "⏳" : "🏃"}</span><div><strong>${ativLendo ? "Lendo o print…" : hojeIt.length ? `Hoje: ${esc(hojeIt.map(ativTitulo).join(" + "))} ✓` : "Correu, caminhou ou pedalou?"}</strong>
       <small>${ativLendo ? "O Coach está conferindo os números" : "Mande o print do Strava, do relógio ou da esteira e vira XP"}</small></div>
-      <em class="btn btn-blue">${hojeIt.length ? "+ Outra" : "Enviar print"}</em><input type="file" accept="image/*" data-ativ-print hidden${ativLendo ? " disabled" : ""}></label>
+      <em class="btn btn-blue">${hojeIt.length ? "+ Outra" : "Enviar print"}</em><input type="file" accept="image/*" data-ativ-print hidden${ativLendo ? " disabled" : ""}></label>${btnOntem("corrida")}
       ${(() => { const ex = S.extras?.[hojeKey] || [];
         const lv = S.livres?.[hojeKey] || [];
-        return `<button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez, hoje ou ontem, e ele vale na data certa</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>
-        <button type="button" class="emerg extra-home" data-extra-abrir><span>🏅</span><div><strong>${ex.length ? `Hoje: ${esc(ex.map((a) => EXTRA_DE(a).nome).join(" + "))} ✓` : "Fez aula, dança ou esporte?"}</strong><small>Aula de bike, dança, futebol, tênis, luta… vale como treino do dia</small></div><em class="btn btn-outline">${ex.length ? "+ Outra" : "Lançar"}</em></button>`; })()}`;
+        return `<button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez, hoje ou ontem, e ele vale na data certa</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>${btnOntem("livre")}
+        <button type="button" class="emerg extra-home" data-extra-abrir><span>🏅</span><div><strong>${ex.length ? `Hoje: ${esc(ex.map((a) => EXTRA_DE(a).nome).join(" + "))} ✓` : "Fez aula, dança ou esporte?"}</strong><small>Aula de bike, dança, futebol, tênis, luta… vale como treino do dia</small></div><em class="btn btn-outline">${ex.length ? "+ Outra" : "Lançar"}</em></button>${btnOntem("extra")}`; })()}`;
   }
   function secaoAtividades() {
     const dias = Object.entries(S.corrida.logs).filter(([, l]) => l.itens?.length).sort((a, b) => b[0].localeCompare(a[0]));
@@ -8382,7 +8384,7 @@
     if (e?.fim && S.d7.fim < keyOf(addDays(hoje, -7))) return "";
     const du = d7Dupla();
     const txt = !e ? `${D.sub} · sozinho ou em dupla` : S.d7.espera ? `Esperando ${d7Nome(S.d7.dupla)} aceitar` : e.fim ? `Concluído! Título: ${D.titulo}` : e.hojeOk ? `Dia ${e.dia} feito ✓ · o dia ${e.dia + 1} abre amanhã` : `Dia ${e.dia} de 7 · ${e.fase.nome}${du ? ` · ${d7Nome(du.id)} ${du.n}/7` : ""}`;
-    return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${e?.fim ? "🎖️" : S.d7?.espera ? "⏳" : d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>${esc(txt)}</small></span>${e && !S.d7.espera ? `<strong>${e.n}<small>/7</small></strong>` : `<strong class="d7-go">${e ? "Ver" : "Começar"} ›</strong>`}</a>`;
+    return `<a class="tp-home d7-home" href="#/recruta"><span class="d7-ic">${e?.fim ? "🎖️" : S.d7?.espera ? "⏳" : d7ChefeIc(D, "d7-fase-img")}</span><span><b>${esc(D.nome)}</b><small>${esc(txt)}</small></span>${e && !S.d7.espera ? `<strong>${e.n}<small>/7</small></strong>` : `<strong class="d7-go">${e ? "Ver" : "Começar"} ›</strong>`}</a>${e && !S.d7.espera && !e.fim ? btnOntem("d7") : ""}`;
   }
   function d7Contexto() {
     const e = d7Estado(), D = S.d7 ? d7Def(S.d7) : d7Proximo(), du = d7Dupla();
@@ -8441,7 +8443,7 @@
         : `<div class="d7-dia"><div class="sec-head"><h2>Dia ${e.dia} · ${esc(f.nome)}</h2><span>+${f.xp} XP</span></div>
         ${f.chefe ? `<div class="d7-chefe"><span class="d7-ch-ic">${d7ChefeIc(D)}</span><div><b>${esc(D.chefe.nome)}</b><span class="ch-hp"><i style="width:${hp}%"></i></span><small>HP ${hp}% · cada dia de chefe tira metade${recMax ? ` · seu recorde: ${recMax} ${D.maxRot}` : ""}</small></div></div>` : ""}
         <div class="d7-itens">${itens}</div>
-        ${e.hojeOk ? `<p class="d7-txt">Missão de hoje cumprida ✓ O dia ${e.dia + 1} abre amanhã.</p>` : `<p class="note small">Toque em cada missão quando terminar. Fechou todas, o dia conta.</p>`}</div>`}
+        ${e.hojeOk ? `<p class="d7-txt">Missão de hoje cumprida ✓ O dia ${e.dia + 1} abre amanhã.</p>` : `<p class="note small">Toque em cada missão quando terminar. Fechou todas, o dia conta.</p>${btnOntem("d7")}`}</div>`}
       ${duplaHtml}
       ${proxBtn}
       ${e.fim ? `<button class="btn ${proxBtn ? "btn-outline" : "btn-blue"} fc-btn" data-d7-novo>Fazer o ${esc(D.nome)} de novo${feitoD ? " (sem XP)" : ""}</button>` : ""}
@@ -8550,7 +8552,7 @@
       ${!d ? `<button class="btn btn-blue fc-btn grande" data-d3km-comecar>Começar o Desafio 3km 🏃</button>`
         : fim ? `<button class="btn btn-outline fc-btn" data-d3km-comecar>Fazer de novo (sem XP extra)</button>`
         : hojeFez ? `<p class="d7-txt">Sessão de hoje feita ✓ A próxima abre amanhã. Descanse as pernas.</p>`
-        : `<button class="btn btn-blue fc-btn grande" data-d3km-feita>Concluí a sessão ${n + 1} ✓</button>`}
+        : `<button class="btn btn-blue fc-btn grande" data-d3km-feita>Concluí a sessão ${n + 1} ✓</button>${btnOntem("d3km")}`}
     </section>`;
   };
   document.addEventListener("click", (ev) => {
@@ -10706,6 +10708,9 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   // calendário (até 7 dias, só a conclusão, sem séries): quem fez ontem e não lançou
   // lança hoje e vale como ontem, sem inventar série nenhuma.
   const ontemKey = keyOf(addDays(hoje, -1));
+  // Botão explícito em todo card de treino: abre o fluxo de lançar as séries de ontem.
+  // Fica FORA do link do card (botão dentro de <a> não clica direito no celular).
+  const btnOntem = (alvo) => `<button type="button" class="btn btn-outline btn-ontem" data-lancar-ontem="${esc(alvo)}" style="width:100%;margin-top:8px">Lançar treino de ontem</button>`;
   let quandoTreinoCb = null;
   function perguntarQuandoTreino(cb) {
     quandoTreinoCb = cb;
@@ -10733,6 +10738,145 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     logs[hojeKey] = { w: l.w, d: l.d, ...(l.pronto ? { pronto: l.pronto } : {}), sets: {}, dur: 0, done: false, movidoPara: ontemKey };
     return true;
   }
+  // Fluxo do botão "Lançar treino de ontem": modal com as séries daquele treino,
+  // gravando direto no log de ontem (máx. 1 dia retroativo). Reabrir edita o que
+  // já foi lançado ontem, sem duplicar XP (o XP é derivado do log do dia).
+  const ontemParseSeries = (txt, ia) => String(txt || "").split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    if (ia) { const m = x.match(/^(?:(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*[x×]\s*)?(\d+)$/i); if (!m) return null;
+      const r = Number(m[2]), kg = m[1] ? Number(m[1].replace(",", ".")) : 0;
+      return r > 0 && r < 1000 && kg >= 0 && kg <= 999 ? { ...(kg ? { kg: Math.round(kg * 10) / 10 } : {}), r } : null; }
+    const n = Number(x); return Number.isInteger(n) && n > 0 && n < 1000 ? n : null;
+  }).filter((x) => x !== null);
+  function ontemModal(titulo, corpo, alvo) {
+    dlgGami(`<form data-ontem-form="${esc(alvo)}">
+      <p class="gami-k">Lançar treino de ontem · ${ddmm(ontemKey)}</p><h2>${esc(titulo)}</h2>
+      ${corpo}
+      <button type="submit" class="btn btn-blue" style="width:100%;margin-top:12px">Salvar em ontem (${ddmm(ontemKey)})</button>
+    </form>`, "Cancelar");
+  }
+  const ontemCampo = (i, nome, alvoTxt, valor, dica) => `<label style="display:block;margin-top:10px"><b>${esc(nome)}</b> <small>${esc(alvoTxt)}</small>
+    <input name="ex_${i}" value="${esc(valor)}" placeholder="${esc(dica)}" inputmode="text" autocomplete="off" style="width:100%"></label>`;
+  function abrirLancarOntem(alvo) {
+    const [tipo, a, b, c] = String(alvo).split(":");
+    if (tipo === "livre") return livreAbrirChat(ontemKey);
+    if (tipo === "extra") return extraAbrir("", "", ontemKey);
+    if (tipo === "corrida") return ativConfirmar({ tipo: "corrida", data: ontemKey });
+    if (tipo === "cf") { location.hash = `#/cf/${ontemKey}`; return; }
+    if (tipo === "principal") {
+      const pk = principal();
+      if (pk === "cf") return abrirLancarOntem("cf");
+      if (pk === "plano") { const { w, d } = ativoHoje(); return abrirLancarOntem(`plano:${w}:${d}`); }
+      if (IA[pk]) { const h = iaHoje(pk); if (!h) return toast("Hoje é descanso no seu programa. Abra o card do treino que fez ontem e lance por ele.");
+        return abrirLancarOntem(h.pronto ? `pronto:${h.pronto}` : `ia:${pk}:${h.d}:${h.w}`); }
+      if (VP[pk]) { const h = insHoje(pk); if (!h) return toast("Abra o card do treino que fez ontem e lance por ele.");
+        return abrirLancarOntem(`ins:${pk}:${h.w}:${h.d}`); }
+      return toast("Abra o card do treino que fez ontem e lance por ele.");
+    }
+    if (tipo === "plano") {
+      const w = a === "E" ? "E" : Number(a), d = Number(b), t = treino(w, d);
+      if (!t?.ex?.length) return toast("Esse treino não tem exercícios cadastrados.");
+      const l = S.logs[ontemKey];
+      const nota = l?.done ? `<p class="note">Ontem já tem treino lançado${l.w === w && l.d === d ? " (este mesmo)" : ""}: salvar atualiza as séries, sem duplicar.</p>` : "";
+      return ontemModal(t.titulo, `${nota}<p class="note small">Séries de cada exercício, separadas por vírgula. Ex.: 12, 10, 8. Sem séries, entra só a conclusão.</p>
+        ${t.ex.map((e, i) => ontemCampo(i, e.nome, `meta ${e.meta}${e.un === "reps" ? " reps" : e.un}`, (l?.sets?.[e.id] || []).join(", "), "12, 10, 8")).join("")}`, alvo);
+    }
+    if (tipo === "ia" || tipo === "pronto") {
+      const pk = tipo === "pronto" ? "hiper" : a;
+      const t = tipo === "pronto" ? circuitoParaSessao(circuitoDe(a)) : iaSessao(pk, Number(b), Number(c));
+      if (!t?.exercicios?.length) return toast("Esse treino não tem exercícios cadastrados.");
+      const l = S[pk]?.logs[ontemKey];
+      const nota = l?.done ? `<p class="note">Ontem já tem treino lançado neste programa: salvar atualiza as séries, sem duplicar.</p>` : "";
+      return ontemModal(t.titulo, `${nota}<p class="note small">Séries separadas por vírgula. Com carga: 40x10, 40x9 (kg x reps; decimal com ponto: 42.5x9). Sem carga: 12, 10, 8.</p>
+        ${t.exercicios.map((e, i) => ontemCampo(i, exDe(pk, e.id)?.nome || e.id, `${e.series} séries · ${e.reps}`,
+          (l?.sets?.[e.id] || []).map((x) => (x.kg ? `${fmtKg(x.kg)}x${x.r}` : x.r)).join(", "), "40x10, 40x9")).join("")}`, alvo);
+    }
+    if (tipo === "ins") {
+      const p = a, w = Number(b), d = Number(c), t = insDia(p, w, d);
+      if (!t?.ids?.length) return toast("Esse dia é descanso, sem vídeo para lançar.");
+      const l = S[p].logs[ontemKey], ids = [...t.ids, ...t.ids.map((id) => insAlt(p, w, id)).filter(Boolean)];
+      return ontemModal(t.titulo, `<p class="note small">Marque os vídeos que fez ontem (${ddmm(ontemKey)}).</p>
+        ${ids.map((id, i) => `<label style="display:block;margin-top:10px"><input type="checkbox" name="vid_${i}" value="${esc(id)}"${(l?.feitos || []).includes(id) ? " checked" : ""}> ${esc(INSV[id]?.nome || id)}</label>`).join("")}`, alvo);
+    }
+    if (tipo === "d7") {
+      const e = d7Estado();
+      if (!e || S.d7?.espera || e.fim) return toast("Comece o desafio primeiro; depois lance o dia de ontem por aqui.");
+      if (e.hojeOk) return toast(`O dia ${e.dia} já foi lançado hoje; o próximo abre amanhã.`);
+      const ant = (S.d7.dias || []).slice(0, e.dia - 1).map((x) => x?.em).filter(Boolean).sort().pop();
+      if (ant && ant >= ontemKey) return toast(`O dia anterior já fechou ontem (${ddmm(ontemKey)}); este só pode ser de hoje.`);
+      const reg = S.d7.dias[e.dia - 1] || {};
+      return ontemModal(`${d7Def(S.d7).nome} · dia ${e.dia}`, `<p class="note small">Marque as missões que fez ontem (${ddmm(ontemKey)}). Fechando todas, o dia entra ontem e o próximo já abre hoje.</p>
+        ${e.fase.itens.map(([k, ic, nome, num], i) => num
+          ? `<label style="display:block;margin-top:10px"><b>${esc(nome)}</b><input name="max" type="number" inputmode="numeric" min="1" max="300" value="${reg.max || ""}" placeholder="reps" style="width:100%"></label>`
+          : `<label style="display:block;margin-top:10px"><input type="checkbox" name="item_${i}" value="${esc(k)}"${reg.ok?.[k] ? " checked" : ""}> ${ic} ${esc(nome)}</label>`).join("")}`, alvo);
+    }
+    if (tipo === "d3km") {
+      const d = S.desafio3km, n = d3kmFeitas();
+      if (n >= 12 || S.desafio3kmFeito) return toast("Desafio 3km já concluído 🏁");
+      if (d?.dias?.includes(ontemKey)) return toast(`A sessão de ontem (${ddmm(ontemKey)}) já está lançada; não dupliquei.`);
+      return ontemModal(`${D3KM.nome} · sessão ${n + 1} de 12`, `<p class="note">${esc(D3KM.sessoes[n][0])} — ${esc(D3KM.sessoes[n][1])}</p>
+        <p class="note small">Salvar lança esta sessão ontem (${ddmm(ontemKey)}), +${D3KM.xpSessao} XP.</p>`, alvo);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lancar-ontem]");
+    if (b) { e.preventDefault(); abrirLancarOntem(b.dataset.lancarOntem); }
+  });
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-ontem-form]"); if (!f) return;
+    e.preventDefault();
+    const alvo = f.dataset.ontemForm, [tipo, a, b, c] = alvo.split(":");
+    const fechar = (msg, det) => { save(); conferirXp(false, det); document.getElementById("gami-dlg")?.close(); render(); toast(msg, 3500); };
+    if (tipo === "plano") {
+      const w = a === "E" ? "E" : Number(a), d = Number(b), t = treino(w, d), ex = S.logs[ontemKey] || {};
+      const sets = { ...(ex.sets || {}) };
+      t.ex.forEach((x, i) => { const v = ontemParseSeries(f.elements[`ex_${i}`]?.value, false); if (v.length) sets[x.id] = v; else delete sets[x.id]; });
+      const tem = Object.values(sets).some((v) => v.length) || ex.extra?.length;
+      S.logs[ontemKey] = { ...ex, w, d, sets, dur: ex.dur || 0, done: true, ...(tem ? {} : { retro: true }) };
+      if (tem) delete S.logs[ontemKey].retro;
+      delete S.logs[ontemKey].movidoPara;
+      return fechar(`Treino lançado ontem (${ddmm(ontemKey)}) ✓ séries na data certa`, `${NOME_PROG} · ontem`);
+    }
+    if (tipo === "ia" || tipo === "pronto") {
+      const pk = tipo === "pronto" ? "hiper" : a;
+      const t = tipo === "pronto" ? circuitoParaSessao(circuitoDe(a)) : iaSessao(pk, Number(b), Number(c));
+      const ex = S[pk].logs[ontemKey] || {}, sets = { ...(ex.sets || {}) };
+      t.exercicios.forEach((x, i) => { const v = ontemParseSeries(f.elements[`ex_${i}`]?.value, true); if (v.length) sets[x.id] = v; else delete sets[x.id]; });
+      const tem = Object.values(sets).some((v) => v.length) || ex.extra?.length;
+      S[pk].logs[ontemKey] = { ...ex, d: tipo === "pronto" ? (hojeDia + 6) % 7 : Number(b), w: tipo === "pronto" ? Math.max(0, iaSemana(pk)) : Number(c),
+        ...(tipo === "pronto" ? { pronto: a } : {}), sets, done: true, ...(tem ? {} : { retro: true }) };
+      if (tipo !== "pronto") delete S[pk].logs[ontemKey].pronto;
+      if (tem) delete S[pk].logs[ontemKey].retro;
+      delete S[pk].logs[ontemKey].movidoPara;
+      return fechar(`Treino lançado ontem (${ddmm(ontemKey)}) ✓ séries na data certa`, `${IA[pk].nome} · ontem`);
+    }
+    if (tipo === "ins") {
+      const p = a, w = Number(b), d = Number(c);
+      const feitos = [...f.querySelectorAll("input[type=checkbox]:checked")].map((x) => x.value);
+      if (!feitos.length) return toast("Marque pelo menos um vídeo feito ontem.");
+      const ex = S[p].logs[ontemKey] || {};
+      S[p].logs[ontemKey] = { ...ex, w, d, feitos, max: ex.max || {} };
+      return fechar(`Treino lançado ontem (${ddmm(ontemKey)}) ✓`, `${VP[p].nome} · ontem`);
+    }
+    if (tipo === "d7") {
+      const e = d7Estado(); if (!e) return;
+      const reg = { ...(S.d7.dias[e.dia - 1] || {}), ok: { ...(S.d7.dias[e.dia - 1]?.ok || {}) } };
+      e.fase.itens.forEach(([k, , , num], i) => { if (num) reg.max = Math.max(0, Number(f.elements.max?.value) || 0);
+        else if (f.elements[`item_${i}`]?.checked) reg.ok[k] = true; else delete reg.ok[k]; });
+      const pronto = e.fase.itens.every(([k, , , num]) => (num ? reg.max > 0 : reg.ok[k]));
+      if (!pronto) return toast("Marque todas as missões do dia para lançar ontem.");
+      S.d7.dias[e.dia - 1] = reg;
+      document.getElementById("gami-dlg")?.close();
+      return d7FecharEm(ontemKey, e.dia);
+    }
+    if (tipo === "d3km") {
+      if (!S.desafio3km) S.desafio3km = { ini: ontemKey, dias: [], fim: null };
+      const d = S.desafio3km;
+      if (d.dias.includes(ontemKey)) return toast(`A sessão de ontem (${ddmm(ontemKey)}) já está lançada; não dupliquei.`);
+      d.dias = [...d.dias, ontemKey].sort();
+      if (d.dias.length >= 12) { d.fim = ontemKey; if (!S.desafio3kmFeito) S.desafio3kmFeito = { ini: d.ini, fim: ontemKey, dias: [...d.dias] }; }
+      return fechar(d.fim ? "🏁 3 km contínuos! Carta do Desafio 3km conquistada." : `Sessão lançada ontem (${ddmm(ontemKey)}) ✓ +${D3KM.xpSessao} XP`, `${D3KM.nome} · ontem`);
+    }
+  });
   document.addEventListener("click", (e) => {
     const q = e.target.closest("[data-quando-treino]");
     if (q) { const cb = quandoTreinoCb; quandoTreinoCb = null; document.getElementById("gami-dlg")?.close(); if (cb) cb(q.dataset.quandoTreino); return; }
@@ -10755,7 +10899,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     })].join("");
     const det = sel ? (porDia[sel] || []) : [];
     const detHtml = sel ? (det.length ? det.map((r) => `<b>${esc(r.titulo)}</b><small>${r.minutos ? fmtMin(r.minutos) + " · " : ""}concluído ✓</small>`).join("")
-      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>${sel === ontemKey ? "<small>Fez ontem e não lançou? Marque o treino como feito e escolha ontem.</small>" : ""}`) : `<b>Toque num dia</b><small>para ver o treino</small>`;
+      : feito(sel) ? `<b>Treino concluído ✓</b><small>${ddmm(sel)}</small>` : `<b>${sel === hojeKey ? "Hoje ainda sem treino" : "Sem treino nesse dia"}</b><small>${ddmm(sel)}</small>${sel === ontemKey ? "<small>Fez ontem e não lançou? Toque em “Lançar treino de ontem” no card do treino.</small>" : ""}`) : `<b>Toque num dia</b><small>para ver o treino</small>`;
     const nomeMes = ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     return `<div class="enx-cal">
       <div class="enx-cal-top"><button type="button" data-cal-mes="-1" aria-label="Mês anterior">‹</button>
@@ -10804,6 +10948,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
         <h2 class="enx-titulo">${esc(titulo)}</h2>
         <p class="enx-sub">${esc(sub)}</p>
         <a class="enx-iniciar${iniciar ? "" : " sec"}" href="${href}">${iniciar ? "⚔️ " : ""}${botao}</a>
+        ${btnOntem("principal")}
         ${!feitoHoje && w !== "E" && liberado("plano") ? `<a class="enx-mini" href="#/treino/E/0">Sem tempo? Treino de emergência de 15 min ›</a>` : ""}
       </div></div>
       <div class="enx-b"><div class="enx-card enx-card-b">
@@ -10820,8 +10965,8 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       </div>
       ${ativHome()}
       ${auxiliarHome()}
-      ${d7Card}
-      ${desafio3kmHome()}
+      ${d7Card}${d7Card ? btnOntem("d7") : ""}
+      ${desafio3kmHome()}${btnOntem("d3km")}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
     </div></div></section>`;
@@ -10883,7 +11028,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       <img class="ac-prox-carta" src="${s.carta}" alt="">
       <div><p class="ac-k dourado">Próximo passo</p><b>${esc(titulo)}</b><small>${txt}</small>${!feito(hojeKey) && !a?.descanso ? `<span class="ac-ganho">⚡ +${xpT} XP · +${XP.missao} da missão</span>` : ""}</div>
       <span class="btn btn-blue ac-prox-btn">${botao}</span>
-    </a>`;
+    </a>${btnOntem("principal")}`;
   }
   function acampTrilhas() {
     const out = [], pk = principal();
