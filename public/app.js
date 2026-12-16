@@ -596,7 +596,7 @@
       <div class="bottom">
         <div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div>
         ${botao}
-      </div></${tag}>${t.ex.length ? btnOntem(`plano:${w}:${d}`, hoje) : ""}`;
+      </div></${tag}>${!link && t.ex.length ? btnOntem(`plano:${w}:${d}`, hoje) : ""}`;
   }
 
   function weekStrip() {
@@ -738,7 +738,7 @@
     return `<${tag} class="wcard${t.ids.length ? "" : " pending"}" ${link && t.ids.length ? `href="#/${p}/${w}/${d}"` : ""} aria-label="${esc(P.nome)}, semana ${w + 1}, ${DIAS[d]}: ${esc(t.titulo)}">
       <img class="cover" src="${A(C(t.ids.length ? (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"])[(Math.floor(d / 2) + w) % (INS_IMG[INSV[t.ids[0]].tipo] || ["cardio-1"]).length] : "recuperacao-1"))}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${DIAS[d]} · ${t.ids.length ? esc(INSV[t.ids[0]].tipo) : "Descanso"}${ok ? " · ✓" : ""}</span>
-      <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div></div></${tag}>${t.ids.length ? btnOntem(`ins:${p}:${w}:${d}`) : ""}`;
+      <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div></div></${tag}>${!link && t.ids.length ? btnOntem(`ins:${p}:${w}:${d}`) : ""}`;
   }
   // editavel = dia do calendário que já chegou. Fora disso (extra, bônus, dia futuro, programa não iniciado),
   // o vídeo é "avulso": se fizer, conta como treino de hoje.
@@ -1352,7 +1352,7 @@
       <img class="cover" src="${iaImg(t.foco + " " + t.titulo, pk)}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${discs.length ? ` · ${discs.map((d) => esc(d.nome)).join(" + ")}` : ""}${ok ? " · ✓" : ""}</span>
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
-        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>${n ? btnOntem(ontem || `ia:${pk}:${t.dia}:${t.semana ?? Math.max(0, iaSemana(pk))}`, hoje) : ""}`;
+        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>${!link && n ? btnOntem(ontem || `ia:${pk}:${t.dia}:${t.semana ?? Math.max(0, iaSemana(pk))}`, hoje) : ""}`;
   }
   const iaBanner = (pk, titulo, selo) => pk === "c21" ? `<div class="banner banner-mei-topo">
       <img class="mei-topo-img" src="${A(IA[pk].banner)}" alt="${esc(titulo)}"></div>` : `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
@@ -1370,7 +1370,7 @@
       <span class="pill glass">${icon("zap.svg")}Treino pronto${ok ? " · ✓" : ""} · ${esc(c.foco)}</span>
       <div class="bottom"><div class="info"><h3>${esc(c.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
         <span>${icon("zap.svg")}${t.rodadas} voltas · ${t.exercicios.length} exercícios</span></div>
-        ${c.resumo ? `<p class="meta" style="margin-top:6px;opacity:.85">${esc(c.resumo)}</p>` : ""}</div></div></a>${btnOntem(`pronto:${c.id}`)}`;
+        ${c.resumo ? `<p class="meta" style="margin-top:6px;opacity:.85">${esc(c.resumo)}</p>` : ""}</div></div></a>`;
   }
   function telaHiperProntos(pk) {
     const lista = HIPER_CIRCUITOS();
