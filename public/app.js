@@ -584,7 +584,7 @@
   document.addEventListener("click", (e) => { if (e.target.closest("#tb-menu")) abrirMenu(); });
 
   /* ---------- Componentes ---------- */
-  function workoutCard(w, d, { link = true, botao = "" } = {}) {
+  function workoutCard(w, d, { link = true, botao = "", hoje = "" } = {}) {
     const t = treino(w, d);
     const tag = link ? "a" : "div";
     const href = link ? `href="#/treino/${w}/${d}"` : "";
@@ -596,7 +596,7 @@
       <div class="bottom">
         <div class="info"><h3>${esc(t.titulo)}</h3><div class="meta">${meta}</div></div>
         ${botao}
-      </div></${tag}>${t.ex.length ? btnOntem(`plano:${w}:${d}`) : ""}`;
+      </div></${tag}>${t.ex.length ? btnOntem(`plano:${w}:${d}`, hoje) : ""}`;
   }
 
   function weekStrip() {
@@ -875,9 +875,8 @@
       const notas = [w !== "E" ? PROGRAMA[w].nota : "", t.obs ? esc(t.obs) : ""].filter(Boolean);
       return `<section class="screen has-toolbar"><div class="list" style="gap:20px">
         ${head}
-        ${workoutCard(w, d, { link: false, botao })}
+        ${workoutCard(w, d, { link: false, botao, hoje: ehHoje ? "" : `<button type="button" class="btn btn-outline" id="trocar" data-w="${w}" data-d="${d}" style="flex:1">Fazer este treino hoje</button>` })}
         ${notas.length ? `<div class="note-box">${notas.map((n) => `<p>${n}</p>`).join("")}</div>` : ""}
-        ${ehHoje ? "" : `<button class="btn btn-outline" id="trocar" data-w="${w}" data-d="${d}">Fazer este treino hoje</button>`}
         ${ehHoje ? corridaHoje(t) : ""}
         <div class="ex-list">${t.ex.map((e) => exCard(e, ehHoje)).join("")}</div>
         ${ehHoje ? exxHtml("cal") : ""}
@@ -1344,7 +1343,7 @@
     peito: [/peito|ombro|superior|push|upper|empurr|flex/i, ["academia-peito"], ["calistenia-paralelas"]], cardio: [/cardio|corpo|full|circuito|hiit/i, ["cross-1", "cardio-1"], ["potencia-2", "cardio-2"]] };
   const iaImg = (foco, pk = "hiper") => { const g = Object.values(IA_IMG).find(([re]) => re.test(foco)); const lista = g ? g[pk === "hiper" ? 1 : 2] : pk === "hiper" ? ["academia-peito", "academia-costas"] : ["calistenia-barra", "forca-1"]; return A(C(varia(lista, foco))); };
 
-  function iaCard(pk, t, { link = true, href, ontem } = {}) {
+  function iaCard(pk, t, { link = true, href, ontem, hoje = "" } = {}) {
     const tag = link ? "a" : "div", ok = iaSessFeita(pk, t), w = t.semana ?? 0, n = t.exercicios.length;
     const quando = t.semana != null ? `Dia ${w * 7 + t.dia + 1} · ${DIAS[t.dia]}` : DIAS[t.dia];
     const discs = pk === "c21" ? c21DiscsDoTreino(t) : [];
@@ -1353,7 +1352,7 @@
       <img class="cover" src="${iaImg(t.foco + " " + t.titulo, pk)}" alt="" loading="lazy">
       <span class="pill glass">${icon("calendar-14.svg")}${quando} · ${esc(t.foco)}${discs.length ? ` · ${discs.map((d) => esc(d.nome)).join(" + ")}` : ""}${ok ? " · ✓" : ""}</span>
       <div class="bottom"><div class="info"><h3>${esc(t.titulo)}</h3><div class="meta"><span>${icon("timer.svg")}~${minSess(pk, t)} min</span>
-        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>${n ? btnOntem(ontem || `ia:${pk}:${t.dia}:${t.semana ?? Math.max(0, iaSemana(pk))}`) : ""}`;
+        <span>${icon("zap.svg")}${t.rodadas ? `${t.rodadas} voltas · ` : t.ciclos?.length > 1 ? `${t.ciclos.length} ciclos · ` : t.ciclos?.length ? `${t.ciclos[0].voltas} voltas · ` : ""}${n} ${n === 1 ? "exercício" : "exercícios"}</span></div></div></div></${tag}>${n ? btnOntem(ontem || `ia:${pk}:${t.dia}:${t.semana ?? Math.max(0, iaSemana(pk))}`, hoje) : ""}`;
   }
   const iaBanner = (pk, titulo, selo) => pk === "c21" ? `<div class="banner banner-mei-topo">
       <img class="mei-topo-img" src="${A(IA[pk].banner)}" alt="${esc(titulo)}"></div>` : `<div class="banner" style="--grad: linear-gradient(238.09deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.8) 100%)">
@@ -1976,13 +1975,11 @@
       <div class="page-head">
         <a class="icon-btn" href="#/${prontoId ? `${pk}/prontos` : pk}" aria-label="Voltar">${icon("chevron-left.svg", 24)}</a>
         <h1>${ehHoje ? "Treino de Hoje" : prontoId ? "Treino pronto" : t.semana != null ? `Dia ${w * 7 + d + 1}` : DIAS[d]}</h1><span class="spacer"></span></div>
-      ${iaCard(pk, t, { link: false, ...(prontoId ? { ontem: `pronto:${prontoId}` } : {}) })}
+      ${iaCard(pk, t, { link: false, ...(prontoId ? { ontem: `pronto:${prontoId}` } : {}), hoje: ehHoje ? "" : prontoId ? `<button type="button" class="btn btn-outline" data-hiper-pronto-hoje="${esc(prontoId)}" style="flex:1">Fazer este circuito hoje</button>` : `<button type="button" class="btn btn-outline" data-ia-hoje="${d}" data-w="${w}" data-pk="${pk}" style="flex:1">Fazer este treino hoje</button>` })}
       ${grupos.length ? `<p class="ia-grupos">💪 <b>Grupos musculares:</b> ${grupos.map(esc).join(" · ")}</p>` : ""}
       ${t.rodadas ? `<div class="note-box"><p><b>Circuito de ${t.rodadas} voltas:</b> faça os exercícios em sequência${t.exercicios.some((e) => e.descanso) ? " com a pausa indicada entre eles" : ""} e descanse <b>${fmtDesc(t.descansoRodada || 60)}</b> ao fim de cada volta. Marque cada exercício a cada volta.</p></div>` : ""}
       ${t.ciclos?.length ? `<div class="note-box"><p><b>${t.ciclos.length > 1 ? `${t.ciclos.length} ciclos` : "Um ciclo"}:</b> faça os exercícios do ciclo em sequência e descanse ao fim de cada volta; repita o ciclo todas as voltas antes de passar para o próximo. Marque cada exercício a cada volta.</p></div>` : ""}
-      ${ehHoje ? `<div class="note-box"><p>${dicaReg}. O contador mostra em qual ${emVoltas(t) ? "volta" : "série"} você está e o descanso começa sozinho. Na próxima vez, o app compara com hoje.</p></div>`
-        : prontoId ? `<button class="btn btn-outline" data-hiper-pronto-hoje="${esc(prontoId)}">Fazer este circuito hoje</button>`
-        : `<button class="btn btn-outline" data-ia-hoje="${d}" data-w="${w}" data-pk="${pk}">Fazer este treino hoje</button>`}
+      ${ehHoje ? `<div class="note-box"><p>${dicaReg}. O contador mostra em qual ${emVoltas(t) ? "volta" : "série"} você está e o descanso começa sozinho. Na próxima vez, o app compara com hoje.</p></div>` : ""}
       ${t.ciclos?.length ? t.ciclos.map((c, i) => `<div class="sec-head"><h2>Ciclo ${i + 1}</h2><span class="pill gray">${c.voltas}x · ${c.descanso ? `${fmtDesc(c.descanso)} no fim da volta` : "sem descanso"}</span></div>
         <div class="ex-list">${t.exercicios.filter((ex) => (ex.ciclo || 0) === i).map((ex) => iaExCard(pk, ex, ehHoje, t)).join("")}</div>`).join("")
         : `<div class="ex-list">${t.exercicios.map((ex) => iaExCard(pk, ex, ehHoje, t)).join("")}</div>`}
@@ -8552,7 +8549,7 @@
       ${!d ? `<button class="btn btn-blue fc-btn grande" data-d3km-comecar>Começar o Desafio 3km 🏃</button>`
         : fim ? `<button class="btn btn-outline fc-btn" data-d3km-comecar>Fazer de novo (sem XP extra)</button>`
         : hojeFez ? `<p class="d7-txt">Sessão de hoje feita ✓ A próxima abre amanhã. Descanse as pernas.</p>`
-        : `<button class="btn btn-blue fc-btn grande" data-d3km-feita>Concluí a sessão ${n + 1} ✓</button>${btnOntem("d3km")}`}
+        : btnOntem("d3km", `<button type="button" class="btn btn-blue" data-d3km-feita style="flex:1">Concluí a sessão ${n + 1} hoje ✓</button>`)}
     </section>`;
   };
   document.addEventListener("click", (ev) => {
@@ -10708,15 +10705,17 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   // calendário (até 7 dias, só a conclusão, sem séries): quem fez ontem e não lançou
   // lança hoje e vale como ontem, sem inventar série nenhuma.
   const ontemKey = keyOf(addDays(hoje, -1));
-  // Botão explícito em todo card de treino: abre o fluxo de lançar as séries de ontem.
-  // Fica FORA do link do card (botão dentro de <a> não clica direito no celular).
-  const btnOntem = (alvo) => `<button type="button" class="btn btn-outline btn-ontem" data-lancar-ontem="${esc(alvo)}" style="width:100%;margin-top:8px">Lançar treino de ontem</button>`;
+  // Par hoje/ontem lado a lado em todo card/tela de treino: hoje no padrão do app,
+  // ontem em vermelho para ninguém apertar errado. Fica FORA do link do card (botão
+  // dentro de <a> não clica direito no celular). Sem hojeHtml explícito, o botão de
+  // hoje repete a ação do card logo acima (link, botão ou print) — ver data-fazer-hoje.
+  const btnOntem = (alvo, hojeHtml = "") => `<div class="btn-par-hoje-ontem" style="display:flex;gap:8px;margin-top:8px">${hojeHtml || `<button type="button" class="btn btn-outline" data-fazer-hoje style="flex:1">Fazer hoje</button>`}<button type="button" class="btn btn-ontem" data-lancar-ontem="${esc(alvo)}" style="flex:1;background:#b91c1c;border:1px solid #ef4444;color:#fff">Lançar treino de ontem</button></div>`;
   let quandoTreinoCb = null;
   function perguntarQuandoTreino(cb) {
     quandoTreinoCb = cb;
     dlgGami(`<p class="gami-k">Quando foi o treino?</p><h2>Hoje ou ontem?</h2>
       <p class="note">As séries anotadas entram na data escolhida. Retroativo: no máximo ontem (${ddmm(ontemKey)}).</p>
-      <div class="row2"><button type="button" class="btn btn-blue" data-quando-treino="${hojeKey}">Hoje · ${ddmm(hojeKey)}</button><button type="button" class="btn btn-outline" data-quando-treino="${ontemKey}">Ontem · ${ddmm(ontemKey)}</button></div>`, "Cancelar");
+      <div class="row2"><button type="button" class="btn btn-blue" data-quando-treino="${hojeKey}">Hoje · ${ddmm(hojeKey)}</button><button type="button" class="btn" data-quando-treino="${ontemKey}" style="background:#b91c1c;border:1px solid #ef4444;color:#fff">Ontem · ${ddmm(ontemKey)}</button></div>`, "Cancelar");
   }
   // Move o log de hoje (séries, extras, duração) para ontem, mesclando com o que já
   // houver lá (séries mais ricas por exercício, sem duplicar). Hoje fica uma lápide
@@ -10819,7 +10818,19 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-lancar-ontem]");
-    if (b) { e.preventDefault(); abrirLancarOntem(b.dataset.lancarOntem); }
+    if (b) { e.preventDefault(); abrirLancarOntem(b.dataset.lancarOntem); return; }
+    const h = e.target.closest("[data-fazer-hoje]");
+    if (h) {
+      e.preventDefault();
+      const prev = h.closest(".btn-par-hoje-ontem")?.previousElementSibling;
+      const ir = (el) => { const href = el?.getAttribute?.("href"); if (href) { location.hash = href; return true; } if (el) { el.click(); return true; } return false; };
+      if (prev?.matches("a[href],button.emerg,label.ativ-home")) { if (ir(prev)) return; }
+      const dentro = prev?.matches(".wcard") ? prev.querySelector("#iniciar") : null;
+      if (dentro && ir(dentro)) return;
+      const alvo = document.querySelector("#trocar,[data-ia-hoje],[data-hiper-pronto-hoje],[data-d3km-feita]");
+      if (alvo) { alvo.click(); return; }
+      (document.querySelector(".ex-list,.d7-itens,#concluir,#iniciar") || prev)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("[data-ontem-form]"); if (!f) return;
