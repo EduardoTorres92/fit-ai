@@ -4289,12 +4289,19 @@
       if (cfg) mesclarConfigConta(cfg);
     } catch {}
   }
+  // Ultimo erro de sync fica gravado neste aparelho (sem dado pessoal): sem isso, falha de
+  // envio era invisivel (catch vazio) e o treino "sumia" todo dia sem ninguem saber o motivo.
+  function registrarErroSync(onde, error, r) {
+    try { localStorage.setItem("fitai-sync-erro", JSON.stringify({ em: new Date().toISOString(), onde, codigo: error?.code || null, mensagem: String(error?.message || error || "").slice(0, 300), data: r?.data || null, programa: r?.programa || null })); } catch {}
+    console.error("sync", onde, error?.code || "", error?.message || error || "");
+  }
   async function sincronizar() {
-    if (!uid || !sb) return;
-    if (sincronizando) { deNovo = true; return; }
+    if (!uid || !sb) return { ok: false, motivo: "sem-login", pendentes: 0 };
+    if (sincronizando) { deNovo = true; return { ok: false, motivo: "em-andamento", pendentes: 0 }; }
     sincronizando = true;
+    const resultado = { ok: true, motivo: null, pendentes: 0, erro: null };
     try {
-      await puxarTreinos(); // mescla o servidor antes de subir: retroativo vazio deste aparelho nao apaga as series do outro
+      if (!(await puxarTreinos())) { resultado.ok = false; resultado.motivo = "leitura"; } // mescla o servidor antes de subir: retroativo vazio deste aparelho nao apaga as series do outro
       const chave = (r) => `${uid}|${r.data}|${r.programa}`;
       // O banco só aceita treino de até 7 dias atrás (trava do XP): o que for mais antigo fica só neste aparelho, sem travar o resto do envio
       const desde7 = keyOf(addDays(hoje, -7));
@@ -4307,9 +4314,26 @@
       const linhas = linhasLocais().filter((r) => r.data >= desde7 && enviados[chave(r)] !== JSON.stringify(r));
       if (linhas.length) {
         const agora = new Date().toISOString();
+        const subir = (r) => sb.from("treinos").upsert({ ...clampLinha(r), usuario_id: uid, atualizado_em: agora });
         const { error } = await sb.from("treinos").upsert(linhas.map((r) => ({ ...clampLinha(r), usuario_id: uid, atualizado_em: agora })));
         if (!error) { linhas.forEach((r) => (enviados[chave(r)] = JSON.stringify(r))); guardarEnviados(); G.carregadoEm = 0; }
-        else setTimeout(() => { if (uid) sincronizar(); }, 30000); // falhou: tenta de novo em 30s em vez de esperar o proximo save
+        else {
+          // Lote e tudo-ou-nada: UMA linha recusada (constraint/RLS/sessao) derrubava o envio
+          // inteiro, todo dia, em silencio -- o treino novo ia junto com a linha problematica.
+          // Tenta linha a linha: as boas sobem, a recusada fica na fila com o erro registrado.
+          registrarErroSync("treinos-lote", error);
+          let subiram = 0;
+          for (const r of linhas) {
+            const { error: erroLinha } = await subir(r);
+            if (!erroLinha) { enviados[chave(r)] = JSON.stringify(r); subiram++; }
+            else { resultado.ok = false; resultado.motivo = "treinos"; resultado.pendentes++; resultado.erro = erroLinha; registrarErroSync("treinos", erroLinha, r); }
+          }
+          guardarEnviados();
+          if (subiram) G.carregadoEm = 0;
+          // Nada subiu (rede/sessao): tenta de novo em 30s. Linha isolada recusada nao entra
+          // em loop: volta na proxima abertura/foco/online/save ou no "Sincronizar agora".
+          if (!subiram) setTimeout(() => { if (uid) sincronizar(); }, 30000);
+        }
       }
       for (const pk of IAK) { // planos dos programas do Coach (tabela "hiper", uma linha por programa); o do coach da equipe vem de planos_coach
         if (IA[pk].doCoach) continue;
@@ -4354,27 +4378,32 @@
       }
       eventosEnviar();
       tgSincronizar();
-    } catch {} finally {
-      sincronizando = false;
-      if (deNovo) { deNovo = false; sincronizar(); }
-    }
+    } catch (e) { resultado.ok = false; resultado.motivo = resultado.motivo || "excecao"; resultado.erro = e; registrarErroSync("sincronizar", e); }
+    finally { sincronizando = false; }
+    if (deNovo) { deNovo = false; return sincronizar(); }
+    if (resultado.ok) { try { localStorage.removeItem("fitai-sync-erro"); } catch {} }
+    return resultado;
   }
   // Ao entrar: traz os treinos da conta que ainda não estão neste aparelho
   // Treinos feitos em outro aparelho (celular e tablet, por exemplo): busca de novo quando o app volta para a tela
   let puxadoEm = 0;
   async function atualizarDaConta() {
-    if (!uid || !sb || document.visibilityState !== "visible" || Date.now() - puxadoEm < 60000) return;
+    if (!sb || document.visibilityState !== "visible") return { ok: false, motivo: "oculto", pendentes: 0 };
+    if (!uid) return { ok: false, motivo: "sem-login", pendentes: 0 }; // estado local sem sessao neste navegador: nada sobe nem desce
+    if (Date.now() - puxadoEm < 60000) return { ok: true, motivo: "recente", pendentes: 0 };
     const antes = JSON.stringify(S);
     await puxarConfig(); // xp/missoes/d7/etc. de outro aparelho (antes o config so vinha no login: telas divergiam)
-    await puxarTreinos();
-    sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta
+    const leu = await puxarTreinos();
+    const r = await sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta (aguardado: quem chamou sabe se subiu)
     await tgSincronizar(true);
     if (JSON.stringify(S) !== antes) { G.carregadoEm = 0; render(); }
+    return leu ? r : { ...r, ok: false, motivo: r.motivo || "leitura" };
   }
   document.addEventListener("visibilitychange", atualizarDaConta);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) sincronizar(); });
   window.addEventListener("pagehide", () => { if (uid) sincronizar(); });
   window.addEventListener("focus", atualizarDaConta);
+  window.addEventListener("online", () => { puxadoEm = 0; atualizarDaConta(); }); // rede voltou: sobe o que ficou na fila
   setInterval(atualizarDaConta, 5 * 60 * 1000);
   // Plano do coach (tabela planos_coach, escrita só pelo coach): troca o plano quando chega um novo ou editado; os registros ficam
   async function puxarPlanoCoach() {
@@ -4400,9 +4429,9 @@
     } catch { return false; }
   }
   async function puxarTreinos() {
-    if (!uid || !sb) return;
+    if (!uid || !sb) return false;
     const { data, error } = await sb.from("treinos").select("data, programa, titulo, concluido, minutos, detalhes").eq("usuario_id", uid);
-    if (error || !data) return;
+    if (error || !data) { registrarErroSync("puxar-treinos", error || new Error("sem dados")); return false; }
     puxadoEm = Date.now();
     let mudou = false;
     const localMaior = new Set(); // dias em que este aparelho tem mais que a conta: continuam na fila de envio
@@ -4522,6 +4551,7 @@
       else if (enviados[`${uid}|${k}`] === JSON.stringify(r)) delete enviados[`${uid}|${k}`]; // conta atrasada: volta para a fila de envio
     });
     guardarEnviados();
+    return true;
   }
 
   /* ---------- Métricas (servem para mim e para cada pessoa da guilda) ---------- */
@@ -5052,7 +5082,7 @@
   function donoAtivo() { return !!S.dono && !S.verComoMembro; }
   // xTreme Workout: extra do Ninja, liberado com halteres + barra fixa (ou o Passe da Academia) no Arsenal
   function xtArsenal() {
-    const inv = Array.isArray(S.inventario) ? S.inventario : ({ barra: ["barra"], halteres: ["halteres"], academia: ["passe"] }[S.quiz?.local] || []);
+    const inv = Array.isArray(S.inventario) ? S.inventario : S.quiz?.local === "casa-equipamentos" ? (S.quiz.arsenal || []).filter((x) => x !== "nada") : ({ barra: ["barra"], halteres: ["halteres"], academia: ["passe"], praca: ["barra", "paralelas"] }[S.quiz?.local] || []);
     return inv.includes("passe") || ((inv.includes("halteres") || inv.includes("kettlebell")) && inv.includes("barra"));
   }
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
@@ -7141,7 +7171,7 @@
       sb.from("membros").delete().eq("grupo_id", g.id).eq("usuario_id", uid).then(({ error }) => { if (error) toast("Não consegui sair da guilda."); else { G.sel = null; carregarGrupos(true); toast("Você saiu da guilda."); } });
     } else if (t.dataset.evoMax) { evoMax = t.dataset.evoMax; $("#max-box").innerHTML = cartaoMaxOut(); }
     else if (t.id === "excluir-conta") excluirConta();
-    else if (t.id === "sincronizar-agora") { t.disabled = true; t.textContent = "Sincronizando…"; puxadoEm = 0; atualizarDaConta().then(() => { toast("Sincronizado com a conta ✓"); render(); }); }
+    else if (t.id === "sincronizar-agora") { t.disabled = true; t.textContent = "Sincronizando…"; puxadoEm = 0; atualizarDaConta().then((r) => { render(); toast(r?.ok ? "Sincronizado com a conta ✓" : r?.motivo === "sem-login" ? "Não sincronizou: sem login neste navegador. Entre na conta e tente de novo." : `Não sincronizou${r?.pendentes ? ` (${r.pendentes} treino(s) na fila)` : ""}: ${String(r?.erro?.message || r?.motivo || "erro desconhecido").slice(0, 140)}`, r?.ok ? 2500 : 7000); }).catch(() => { render(); toast("Não sincronizou: erro inesperado.", 7000); }); }
     else if (t.id === "sair") { if (modoVisitante) voltarParaConta(); else { if (sb && uid) sb.auth.signOut(); uid = null; souDono = false; S.logado = false; S.user = null; S.sessao = null; save(); chatLog = []; location.hash = "#/login"; } }
     else if (t.id === "iniciar") t.textContent = toggleTimer();
     else if (t.hasAttribute("data-ins-carregar")) { t.disabled = true; carregarVideos(true, t.closest(".ex.ins")?.dataset.ins).then((ok) => { if (ok) toast("Vídeos carregados ✓ Toque em Assistir."); else t.disabled = false; }); }
@@ -8988,13 +9018,24 @@
     { k: "objetivo", kicker: "Objetivo", q: "Qual é a sua quest principal?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"], ["wod", "⏱️", "Melhorar no WOD"]] },
     { k: "flexoes", kicker: "Teste de fundamento · Empurrar", q: "Quantas flexões você faz seguidas?", sub: "Sem pressa e sem mentir pro Sensei: é isso que define seu degrau de Empurrar.", op: [["0", "🌱", "Ainda não faço", "Começo na flexão de joelhos ou inclinada"], ["5", "⚡", "1 a 9", "Degrau inicial da flexão"], ["15", "🔥", "10 a 24", "Flexão firme, rumo ao diamante"], ["25", "🦾", "25 ou mais", "Empurrar avançado"]] },
     { k: "barraTeste", kicker: "Teste de fundamento · Puxar", q: "E barra fixa, você faz?", sub: "Define seu degrau de Puxar. Não ter barra não impede nada: o treino se adapta ao seu campo.", op: [["sem", "🙌", "Não tenho barra / nunca tentei", "Puxar começa na remada"], ["0", "🌱", "Tenho, mas ainda não subo", "Negativas e australianas"], ["3", "⚡", "Faço 1 a 5", "Barra em construção"], ["8", "🦾", "Faço 6 ou mais", "Puxar avançado"]] },
-    { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["barra", "🤸", "Em casa, com barra fixa"], ["halteres", "🏋️", "Em casa, com halteres"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"]] },
-    { k: "arsenal", kicker: "Seu arsenal", q: "O que você tem para treinar?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
-      op: [...(window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]), ["nada", "🙌", "Nada disso, só o corpo"]] },
+    { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["casa-equipamentos", "🧰", "Em casa, com equipamentos"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"], ["praca", "🏞️", "Na praça, com equipamentos"]] },
+    { k: "arsenal", kicker: "Seu arsenal", q: "Quais equipamentos você tem em casa?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
+      op: (window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]) },
     { k: "rotina", kicker: "Sua rotina", q: "Quanto tempo por semana?", sub: "Escolha o ritmo que você sustenta. Constância vence intensidade.", op: [["2x30", "🌱", "2x por semana · 30 min", "Começo leve e constante"], ["3x30", "📅", "3x por semana · 30 min", "O clássico que funciona"], ["3x45", "🔥", "3x por semana · 45 min", "Mais volume, mesmo ritmo"], ["4x45", "⚡", "4x por semana · 45 min", "Evolução acelerada"], ["5x60", "🦾", "5x por semana · 1 hora", "Modo quest diária"]] },
     { k: "obst", kicker: "Seus inimigos", q: "O que mais atrapalha o seu treino?", sub: "Pode marcar mais de um.", multi: true, op: [["tempo", "⏳", "Falta de tempo"], ["ritmo", "📉", "Começo e paro"], ["saber", "🤔", "Não sei o que fazer"], ["chato", "😴", "Enjoo do treino"], ["dor", "🩹", "Dor ou lesão"], ["nada", "✅", "Nada, só quero evoluir"]] },
   ];
-  const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || v || "—";
+  const LOCAL_LEGADO = { barra: "Em casa, com barra fixa", halteres: "Em casa, com halteres" };
+  const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || (k === "local" ? LOCAL_LEGADO[v] : null) || v || "—";
+  // Quiz antigo guardava o equipamento dentro do local. Ao refazer, vira o local novo
+  // e o item já entra marcado no arsenal, sem apagar o que a pessoa já tinha salvo.
+  const qzNormalizarLocal = (r) => {
+    if (r.local === "barra" || r.local === "halteres") {
+      const item = r.local;
+      r.local = "casa-equipamentos";
+      r.arsenal = [...new Set([...(Array.isArray(r.arsenal) ? r.arsenal.filter((x) => x !== "nada") : []), item])];
+    }
+    return r;
+  };
   // Nível derivado do teste real (flexões + barra), compatível com S.nivel e com o Coach
   const nivelDoTeste = (r) => {
     if (r.nivel && r.flexoes === undefined) return r.nivel; // quiz antigo salvo
@@ -9049,8 +9090,8 @@
     toast(`${nomeAuxiliar(k)} agora é seu mestre auxiliar. ⚔️`, 3500);
   });
   function trilhaSugerida(r) {
-    if (r.local === "academia" || r.local === "halteres" || r.objetivo === "massa") return "academia";
-    if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
+    if (r.local === "academia" || r.local === "halteres" || (r.local === "casa-equipamentos" && (r.arsenal || []).includes("halteres")) || r.objetivo === "massa") return "academia";
+    if (r.local === "barra" || r.local === "praca" || r.objetivo === "forca") return "calistenia";
     return "hibrido";
   }
   // Local NÃO restringe trilha nem programa: quem treina na academia pode fazer o Treino do
@@ -9058,7 +9099,7 @@
   // o Coach e o arsenal.
   const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
   function quizPassos(modo, r) {
-    if (modo !== "onboarding") return [...QUIZ];
+    if (modo !== "onboarding") return QUIZ.filter((p) => p.k !== "arsenal" || r.local === "casa-equipamentos");
     // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
     const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
     const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"),
@@ -9068,7 +9109,7 @@
     // Auxiliar fora do quiz: sugestão na home após o 1º treino (auxiliarHome).
     ps.push(Q("flexoes"), Q("barraTeste"));
     if (r.trilha) ps.push(Q("local")); // todas as opções, sempre: local não trava caminho nenhum
-    if (r.trilha && ["casa", "barra", "halteres"].includes(r.local)) ps.push(Q("arsenal")); // arsenal detalhado só em casa
+    if (r.trilha && r.local === "casa-equipamentos") ps.push(Q("arsenal")); // equipamentos só depois de escolher casa com equipamentos
     ps.push(Q("rotina"));
     if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
@@ -9083,7 +9124,7 @@
   function quizRender() {
     const box = $("#quiz"); if (!box || !QZ) return;
     const ps = quizPassos(QZ.modo, QZ.r), p = ps[QZ.i];
-    if (p.k === "arsenal" && QZ.r.arsenal === undefined) QZ.r.arsenal = [...(INV_DO_LOCAL[QZ.r.local] || [])];
+    if (p.k === "arsenal") QZ.r.arsenal = [...new Set((Array.isArray(QZ.r.arsenal) ? QZ.r.arsenal : []).filter((x) => x !== "nada"))];
     const sel = QZ.r[p.k];
     const xp = QUIZ.filter((x) => !x.semXp && qzRespondida(QZ.r[x.k])).length * QZ_XP;
     const on = (v) => (p.multi ? (sel || []).includes(v) : sel === v);
@@ -9115,7 +9156,7 @@
   function startQuiz(modo) {
     const box = $("#quiz"); if (!box) return;
     evento("quiz_inicio", { modo });
-    QZ = { modo, i: 0, r: modo === "onboarding" ? {} : Object.fromEntries(QUIZ.map((p) => [p.k, S.quiz?.[p.k]]).filter(([, v]) => v !== undefined)), ocupado: false };
+    QZ = { modo, i: 0, r: modo === "onboarding" ? {} : qzNormalizarLocal(Object.fromEntries(QUIZ.map((p) => [p.k, S.quiz?.[p.k]]).filter(([, v]) => v !== undefined))), ocupado: false };
     quizRender();
     box.onsubmit = (e) => { if (e.target.closest("[data-qz-nome]")) { e.preventDefault(); box.querySelector("[data-qz-nome] .qz-ok")?.click(); } };
     box.onclick = (e) => {
@@ -9162,8 +9203,10 @@
     void box;
   }
   function quizFim() {
-    const r = QZ.r, modo = QZ.modo;
+    const r = qzNormalizarLocal(QZ.r), modo = QZ.modo;
     evento("quiz_fim", { modo });
+    if (r.local === "casa") r.arsenal = ["nada"];
+    else if (r.local !== "casa-equipamentos" && r.arsenal === undefined && Array.isArray(S.quiz?.arsenal)) r.arsenal = [...S.quiz.arsenal]; // trocar de local não apaga arsenal salvo
     rotinaDerivada(r); r.nivel = nivelDoTeste(r);
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
     if (modo === "onboarding") {
@@ -9175,8 +9218,8 @@
       escolherPrograma(at.prog);
       if (at.prog === "plano") S.inicio = keyOf(addDays(mondayOf(hoje), -((Number(r.semana) || 1) - 1) * 7));
     }
-    if (Array.isArray(r.arsenal) || r.local === "academia") { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
-      const base = (r.arsenal || []).filter((x) => x !== "nada"); if (r.local === "academia") base.push("passe");
+    if (["casa", "casa-equipamentos", "academia"].includes(r.local)) { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
+      const base = r.local === "academia" ? [...(Array.isArray(S.inventario) ? S.inventario.filter((id) => INV.ITENS.find((i) => i.id === id)?.eq) : []), "passe"] : (r.arsenal || []).filter((x) => x !== "nada");
       const suporte = Array.isArray(S.inventario) ? S.inventario.filter((id) => !INV.ITENS.find((i) => i.id === id)?.eq) : [];
       S.inventario = [...new Set([...base, ...suporte])];
     }
@@ -9254,6 +9297,7 @@
     if (q.local === "box") x.agi += 6;
     if (q.local === "rua") x.res += 4;
     if (q.local === "academia") x.for += 4;
+    if (q.local === "praca") { x.for += 2; x.agi += 2; }
     if ((q.obst || []).includes("ritmo")) x.dis -= 8;
     if (Number(q.dias) >= 5) x.dis += 4;
     return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, clampA(v)]));
@@ -9547,9 +9591,9 @@
   });
 
   const INV = window.FITAI_INVENTARIO || { ITENS: [], CATS: [], icone: () => "", liberados: () => 0 };
-  const INV_DO_LOCAL = { barra: ["barra"], halteres: ["halteres"], academia: ["passe"] };
+  const INV_DO_LOCAL = { barra: ["barra"], halteres: ["halteres"], academia: ["passe"], praca: ["barra", "paralelas"] };
   // Sem inventário salvo, parte do "onde você treina" do quiz (quem já usava o app não perde nada)
-  const inventario = () => (Array.isArray(S.inventario) ? S.inventario : INV_DO_LOCAL[S.quiz?.local] || []);
+  const inventario = () => (Array.isArray(S.inventario) ? S.inventario : S.quiz?.local === "casa-equipamentos" ? (S.quiz.arsenal || []).filter((x) => x !== "nada") : INV_DO_LOCAL[S.quiz?.local] || []);
   const invTem = (id) => inventario().includes(id);
   function invTrocar(id) {
     const a = inventario().filter((x) => x !== id);
