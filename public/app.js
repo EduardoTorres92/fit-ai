@@ -4284,12 +4284,19 @@
       if (cfg) mesclarConfigConta(cfg);
     } catch {}
   }
+  // Ultimo erro de sync fica gravado neste aparelho (sem dado pessoal): sem isso, falha de
+  // envio era invisivel (catch vazio) e o treino "sumia" todo dia sem ninguem saber o motivo.
+  function registrarErroSync(onde, error, r) {
+    try { localStorage.setItem("fitai-sync-erro", JSON.stringify({ em: new Date().toISOString(), onde, codigo: error?.code || null, mensagem: String(error?.message || error || "").slice(0, 300), data: r?.data || null, programa: r?.programa || null })); } catch {}
+    console.error("sync", onde, error?.code || "", error?.message || error || "");
+  }
   async function sincronizar() {
-    if (!uid || !sb) return;
-    if (sincronizando) { deNovo = true; return; }
+    if (!uid || !sb) return { ok: false, motivo: "sem-login", pendentes: 0 };
+    if (sincronizando) { deNovo = true; return { ok: false, motivo: "em-andamento", pendentes: 0 }; }
     sincronizando = true;
+    const resultado = { ok: true, motivo: null, pendentes: 0, erro: null };
     try {
-      await puxarTreinos(); // mescla o servidor antes de subir: retroativo vazio deste aparelho nao apaga as series do outro
+      if (!(await puxarTreinos())) { resultado.ok = false; resultado.motivo = "leitura"; } // mescla o servidor antes de subir: retroativo vazio deste aparelho nao apaga as series do outro
       const chave = (r) => `${uid}|${r.data}|${r.programa}`;
       // O banco só aceita treino de até 7 dias atrás (trava do XP): o que for mais antigo fica só neste aparelho, sem travar o resto do envio
       const desde7 = keyOf(addDays(hoje, -7));
@@ -4302,9 +4309,26 @@
       const linhas = linhasLocais().filter((r) => r.data >= desde7 && enviados[chave(r)] !== JSON.stringify(r));
       if (linhas.length) {
         const agora = new Date().toISOString();
+        const subir = (r) => sb.from("treinos").upsert({ ...clampLinha(r), usuario_id: uid, atualizado_em: agora });
         const { error } = await sb.from("treinos").upsert(linhas.map((r) => ({ ...clampLinha(r), usuario_id: uid, atualizado_em: agora })));
         if (!error) { linhas.forEach((r) => (enviados[chave(r)] = JSON.stringify(r))); guardarEnviados(); G.carregadoEm = 0; }
-        else setTimeout(() => { if (uid) sincronizar(); }, 30000); // falhou: tenta de novo em 30s em vez de esperar o proximo save
+        else {
+          // Lote e tudo-ou-nada: UMA linha recusada (constraint/RLS/sessao) derrubava o envio
+          // inteiro, todo dia, em silencio -- o treino novo ia junto com a linha problematica.
+          // Tenta linha a linha: as boas sobem, a recusada fica na fila com o erro registrado.
+          registrarErroSync("treinos-lote", error);
+          let subiram = 0;
+          for (const r of linhas) {
+            const { error: erroLinha } = await subir(r);
+            if (!erroLinha) { enviados[chave(r)] = JSON.stringify(r); subiram++; }
+            else { resultado.ok = false; resultado.motivo = "treinos"; resultado.pendentes++; resultado.erro = erroLinha; registrarErroSync("treinos", erroLinha, r); }
+          }
+          guardarEnviados();
+          if (subiram) G.carregadoEm = 0;
+          // Nada subiu (rede/sessao): tenta de novo em 30s. Linha isolada recusada nao entra
+          // em loop: volta na proxima abertura/foco/online/save ou no "Sincronizar agora".
+          if (!subiram) setTimeout(() => { if (uid) sincronizar(); }, 30000);
+        }
       }
       for (const pk of IAK) { // planos dos programas do Coach (tabela "hiper", uma linha por programa); o do coach da equipe vem de planos_coach
         if (IA[pk].doCoach) continue;
@@ -4349,27 +4373,32 @@
       }
       eventosEnviar();
       tgSincronizar();
-    } catch {} finally {
-      sincronizando = false;
-      if (deNovo) { deNovo = false; sincronizar(); }
-    }
+    } catch (e) { resultado.ok = false; resultado.motivo = resultado.motivo || "excecao"; resultado.erro = e; registrarErroSync("sincronizar", e); }
+    finally { sincronizando = false; }
+    if (deNovo) { deNovo = false; return sincronizar(); }
+    if (resultado.ok) { try { localStorage.removeItem("fitai-sync-erro"); } catch {} }
+    return resultado;
   }
   // Ao entrar: traz os treinos da conta que ainda não estão neste aparelho
   // Treinos feitos em outro aparelho (celular e tablet, por exemplo): busca de novo quando o app volta para a tela
   let puxadoEm = 0;
   async function atualizarDaConta() {
-    if (!uid || !sb || document.visibilityState !== "visible" || Date.now() - puxadoEm < 60000) return;
+    if (!sb || document.visibilityState !== "visible") return { ok: false, motivo: "oculto", pendentes: 0 };
+    if (!uid) return { ok: false, motivo: "sem-login", pendentes: 0 }; // estado local sem sessao neste navegador: nada sobe nem desce
+    if (Date.now() - puxadoEm < 60000) return { ok: true, motivo: "recente", pendentes: 0 };
     const antes = JSON.stringify(S);
     await puxarConfig(); // xp/missoes/d7/etc. de outro aparelho (antes o config so vinha no login: telas divergiam)
-    await puxarTreinos();
-    sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta
+    const leu = await puxarTreinos();
+    const r = await sincronizar(); // conta atrasada em relacao a este aparelho: sobe o que falta (aguardado: quem chamou sabe se subiu)
     await tgSincronizar(true);
     if (JSON.stringify(S) !== antes) { G.carregadoEm = 0; render(); }
+    return leu ? r : { ...r, ok: false, motivo: r.motivo || "leitura" };
   }
   document.addEventListener("visibilitychange", atualizarDaConta);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) sincronizar(); });
   window.addEventListener("pagehide", () => { if (uid) sincronizar(); });
   window.addEventListener("focus", atualizarDaConta);
+  window.addEventListener("online", () => { puxadoEm = 0; atualizarDaConta(); }); // rede voltou: sobe o que ficou na fila
   setInterval(atualizarDaConta, 5 * 60 * 1000);
   // Plano do coach (tabela planos_coach, escrita só pelo coach): troca o plano quando chega um novo ou editado; os registros ficam
   async function puxarPlanoCoach() {
@@ -4395,9 +4424,9 @@
     } catch { return false; }
   }
   async function puxarTreinos() {
-    if (!uid || !sb) return;
+    if (!uid || !sb) return false;
     const { data, error } = await sb.from("treinos").select("data, programa, titulo, concluido, minutos, detalhes").eq("usuario_id", uid);
-    if (error || !data) return;
+    if (error || !data) { registrarErroSync("puxar-treinos", error || new Error("sem dados")); return false; }
     puxadoEm = Date.now();
     let mudou = false;
     const localMaior = new Set(); // dias em que este aparelho tem mais que a conta: continuam na fila de envio
@@ -4517,6 +4546,7 @@
       else if (enviados[`${uid}|${k}`] === JSON.stringify(r)) delete enviados[`${uid}|${k}`]; // conta atrasada: volta para a fila de envio
     });
     guardarEnviados();
+    return true;
   }
 
   /* ---------- Métricas (servem para mim e para cada pessoa da guilda) ---------- */
@@ -7136,7 +7166,7 @@
       sb.from("membros").delete().eq("grupo_id", g.id).eq("usuario_id", uid).then(({ error }) => { if (error) toast("Não consegui sair da guilda."); else { G.sel = null; carregarGrupos(true); toast("Você saiu da guilda."); } });
     } else if (t.dataset.evoMax) { evoMax = t.dataset.evoMax; $("#max-box").innerHTML = cartaoMaxOut(); }
     else if (t.id === "excluir-conta") excluirConta();
-    else if (t.id === "sincronizar-agora") { t.disabled = true; t.textContent = "Sincronizando…"; puxadoEm = 0; atualizarDaConta().then(() => { toast("Sincronizado com a conta ✓"); render(); }); }
+    else if (t.id === "sincronizar-agora") { t.disabled = true; t.textContent = "Sincronizando…"; puxadoEm = 0; atualizarDaConta().then((r) => { render(); toast(r?.ok ? "Sincronizado com a conta ✓" : r?.motivo === "sem-login" ? "Não sincronizou: sem login neste navegador. Entre na conta e tente de novo." : `Não sincronizou${r?.pendentes ? ` (${r.pendentes} treino(s) na fila)` : ""}: ${String(r?.erro?.message || r?.motivo || "erro desconhecido").slice(0, 140)}`, r?.ok ? 2500 : 7000); }).catch(() => { render(); toast("Não sincronizou: erro inesperado.", 7000); }); }
     else if (t.id === "sair") { if (modoVisitante) voltarParaConta(); else { if (sb && uid) sb.auth.signOut(); uid = null; souDono = false; S.logado = false; S.user = null; S.sessao = null; save(); chatLog = []; location.hash = "#/login"; } }
     else if (t.id === "iniciar") t.textContent = toggleTimer();
     else if (t.hasAttribute("data-ins-carregar")) { t.disabled = true; carregarVideos(true, t.closest(".ex.ins")?.dataset.ins).then((ok) => { if (ok) toast("Vídeos carregados ✓ Toque em Assistir."); else t.disabled = false; }); }
