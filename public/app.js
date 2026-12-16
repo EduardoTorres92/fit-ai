@@ -5077,7 +5077,7 @@
   function donoAtivo() { return !!S.dono && !S.verComoMembro; }
   // xTreme Workout: extra do Ninja, liberado com halteres + barra fixa (ou o Passe da Academia) no Arsenal
   function xtArsenal() {
-    const inv = Array.isArray(S.inventario) ? S.inventario : ({ barra: ["barra"], halteres: ["halteres"], academia: ["passe"] }[S.quiz?.local] || []);
+    const inv = Array.isArray(S.inventario) ? S.inventario : S.quiz?.local === "casa-equipamentos" ? (S.quiz.arsenal || []).filter((x) => x !== "nada") : ({ barra: ["barra"], halteres: ["halteres"], academia: ["passe"], praca: ["barra", "paralelas"] }[S.quiz?.local] || []);
     return inv.includes("passe") || ((inv.includes("halteres") || inv.includes("kettlebell")) && inv.includes("barra"));
   }
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
@@ -9013,13 +9013,24 @@
     { k: "objetivo", kicker: "Objetivo", q: "Qual é a sua quest principal?", op: [["massa", "💪", "Ganhar massa muscular"], ["gordura", "🔥", "Perder gordura"], ["forca", "🏋️", "Ganhar força"], ["saude", "❤️", "Condicionamento e saúde"], ["correr", "🏃", "Correr mais e melhor"], ["wod", "⏱️", "Melhorar no WOD"]] },
     { k: "flexoes", kicker: "Teste de fundamento · Empurrar", q: "Quantas flexões você faz seguidas?", sub: "Sem pressa e sem mentir pro Sensei: é isso que define seu degrau de Empurrar.", op: [["0", "🌱", "Ainda não faço", "Começo na flexão de joelhos ou inclinada"], ["5", "⚡", "1 a 9", "Degrau inicial da flexão"], ["15", "🔥", "10 a 24", "Flexão firme, rumo ao diamante"], ["25", "🦾", "25 ou mais", "Empurrar avançado"]] },
     { k: "barraTeste", kicker: "Teste de fundamento · Puxar", q: "E barra fixa, você faz?", sub: "Define seu degrau de Puxar. Não ter barra não impede nada: o treino se adapta ao seu campo.", op: [["sem", "🙌", "Não tenho barra / nunca tentei", "Puxar começa na remada"], ["0", "🌱", "Tenho, mas ainda não subo", "Negativas e australianas"], ["3", "⚡", "Faço 1 a 5", "Barra em construção"], ["8", "🦾", "Faço 6 ou mais", "Puxar avançado"]] },
-    { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["barra", "🤸", "Em casa, com barra fixa"], ["halteres", "🏋️", "Em casa, com halteres"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"]] },
-    { k: "arsenal", kicker: "Seu arsenal", q: "O que você tem para treinar?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
-      op: [...(window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]), ["nada", "🙌", "Nada disso, só o corpo"]] },
+    { k: "local", kicker: "Campo de treino", q: "Onde você vai treinar?", op: [["casa", "🏠", "Em casa, sem equipamento"], ["casa-equipamentos", "🧰", "Em casa, com equipamentos"], ["academia", "🏢", "Na academia"], ["box", "⏱️", "Num box de CrossFit"], ["rua", "🌳", "Ao ar livre, correndo"], ["praca", "🏞️", "Na praça, com equipamentos"]] },
+    { k: "arsenal", kicker: "Seu arsenal", q: "Quais equipamentos você tem em casa?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
+      op: (window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]) },
     { k: "rotina", kicker: "Sua rotina", q: "Quanto tempo por semana?", sub: "Escolha o ritmo que você sustenta. Constância vence intensidade.", op: [["2x30", "🌱", "2x por semana · 30 min", "Começo leve e constante"], ["3x30", "📅", "3x por semana · 30 min", "O clássico que funciona"], ["3x45", "🔥", "3x por semana · 45 min", "Mais volume, mesmo ritmo"], ["4x45", "⚡", "4x por semana · 45 min", "Evolução acelerada"], ["5x60", "🦾", "5x por semana · 1 hora", "Modo quest diária"]] },
     { k: "obst", kicker: "Seus inimigos", q: "O que mais atrapalha o seu treino?", sub: "Pode marcar mais de um.", multi: true, op: [["tempo", "⏳", "Falta de tempo"], ["ritmo", "📉", "Começo e paro"], ["saber", "🤔", "Não sei o que fazer"], ["chato", "😴", "Enjoo do treino"], ["dor", "🩹", "Dor ou lesão"], ["nada", "✅", "Nada, só quero evoluir"]] },
   ];
-  const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || v || "—";
+  const LOCAL_LEGADO = { barra: "Em casa, com barra fixa", halteres: "Em casa, com halteres" };
+  const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || (k === "local" ? LOCAL_LEGADO[v] : null) || v || "—";
+  // Quiz antigo guardava o equipamento dentro do local. Ao refazer, vira o local novo
+  // e o item já entra marcado no arsenal, sem apagar o que a pessoa já tinha salvo.
+  const qzNormalizarLocal = (r) => {
+    if (r.local === "barra" || r.local === "halteres") {
+      const item = r.local;
+      r.local = "casa-equipamentos";
+      r.arsenal = [...new Set([...(Array.isArray(r.arsenal) ? r.arsenal.filter((x) => x !== "nada") : []), item])];
+    }
+    return r;
+  };
   // Nível derivado do teste real (flexões + barra), compatível com S.nivel e com o Coach
   const nivelDoTeste = (r) => {
     if (r.nivel && r.flexoes === undefined) return r.nivel; // quiz antigo salvo
@@ -9074,8 +9085,8 @@
     toast(`${nomeAuxiliar(k)} agora é seu mestre auxiliar. ⚔️`, 3500);
   });
   function trilhaSugerida(r) {
-    if (r.local === "academia" || r.local === "halteres" || r.objetivo === "massa") return "academia";
-    if (r.local === "barra" || r.objetivo === "forca") return "calistenia";
+    if (r.local === "academia" || r.local === "halteres" || (r.local === "casa-equipamentos" && (r.arsenal || []).includes("halteres")) || r.objetivo === "massa") return "academia";
+    if (r.local === "barra" || r.local === "praca" || r.objetivo === "forca") return "calistenia";
     return "hibrido";
   }
   // Local NÃO restringe trilha nem programa: quem treina na academia pode fazer o Treino do
@@ -9083,7 +9094,7 @@
   // o Coach e o arsenal.
   const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
   function quizPassos(modo, r) {
-    if (modo !== "onboarding") return [...QUIZ];
+    if (modo !== "onboarding") return QUIZ.filter((p) => p.k !== "arsenal" || r.local === "casa-equipamentos");
     // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
     const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
     const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"),
@@ -9093,7 +9104,7 @@
     // Auxiliar fora do quiz: sugestão na home após o 1º treino (auxiliarHome).
     ps.push(Q("flexoes"), Q("barraTeste"));
     if (r.trilha) ps.push(Q("local")); // todas as opções, sempre: local não trava caminho nenhum
-    if (r.trilha && ["casa", "barra", "halteres"].includes(r.local)) ps.push(Q("arsenal")); // arsenal detalhado só em casa
+    if (r.trilha && r.local === "casa-equipamentos") ps.push(Q("arsenal")); // equipamentos só depois de escolher casa com equipamentos
     ps.push(Q("rotina"));
     if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
@@ -9108,7 +9119,7 @@
   function quizRender() {
     const box = $("#quiz"); if (!box || !QZ) return;
     const ps = quizPassos(QZ.modo, QZ.r), p = ps[QZ.i];
-    if (p.k === "arsenal" && QZ.r.arsenal === undefined) QZ.r.arsenal = [...(INV_DO_LOCAL[QZ.r.local] || [])];
+    if (p.k === "arsenal") QZ.r.arsenal = [...new Set((Array.isArray(QZ.r.arsenal) ? QZ.r.arsenal : []).filter((x) => x !== "nada"))];
     const sel = QZ.r[p.k];
     const xp = QUIZ.filter((x) => !x.semXp && qzRespondida(QZ.r[x.k])).length * QZ_XP;
     const on = (v) => (p.multi ? (sel || []).includes(v) : sel === v);
@@ -9140,7 +9151,7 @@
   function startQuiz(modo) {
     const box = $("#quiz"); if (!box) return;
     evento("quiz_inicio", { modo });
-    QZ = { modo, i: 0, r: modo === "onboarding" ? {} : Object.fromEntries(QUIZ.map((p) => [p.k, S.quiz?.[p.k]]).filter(([, v]) => v !== undefined)), ocupado: false };
+    QZ = { modo, i: 0, r: modo === "onboarding" ? {} : qzNormalizarLocal(Object.fromEntries(QUIZ.map((p) => [p.k, S.quiz?.[p.k]]).filter(([, v]) => v !== undefined))), ocupado: false };
     quizRender();
     box.onsubmit = (e) => { if (e.target.closest("[data-qz-nome]")) { e.preventDefault(); box.querySelector("[data-qz-nome] .qz-ok")?.click(); } };
     box.onclick = (e) => {
@@ -9187,8 +9198,10 @@
     void box;
   }
   function quizFim() {
-    const r = QZ.r, modo = QZ.modo;
+    const r = qzNormalizarLocal(QZ.r), modo = QZ.modo;
     evento("quiz_fim", { modo });
+    if (r.local === "casa") r.arsenal = ["nada"];
+    else if (r.local !== "casa-equipamentos" && r.arsenal === undefined && Array.isArray(S.quiz?.arsenal)) r.arsenal = [...S.quiz.arsenal]; // trocar de local não apaga arsenal salvo
     rotinaDerivada(r); r.nivel = nivelDoTeste(r);
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
     if (modo === "onboarding") {
@@ -9200,8 +9213,8 @@
       escolherPrograma(at.prog);
       if (at.prog === "plano") S.inicio = keyOf(addDays(mondayOf(hoje), -((Number(r.semana) || 1) - 1) * 7));
     }
-    if (Array.isArray(r.arsenal) || r.local === "academia") { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
-      const base = (r.arsenal || []).filter((x) => x !== "nada"); if (r.local === "academia") base.push("passe");
+    if (["casa", "casa-equipamentos", "academia"].includes(r.local)) { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
+      const base = r.local === "academia" ? [...(Array.isArray(S.inventario) ? S.inventario.filter((id) => INV.ITENS.find((i) => i.id === id)?.eq) : []), "passe"] : (r.arsenal || []).filter((x) => x !== "nada");
       const suporte = Array.isArray(S.inventario) ? S.inventario.filter((id) => !INV.ITENS.find((i) => i.id === id)?.eq) : [];
       S.inventario = [...new Set([...base, ...suporte])];
     }
@@ -9219,15 +9232,15 @@
   /* Respostas do quiz que valem para a entrevista do Coach: só as que batem com uma opção dele (as outras ele pergunta) */
   const QZ_COACH = {
     hiper: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ massa: "Ganhar massa muscular", gordura: "Perder gordura", forca: "Ganhar força", saude: "Saúde e condicionamento" }[q.objetivo]),
-      dias: (q) => q.dias, tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]), local: (q) => ({ academia: "Academia completa", halteres: "Em casa com halteres" }[q.local]) },
+      dias: (q) => q.dias, tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]), local: (q) => q.local === "academia" ? "Academia completa" : q.local === "halteres" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("halteres")) ? "Em casa com halteres" : undefined },
     c21: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura", forca: "Ganhar força (primeira barra, mais flexões)", saude: "Condicionamento e saúde" }[q.objetivo]),
-      equipamento: (q) => ({ casa: "Só peso do corpo", barra: "Tenho barra fixa" }[q.local]), dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
+      equipamento: (q) => q.local === "casa" ? "Só peso do corpo" : q.local === "praca" || q.local === "barra" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("barra")) ? ((q.arsenal || []).includes("paralelas") || q.local === "praca" ? "Barra fixa e paralelas" : "Tenho barra fixa") : q.local === "casa-equipamentos" ? "Só peso do corpo" : undefined, dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
       tempo: (q) => ({ 20: "20 min", 30: "30 min", 45: "45 min", 60: "45 min" }[q.tempo]) },
     glad: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ massa: "Ganhar massa muscular", forca: "Ganhar força" }[q.objetivo]),
-      local: (q) => ({ academia: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa" }[q.local]),
-      equipamento: (q) => ({ halteres: "Halteres", casa: "Só peso do corpo", barra: "Barra fixa" }[q.local]),
+      local: (q) => ({ academia: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa", "casa-equipamentos": "Em casa" }[q.local]),
+      equipamento: (q) => { const a = q.arsenal || []; if (q.local === "casa") return "Só peso do corpo"; if (q.local === "halteres") return "Halteres"; if (q.local === "barra") return "Barra fixa"; if (q.local !== "casa-equipamentos") return undefined; return a.includes("halteres") && a.includes("barra") ? "Halteres e barra fixa" : a.includes("halteres") ? "Halteres" : a.includes("barra") ? "Barra fixa" : a.includes("elasticos") ? "Elástico" : "Só peso do corpo"; },
       dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]) },
-    run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura" }[q.objetivo]), forca: (q) => ({ academia: "Academia", halteres: "Em casa com halteres", casa: "Só peso do corpo", barra: "Barra fixa e peso do corpo" }[q.local]),
+    run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: (q) => ({ gordura: "Perder gordura" }[q.objetivo]), forca: (q) => q.local === "academia" ? "Academia" : q.local === "halteres" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("halteres")) ? "Em casa com halteres" : q.local === "casa" ? "Só peso do corpo" : q.local === "praca" || q.local === "barra" || (q.local === "casa-equipamentos" && (q.arsenal || []).includes("barra")) ? "Barra fixa e peso do corpo" : q.local === "casa-equipamentos" ? "Só peso do corpo" : undefined,
       dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
   };
   function preencherCoach(q) {
@@ -9269,6 +9282,7 @@
     if (q.local === "box") x.agi += 6;
     if (q.local === "rua") x.res += 4;
     if (q.local === "academia") x.for += 4;
+    if (q.local === "praca") { x.for += 2; x.agi += 2; }
     if ((q.obst || []).includes("ritmo")) x.dis -= 8;
     if (Number(q.dias) >= 5) x.dis += 4;
     return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, clampA(v)]));
@@ -9562,9 +9576,9 @@
   });
 
   const INV = window.FITAI_INVENTARIO || { ITENS: [], CATS: [], icone: () => "", liberados: () => 0 };
-  const INV_DO_LOCAL = { barra: ["barra"], halteres: ["halteres"], academia: ["passe"] };
+  const INV_DO_LOCAL = { barra: ["barra"], halteres: ["halteres"], academia: ["passe"], praca: ["barra", "paralelas"] };
   // Sem inventário salvo, parte do "onde você treina" do quiz (quem já usava o app não perde nada)
-  const inventario = () => (Array.isArray(S.inventario) ? S.inventario : INV_DO_LOCAL[S.quiz?.local] || []);
+  const inventario = () => (Array.isArray(S.inventario) ? S.inventario : S.quiz?.local === "casa-equipamentos" ? (S.quiz.arsenal || []).filter((x) => x !== "nada") : INV_DO_LOCAL[S.quiz?.local] || []);
   const invTem = (id) => inventario().includes(id);
   function invTrocar(id) {
     const a = inventario().filter((x) => x !== id);
