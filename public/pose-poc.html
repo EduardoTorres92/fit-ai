@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Nexus Quest · POC MediaPipe (só dono)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0b1020; color: #eef2ff; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 1.25rem; margin: 8px 0 4px; }
+  .sub { color: #aab6d8; margin: 0 0 16px; font-size: .92rem; }
+  .palco { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #05070f; border: 1px solid #26325e; border-radius: 16px; overflow: hidden; }
+  .palco video, .palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  body.espelho .palco video, body.espelho .palco canvas { transform: scaleX(-1); }
+  .placar { display: flex; gap: 12px; align-items: stretch; margin: 14px 0; }
+  .placar .reps { flex: 1; text-align: center; background: #141c3a; border: 1px solid #26325e; border-radius: 16px; padding: 10px; }
+  .placar .reps strong { display: block; font-size: 3.2rem; line-height: 1; color: #ffd76a; }
+  .placar .reps span, .placar .lado span { color: #aab6d8; font-size: .82rem; }
+  .placar .lado { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .placar .lado div { flex: 1; background: #141c3a; border: 1px solid #26325e; border-radius: 16px; padding: 8px 12px; }
+  .placar .lado b { display: block; font-size: 1.05rem; }
+  .seg { display: flex; gap: 8px; margin: 0 0 12px; }
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid #33427c; background: #1a2450; color: #eef2ff; padding: 12px 16px; }
+  button.on { background: #2f6bff; border-color: #2f6bff; font-weight: 700; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .seg button { flex: 1; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  #ligar { background: #2f6bff; border-color: #2f6bff; font-weight: 700; flex: 1; }
+  #parar { background: #b91c1c; border-color: #b91c1c; font-weight: 700; flex: 1; }
+  #status { min-height: 1.4em; color: #cdd7f5; }
+  #alerta { min-height: 1.4em; color: #ffb454; font-weight: 600; }
+  #dica { color: #aab6d8; font-size: .92rem; }
+  .voltar { color: #8fb3ff; text-decoration: none; font-size: .92rem; }
+  #bloqueado { background: #141c3a; border: 1px solid #26325e; border-radius: 16px; padding: 20px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="app.html#/perfil">← voltar ao app</a>
+  <h1>📷 POC MediaPipe Pose</h1>
+  <p class="sub">Teste só da conta do dono. A análise roda no seu aparelho: nenhum frame é gravado nem enviado.</p>
+
+  <section id="bloqueado" hidden>
+    <h2>🔒 Só para a conta do dono</h2>
+    <p>Esta POC só abre logado na conta do dono do Nexus Quest, fora do modo visitante e fora da visão “como usuário comum”. A câmera não foi ligada.</p>
+    <p><a class="voltar" href="app.html#/login">Ir para o login</a></p>
+  </section>
+
+  <section id="poc" hidden>
+    <div class="seg" role="tablist" aria-label="Exercício">
+      <button type="button" data-ex="agachamento" class="on">🏋️ Agachamento</button>
+      <button type="button" data-ex="flexao">💪 Flexão</button>
+    </div>
+
+    <div class="palco">
+      <video id="cam" playsinline muted></video>
+      <canvas id="esqueleto"></canvas>
+    </div>
+
+    <div class="placar">
+      <div class="reps"><strong id="reps">0</strong><span>repetições</span></div>
+      <div class="lado">
+        <div><span>fase</span><b id="fase">topo</b></div>
+        <div><span>ângulo</span><b id="angulo">—</b></div>
+      </div>
+    </div>
+
+    <p id="status">Câmera desligada. Escolhe o exercício e liga.</p>
+    <p id="alerta" aria-live="polite"></p>
+    <p id="dica"></p>
+
+    <div class="acoes">
+      <button type="button" id="ligar">Ligar câmera</button>
+      <button type="button" id="parar" hidden>Desligar câmera</button>
+      <button type="button" id="trocar-cam" hidden>Trocar câmera</button>
+      <button type="button" id="zerar">Zerar reps</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="pose-poc.js"></script>
+</body>
+</html>
