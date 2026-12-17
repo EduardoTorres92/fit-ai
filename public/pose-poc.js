@@ -1,7 +1,7 @@
 // POC MediaPipe Pose — só para a conta do dono (Eduardo). Tudo roda no aparelho:
 // nenhum frame é gravado nem enviado. A câmera só liga após o clique em "Ligar câmera"
 // e somente se o estado local do app marcar esta conta como dona (S.dono), fora do
-// modo visitante e fora da visão "como usuário comum".
+// modo visitante. A visão "como usuário comum" não bloqueia: é simulação de UI, não segurança.
 const MP_VER = "0.10.14";
 const MP_ESM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/+esm`;
 const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`;
@@ -96,13 +96,13 @@ export function criarContador(ex) {
   };
 }
 
-// Gate do dono: mesmo critério do app (S.dono, sem "ver como usuário comum"),
+// Gate do dono: S.dono logado (a visão "como usuário comum" não bloqueia o teste),
 // lido do estado local da conta — o modo visitante usa outra chave e não passa.
 export function ehDono(storage) {
   try {
     if (storage.getItem("fitai-modo-visitante") === "1") return false;
     const S = JSON.parse(storage.getItem("fitai-state-v1") || "null");
-    return !!(S && S.logado && S.dono && !S.verComoMembro);
+    return !!(S && S.logado && S.dono);
   } catch { return false; }
 }
 
