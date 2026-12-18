@@ -8198,9 +8198,12 @@
     recruta: { nome: "Desafio do Goblin", sub: "7 dias · sem academia", titulo: "Recruta Forjado", bonus: 100, maxRot: "flexões",
       chefe: { nome: "Goblin da Taverna", ic: "👺", img: "assets/chefes/jornada/goblin-taverna-rosto.webp" },
       fases: [
-        { nome: "Taverna", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]] },
-        { nome: "Dungeon", dias: [3, 4, 5], xp: 45, itens: [["flex", "💪", "3×12 flexões"], ["agach", "🦵", "3×20 agachamentos"], ["abd", "🔥", "3×10 abdominais"], ["prancha", "🧱", "45 s de prancha"]] },
-        { nome: "Arena", dias: [6, 7], xp: 60, chefe: true, itens: [["max", "💪", "Flexões seguidas (máx.)", true], ["agach", "🦵", "100 agachamentos no total"], ["prancha", "🧱", "1 min de prancha"]] },
+        { nome: "Taverna", dias: [1, 2], xp: 30, itens: [["flex", "💪", "20 flexões"], ["agach", "🦵", "30 agachamentos"], ["prancha", "🧱", "30 s de prancha"]],
+          vol: { flex: { reps: 20 }, agach: { reps: 30 }, prancha: { s: 30 } } },
+        { nome: "Dungeon", dias: [3, 4, 5], xp: 45, itens: [["flex", "💪", "3×12 flexões"], ["agach", "🦵", "3×20 agachamentos"], ["abd", "🔥", "3×10 abdominais"], ["prancha", "🧱", "45 s de prancha"]],
+          vol: { flex: { reps: 36 }, agach: { reps: 60 }, prancha: { s: 45 } } },
+        { nome: "Arena", dias: [6, 7], xp: 60, chefe: true, itens: [["max", "💪", "Flexões seguidas (máx.)", true], ["agach", "🦵", "100 agachamentos no total"], ["prancha", "🧱", "1 min de prancha"]],
+          vol: { agach: { reps: 100 }, prancha: { s: 60 } } },
       ] },
     kobold: { nome: "Desafio do Kobold", sub: "7 dias · sem academia · mais pesado", titulo: "Caçador de Kobolds", bonus: 150, requer: "recruta",
       capa: "assets/chefes/jornada/kobold.webp", maxNome: "burpee", maxRot: "burpees",
@@ -8424,9 +8427,22 @@
       <div class="d7-dupla d7-espera"><span class="qz-kicker">Convite enviado</span><div class="d7-cv-top">${avatar(pfDe(S.d7.dupla), 44)}<p>Esperando <b>${d7Nome(S.d7.dupla)}</b> aceitar. Vocês começam juntos no dia do aceite.</p></div>
         <button class="lnk-btn" data-d7-cancelar>Cancelar convite</button></div></section>`;
     const f = e.fase, reg = e.reg, hp = f.chefe ? (e.fim ? 0 : S.d7.dias[5]?.em ? 50 : 100) : null;
+    // Câmera anti-roubo (MediaPipe, só dono por enquanto): rep só conta com amplitude
+    // completa validada; ao bater a meta o item fecha sozinho (reg.cam guarda a prova).
+    const camBtn = (k, meta) => S.dono && !travaItem(k) ? `<a href="pose-poc.html?boss=${D.k}&dia=${e.dia}&item=${k}&meta=${meta}" style="flex:none;padding:8px 10px;border-radius:10px;background:#2f6bff;color:#fff;font-weight:700;font-size:.82rem" title="Validar com a câmera: só conta rep com amplitude completa">📷 Validar</a>` : "";
+    const travaItem = (k) => e.hojeOk || e.fim || (k === "max" ? reg.max > 0 : !!reg.ok?.[k]);
+    const camSelo = (k, meta) => { const c = reg.cam?.[k]; if (!c) return "";
+      return c.fechou ? `<br><small>📷 validado pela câmera${c.recusadas ? ` · ${c.recusadas} rep(s) roubada(s) recusada(s)` : ""}</small>`
+        : `<br><small>📷 ${c.reps || 0}${meta ? `/${meta}` : ""} validado(s) — continua de onde parou</small>`; };
     const itens = f.itens.map(([k, ic, nome, num]) => { const ok = num ? reg.max > 0 : !!reg.ok?.[k], trava = e.hojeOk || e.fim;
-      return num ? `<div class="d7-item${ok ? " on" : ""}"><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}</span>${trava ? `<b>${reg.max || 0}</b>` : `<input type="number" inputmode="numeric" min="1" max="300" class="d7-num" data-d7-max placeholder="reps" value="${reg.max || ""}"><button class="btn btn-outline d7-ok" data-d7-max-ok>OK</button>`}</div>`
-        : `<button class="d7-item${ok ? " on" : ""}" data-d7-item="${k}" ${trava ? "disabled" : ""}><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}</span></button>`; }).join("");
+      const meta = num ? 0 : (f.vol?.[k]?.reps || f.vol?.[k]?.s || 0);
+      const cam = ["flex", "agach", "burpee", "prancha"].includes(k) || num ? camBtn(k, meta) : "";
+      return num ? `<div class="d7-item${ok ? " on" : ""}"><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}${camSelo(k, meta)}</span>${trava ? `<b>${reg.max || 0}</b>` : `<input type="number" inputmode="numeric" min="1" max="300" class="d7-num" data-d7-max placeholder="reps" value="${reg.max || ""}"><button class="btn btn-outline d7-ok" data-d7-max-ok>OK</button>${cam}`}</div>`
+        : `<div class="d7-item${ok ? " on" : ""}"><button data-d7-item="${k}" ${trava ? "disabled" : ""} style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;color:inherit;font:inherit"><span class="d7-ck">${ok ? "✓" : ic}</span><span class="d7-nm">${esc(nome)}${camSelo(k, meta)}</span></button>${cam}</div>`; }).join("");
+    // Voltou da câmera com todos os itens fechados: o dia fecha hoje (a câmera é de hoje,
+    // sem perguntar hoje/ontem). Uma vez por abertura da tela.
+    if (S.dono && !e.hojeOk && !e.fim && f.itens.every(([k, , , num]) => num ? reg.max > 0 : reg.ok?.[k]) && f.itens.some(([k]) => reg.cam?.[k]?.fechou))
+      setTimeout(() => { const e2 = d7Estado(); if (e2 && !e2.hojeOk && !e2.fim && e2.dia === e.dia) d7FecharEm(hojeKey, e.dia); }, 350);
     const recMax = Math.max(0, ...S.d7.dias.map((x) => x?.max || 0)), feitoD = d7Concluido(D.k), seg = d7Seguinte(D.k);
     const segBl = seg ? d7Bloqueio(seg.k) : "";
     const proxBtn = e.fim && seg ? `<div class="d7-prox">${seg.chefe.img ? `<img src="${seg.chefe.img}" alt="">` : `<span class="d7-ic">${segBl ? "🔒" : seg.chefe.ic}</span>`}<div><span class="qz-kicker">${segBl ? "Próximo desafio" : "Próximo desafio desbloqueado"}</span><b>${esc(seg.nome)}</b><small>${segBl ? esc(segBl) : `${esc(seg.sub)} · +${seg.bonus} XP de bônus e o título ${esc(seg.titulo)}`}</small></div></div>
