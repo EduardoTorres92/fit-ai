@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Nexus Quest · POC MediaPipe (só dono)</title>
+<title>Nexus Quest · Coach com câmera (só dono)</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -35,13 +35,20 @@
   #dica { color: #aab6d8; font-size: .92rem; }
   .voltar { color: #8fb3ff; text-decoration: none; font-size: .92rem; }
   #bloqueado { background: #141c3a; border: 1px solid #26325e; border-radius: 16px; padding: 20px; margin-top: 24px; }
+  #coach { background: #141c3a; border: 1px solid #2f6bff; border-radius: 14px; padding: 12px 14px; font-weight: 600; min-height: 1.4em; }
+  #recusadas { color: #ffb454; min-height: 1.2em; font-size: .9rem; }
+  .meta-barra { height: 10px; background: #141c3a; border: 1px solid #26325e; border-radius: 99px; overflow: hidden; margin: 4px 0 12px; }
+  #barra-meta { height: 100%; width: 0%; background: #4ee39b; transition: width .3s; }
+  #meta { font-weight: 800; color: #4ee39b; }
+  #voltar-desafio { display: block; text-align: center; background: #2f6bff; color: #fff; font-weight: 800; border-radius: 12px; padding: 14px; margin-top: 12px; text-decoration: none; }
+  #encerrar-max { background: #b91c1c; border-color: #b91c1c; font-weight: 700; flex: 1; }
 </style>
 </head>
 <body>
 <main>
   <a class="voltar" href="app.html#/perfil">← voltar ao app</a>
-  <h1>📷 POC MediaPipe Pose</h1>
-  <p class="sub">Teste só da conta do dono. A análise roda no seu aparelho: nenhum frame é gravado nem enviado.</p>
+  <h1 id="titulo">📷 POC MediaPipe Pose</h1>
+  <p class="sub" id="subtitulo">Teste só da conta do dono. A análise roda no seu aparelho: nenhum frame é gravado nem enviado.</p>
 
   <section id="bloqueado" hidden>
     <h2>🔒 Só para a conta do dono</h2>
@@ -53,6 +60,8 @@
     <div class="seg" role="tablist" aria-label="Exercício">
       <button type="button" data-ex="agachamento" class="on">🏋️ Agachamento</button>
       <button type="button" data-ex="flexao">💪 Flexão</button>
+      <button type="button" data-ex="burpee">🔥 Burpee</button>
+      <button type="button" data-ex="prancha">🧱 Prancha</button>
     </div>
 
     <div class="palco">
@@ -68,6 +77,10 @@
       </div>
     </div>
 
+    <p id="coach" aria-live="polite">🎙️ Coach: liga a câmera que eu conto só rep limpa.</p>
+    <p>Meta: <span id="meta">—</span></p>
+    <div class="meta-barra"><div id="barra-meta"></div></div>
+    <p id="recusadas" aria-live="polite"></p>
     <p id="status">Câmera desligada. Escolhe o exercício e liga.</p>
     <p id="alerta" aria-live="polite"></p>
     <p id="dica"></p>
@@ -77,7 +90,10 @@
       <button type="button" id="parar" hidden>Desligar câmera</button>
       <button type="button" id="trocar-cam" hidden>Trocar câmera</button>
       <button type="button" id="zerar">Zerar reps</button>
+      <button type="button" id="voz">🔊 Voz do Coach: ligada</button>
+      <button type="button" id="encerrar-max" hidden>Encerrar e registrar máximo</button>
     </div>
+    <a id="voltar-desafio" href="app.html#/recruta" hidden>⚔️ Voltar pro desafio</a>
   </section>
 </main>
 <script type="module" src="pose-poc.js"></script>
