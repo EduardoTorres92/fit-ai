@@ -550,7 +550,8 @@
     if (!tab) return;
     tabAtual = tab;
     const on = enxAba(tab), ic = (n, c) => (window.CircularNav ? window.CircularNav.icone(n, c) : "");
-    const links = (cls, icCls) => ENX_ABAS().map((x) => `<a href="${x.href}" class="${cls}${x.k === on ? " on" : ""}"${x.k === on ? ' aria-current="page"' : ""}>${ic(x.icon, icCls)}<span>${x.nome}</span></a>`).join("");
+    const cgN = cgPendentesN();
+    const links = (cls, icCls) => ENX_ABAS().map((x) => `<a href="${x.href}" class="${cls}${x.k === on ? " on" : ""}"${x.k === on ? ' aria-current="page"' : ""}>${ic(x.icon, icCls)}<span>${x.nome}</span>${x.k === "guilda" && cgN ? `<i class="enx-bdg" aria-label="${cgN} convite(s) de desafio esperando">${cgN > 9 ? "9+" : cgN}</i>` : ""}</a>`).join("");
     tb.innerHTML = `<div class="enx-abas">${links("enx-aba", "enx-ic")}</div>
       <button type="button" class="tb-ai enx-sensei" data-open-chat aria-label="Falar com o Sensei"><img src="assets/sparkles-white.svg" width="24" height="24" alt=""></button>`;
     $("#sb-links").innerHTML = links("sb-link", "sb-ic");
@@ -825,7 +826,7 @@
         ${parado ? `<p class="note retomada ac-pad"><b>Voltou? 💪 Protocolo de retomada:</b> nem do zero, nem do máximo. Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
         ${acampTrilhas()}
         <div class="section ac-extras">
-          ${d7Convites()[0] ? d7Home() : ""}
+          ${d7Convites()[0] || cgRecebidos()[0] ? d7Home() : ""}
           ${grupoHome()}
           ${desafioHome()}
           ${pesagemPendente() ? `<details class="ac-linha ac-det"><summary><span class="ac-li-ic">⚖️</span><span><b>Pesagem da semana</b><small>Anote o peso e veja a evolução · +${XP.pesagem} XP</small></span><em>Anotar</em></summary><div class="ac-pz">${pesagemForm(true)}</div></details>` : ""}
@@ -4270,6 +4271,8 @@
     if (Number(c.nivel_xp) > (S.nivelPiso || 1)) S.nivelPiso = Math.min(NIVEL_MAX, Math.round(Number(c.nivel_xp)));
     if (c.arte && !S.arte) S.arte = c.arte;
     if (c.d7) S.d7 = mesclarD7(S.d7, c.d7);
+    if (Array.isArray(c.cgEnviados)) { const tem = new Set((S.cgEnviados || []).map((x) => `${x.para}:${x.em}:${x.k}`)); S.cgEnviados = [...(S.cgEnviados || []), ...c.cgEnviados.filter((x) => x && !tem.has(`${x.para}:${x.em}:${x.k}`))].slice(-40); }
+    if (c.cgResp && typeof c.cgResp === "object") S.cgResp = { ...c.cgResp, ...(S.cgResp || {}) };
     if (c.desafio3km && (c.desafio3km.dias?.length || 0) > (S.desafio3km?.dias?.length || 0)) S.desafio3km = c.desafio3km;
     if (c.desafio3kmFeito && !S.desafio3kmFeito) S.desafio3kmFeito = c.desafio3kmFeito;
     if (c.d7Feito && (!S.d7Feito || (Number(c.d7Feito.xp) || 0) > (Number(S.d7Feito.xp) || 0))) S.d7Feito = c.d7Feito;
@@ -4372,7 +4375,7 @@
       let cfgServidor = null;
       try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
       mesclarConfigConta(cfgServidor || {}); // mesmo sem config no servidor: sanitiza tier inválido local antes de subir
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, cgEnviados: S.cgEnviados || null, cgResp: S.cgResp || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
       // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
       // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
       if (Number(cfgServidor?.xp) > cfg.xp) { cfg.xp = Number(cfgServidor.xp); cfg.nivel_xp = Math.max(cfg.nivel_xp || 1, Number(cfgServidor.nivel_xp) || 1); }
@@ -5494,6 +5497,7 @@
     } catch (e) { console.error("grupos", e); G.erro = true; G.carregadoEm = Date.now(); if (!G.grupos) G.grupos = []; }
     G.carregando = false;
     if (/^#\/(grupo|home|recruta)/.test(location.hash)) render();
+    if (tabAtual) setToolbar(tabAtual);
     if (!G.erro) { setTimeout(d7PopupConvite, 700); setTimeout(cgChecar, 1500); }
   }
   async function carregarGrupo(id) {
@@ -5667,6 +5671,7 @@
       <div class="note-box"><p><b>Treinar junto rende mais.</b> Crie uma guilda e mande o convite no WhatsApp, ou entre com o código que um amigo te mandou.</p></div>
       <div class="row2" style="margin-top:12px"><button class="btn btn-blue" id="g-criar">Criar guilda</button><button class="btn btn-outline" id="g-codigo">Tenho um código</button></div>
       </div></section>`;
+    if (p1 === "desafiar") return telaDesafiarGuilda();
     if (p1 === "mural") return telaMural();
     if (p1 === "missoes") { if (p2 && p2 !== G.sel && G.grupos.some((x) => x.id === p2)) { G.sel = p2; G.carregadoEm = 0; carregarGrupos(true); } return telaProcura(); }
     const g = grupoSel(), rows = linhasGrupo(), kp = kpis(noPeriodo(rows, G.periodo));
@@ -5690,6 +5695,7 @@
         </div>
       </div>
       ${tavMissao(g)}
+      ${cgCardGuilda()}
       ${cgMissaoHtml(g)}
       ${cfGuildaWodCard()}
       ${rankingSemanaHtml()}
@@ -5815,7 +5821,7 @@
         </div>
         ${E ? `<p class="mb-lema">${E.titulo} <b>${esc(E.mestre)}</b> · ${esc(E.lema)}</p>` : ""}
       </div>
-      ${!eu && uid ? (d7Ocupado() ? "" : `<button class="btn btn-blue mb-desafiar" data-d7-convidar="${id}">⚔️ Desafiar ${nome1} no ${esc((S.d7 && !S.d7.fim ? d7Def(S.d7) : d7Proximo()).nome)}</button>`) : ""}
+      ${!eu && uid && d7Ids().includes(id) ? cgBotaoMembro(id, nome1) : ""}
       <div class="ac-card">
         <p class="ac-k">⚡ Esta semana <span>${pos ? `${pos}º de ${rk.length} no ranking` : ""}</span></p>
         <div class="ac-pront">
@@ -8331,7 +8337,7 @@
   function d7PopupConvite() {
     if (!uid || document.getElementById("dupla-pop") || location.hash.startsWith("#/recruta")) return;
     const id = d7Convites().find((x) => { try { return sessionStorage.getItem(`nexus-quest-pop-${x}-${d7Cfg(x).d7?.convidou}`) !== "1"; } catch { return true; } });
-    if (!id) return;
+    if (!id) { cgPopupConvite(); return; }
     try { sessionStorage.setItem(`nexus-quest-pop-${id}-${d7Cfg(id).d7?.convidou}`, "1"); } catch {}
     const D = d7DoConvite(id), trava = d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7BloqueioConvite(id), dl = document.createElement("dialog");
     dl.id = "dupla-pop"; dl.className = "dupla-pop";
@@ -8358,6 +8364,196 @@
     return d7Ids().filter((id) => { const o = d7Cfg(id).d7; return id !== uid && o?.espera && o.dupla === uid && !o.fim && S.d7Recusa?.[id] !== o.convidou && !(S.d7?.dupla === id && !S.d7.espera && S.d7.ini >= o.convidou); });
   }
   const d7Ocupado = () => !!(S.d7 && !S.d7.fim && (d7Feitos(S.d7) > 0 || S.d7.espera));
+  /* ---------- Desafiar a guilda ----------
+     Além da dupla (um contra um, mesmo desafio), dá para desafiar uma ou mais pessoas
+     da guilda para o desafio de 7 dias que está disponível PARA CADA UMA (pré-requisito
+     concluído, nível mínimo e não estar em outro desafio). Quem aceita começa o desafio
+     dela hoje, sozinha; quem desafiou acompanha o estado (aguardando/aceito/recusado/
+     expirado/concluído). Convites moram no config sincronizado, igual à dupla:
+     S.cgEnviados = [{ para, k, em }] no perfil de quem desafia e
+     S.cgResp = { "<de>:<em>": { r: "aceito"|"recusado", em } } no de quem recebe.
+     O aviso no celular vai pelo /api/dupla (push + Telegram), que confere no servidor
+     a disponibilidade dela e barra duplicado ativo; sem push, o convite aparece no app
+     (card na home, badge na aba Guilda, pop-up ao abrir). Convite vale 7 dias. */
+  const CG_VALIDADE = 7, CG_MAX = 10;
+  const cgExpirado = (em) => !d7DataOk(em) || keyOf(addDays(parseKey(em), CG_VALIDADE)) < hojeKey;
+  // Desafio disponível para uma pessoa, pelo config sincronizado dela (mesma regra do servidor)
+  function cgDisponivel(c = {}) {
+    const d = c?.d7;
+    if (d && !d.fim && d7Feitos(d) < 7) { const atual = d7Def(d);
+      return { k: null, motivo: d.espera ? "convite de dupla pendente" : `já está no ${atual.nome} · dia ${Math.min(7, d7Feitos(d) + 1)} de 7` }; }
+    const prox = Object.values(D7).find((x) => (!x.requer || d7Concluido(x.requer, c)) && !d7Concluido(x.k, c));
+    if (!prox) return { k: null, motivo: "já concluiu todos os desafios 🏆" };
+    if (prox.nivelMin && (Number(c?.nivel_xp) || 1) < prox.nivelMin)
+      return { k: null, motivo: `${prox.nome} pede nível ${prox.nivelMin} · está no nível ${Number(c?.nivel_xp) || 1}` };
+    return { k: prox.k, D: prox };
+  }
+  // Meu convite ainda aguardando resposta desta pessoa (não dá para desafiar de novo)
+  const cgMeuPendente = (id) => (S.cgEnviados || []).find((x) => x.para === id && D7[x.k] && !cgExpirado(x.em) && !d7Cfg(id).cgResp?.[`${uid}:${x.em}`]);
+  // Convites que chegaram para mim e ainda esperam resposta
+  function cgRecebidos() {
+    if (!uid) return [];
+    return d7Ids().flatMap((de) => (d7Cfg(de).cgEnviados || [])
+      .filter((x) => x?.para === uid && D7[x.k] && !cgExpirado(x.em) && !S.cgResp?.[`${de}:${x.em}`]
+        && !(S.d7 && (S.d7.k || "recruta") === x.k && S.d7.ini && S.d7.ini >= x.em))
+      .map((x) => ({ de, k: x.k, em: x.em })));
+  }
+  const cgPendentesN = () => { try { return cgRecebidos().length + d7Convites().length; } catch { return 0; } };
+  // Estado de um convite que eu enviei (resposta dela ou ela já ter começado/concluído)
+  function cgEstado(x) {
+    const resp = d7Cfg(x.para).cgResp?.[`${uid}:${x.em}`]?.r;
+    if (resp === "aceito" || resp === "recusado") return resp;
+    const d = d7Cfg(x.para).d7;
+    if (d && (d.k || "recruta") === x.k && d.ini && d.ini >= x.em) return d.fim || d7Feitos(d) >= 7 ? "concluido" : "aceito";
+    return cgExpirado(x.em) ? "expirado" : "aguardando";
+  }
+  const CG_ESTADO = { aguardando: "⏳ aguardando resposta", aceito: "⚔️ aceitou", recusado: "recusou", expirado: "expirado", concluido: "🏆 concluiu" };
+  // Aviso pelo servidor (push + Telegram); devolve a resposta para saber se chegou no celular
+  async function cgAvisar(para, tipo, k) {
+    try {
+      const tk = await tokenSB(); if (!tk) return null;
+      const r = await fetch("/api/dupla", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tk}` }, body: JSON.stringify({ para, tipo, k, desafio: D7[k]?.nome }) });
+      return { status: r.status, corpo: await r.json().catch(() => ({})) };
+    } catch { return null; }
+  }
+  const CG_SEL = new Set();
+  let cgEnviando = false;
+  // Desafia cada pessoa selecionada para o desafio disponível dela. O servidor confere
+  // disponibilidade e duplicado antes de notificar; só registra o convite que ele aceitou.
+  async function cgEnviar(ids) {
+    if (cgEnviando || !uid) return;
+    const alvos = [...new Set(ids)].filter((id) => id !== uid && d7Ids().includes(id)).slice(0, CG_MAX);
+    if (!alvos.length) return;
+    cgEnviando = true; render();
+    let enviados = 0, noCelular = 0; const falhas = [];
+    for (const id of alvos) {
+      const nome = (pfDe(id)?.nome || "Atleta").split(" ")[0], disp = cgDisponivel(d7Cfg(id));
+      if (!disp.k) { falhas.push(`${nome}: ${disp.motivo}`); continue; }
+      if (cgMeuPendente(id)) { falhas.push(`${nome}: já tem convite seu aguardando`); continue; }
+      const r = await cgAvisar(id, "desafio", disp.k);
+      if (r?.status === 200 && r.corpo?.ok) {
+        S.cgEnviados = [...(S.cgEnviados || []), { para: id, k: disp.k, em: hojeKey }];
+        enviados++; if (r.corpo.push > 0 || r.corpo.telegram) noCelular++;
+      } else if (r?.corpo?.erro === "duplicado") falhas.push(`${nome}: já tem convite seu aguardando`);
+      else if (r?.corpo?.erro === "indisponivel") falhas.push(`${nome}: ${r.corpo.motivo || "desafio indisponível agora"}`);
+      else if (r?.corpo?.erro === "limite") falhas.push(`${nome}: limite de avisos de hoje`);
+      else falhas.push(`${nome}: não consegui enviar agora`);
+    }
+    if (enviados) {
+      const corte = keyOf(addDays(hoje, -60));
+      S.cgEnviados = S.cgEnviados.filter((x) => x.em >= corte).slice(-40);
+      save(); await sincronizar().catch(() => {});
+      autoPost(`cg:${hojeKey}:${alvos.join(",")}`, `⚔️ Desafiei ${alvos.map((id) => (pfDe(id)?.nome || "").split(" ")[0]).join(", ")} para o desafio de 7 dias da guilda!`);
+    }
+    cgEnviando = false; CG_SEL.clear();
+    toast(enviados
+      ? `Desafio enviado para ${enviados} ${enviados === 1 ? "pessoa" : "pessoas"} ⚔️ ${noCelular ? `${noCelular} avisada(s) no celular; o resto vê no app.` : "O convite aparece no app quando abrirem."}${falhas.length ? ` Não foi: ${falhas.join("; ")}.` : ""}`
+      : `Nenhum desafio enviado. ${falhas.join("; ")}.`, 5200);
+    if (location.hash !== "#/grupo/desafiar") location.hash = "#/grupo/desafiar"; else render();
+  }
+  // Aceitar começa o desafio hoje (sozinho, XP pelas regras de sempre); recusar só registra
+  function cgResponder(de, em, k, aceitou) {
+    const D = D7[k]; if (!D || !uid) return;
+    if (aceitou) {
+      if (d7Ocupado()) { toast("Termine o seu desafio atual para aceitar."); return; }
+      const bl = d7Bloqueio(k); if (bl) { toast(`🔒 ${bl}`); return; }
+    }
+    S.cgResp = { ...(S.cgResp || {}), [`${de}:${em}`]: { r: aceitou ? "aceito" : "recusado", em: hojeKey } };
+    if (aceitou) S.d7 = d7Novo({ k });
+    save(); sincronizar().catch(() => {});
+    cgAvisar(de, aceitou ? "desafio_aceitou" : "desafio_recusou", k);
+    if (aceitou) { toast(`⚔️ Desafio aceito! ${D.nome} começa hoje.`); location.hash = "#/recruta"; }
+    render();
+  }
+  const cgRecebidoHtml = (cv) => {
+    const D = D7[cv.k], trava = d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7Bloqueio(cv.k);
+    const ref = `${cv.de}|${cv.em}|${cv.k}`;
+    return `<div class="d7-dupla d7-convite"><span class="qz-kicker">⚔️ Você foi desafiado</span>
+      <div class="d7-cv-top">${avatar(pfDe(cv.de), 44)}<p><b>${d7Nome(cv.de)}</b> te desafiou para o <b>${esc(D.nome)}</b> (${esc(D.sub)}). Aceitando, você começa hoje: uma missão por dia, 7 dias.</p></div>
+      ${trava ? `<p class="note small">${esc(trava)}</p><div class="row2"><button class="btn btn-outline" data-cg-recusar="${ref}">Agora não</button></div>`
+        : `<div class="row2"><button class="btn btn-blue" data-cg-aceitar="${ref}">Aceitar ⚔️</button><button class="btn btn-outline" data-cg-recusar="${ref}">Agora não</button></div>`}</div>`;
+  };
+  // Pop-up do convite da guilda ao abrir o app (uma vez por abertura, até responder)
+  function cgPopupConvite() {
+    if (!uid || document.getElementById("dupla-pop") || location.hash.startsWith("#/recruta") || location.hash.startsWith("#/grupo/desafiar")) return;
+    const cv = cgRecebidos().find((x) => { try { return sessionStorage.getItem(`nexus-quest-pop-cg-${x.de}-${x.em}`) !== "1"; } catch { return true; } });
+    if (!cv) return;
+    try { sessionStorage.setItem(`nexus-quest-pop-cg-${cv.de}-${cv.em}`, "1"); } catch {}
+    const D = D7[cv.k], trava = d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7Bloqueio(cv.k), ref = `${cv.de}|${cv.em}|${cv.k}`, dl = document.createElement("dialog");
+    dl.id = "dupla-pop"; dl.className = "dupla-pop";
+    dl.innerHTML = `<div class="dp-arte"><img src="${A("dupla-desafio.webp")}" alt=""><span class="dp-av">${avatar(pfDe(cv.de), 64)}</span></div>
+      <div class="dp-txt"><span class="qz-kicker">⚔️ Desafio da guilda</span>
+        <h2>${d7Nome(cv.de)} te desafiou!</h2>
+        <p>${esc(D.nome)}: ${esc(D.sub)}. Uma missão por dia, sem equipamento. Aceitando, você começa hoje.</p>
+        ${trava ? `<p class="note small">${esc(trava)}</p><div class="dp-acoes"><button class="btn btn-blue" data-dp-fechar>Entendi</button></div>`
+          : `<div class="dp-acoes"><button class="btn btn-blue" data-cg-aceitar="${ref}" data-dp-fechar>Aceitar ⚔️</button><button class="btn btn-outline" data-cg-recusar="${ref}" data-dp-fechar>Agora não</button></div>`}
+        <button type="button" class="lnk-btn" data-dp-fechar>Ver depois</button>
+        ${avisosLigados() || !pushOk() ? "" : `<button type="button" class="lnk-btn dp-avisos" data-avisos-ligar>🔔 Me avisar no celular nos próximos desafios</button>`}
+      </div>`;
+    document.body.appendChild(dl);
+    dl.addEventListener("click", (e) => { if (e.target === dl || e.target.closest("[data-dp-fechar]")) { setTimeout(() => dl.remove(), 0); dl.close(); } });
+    dl.addEventListener("cancel", () => setTimeout(() => dl.remove(), 0));
+    dl.showModal();
+  }
+  // Card na Taverna (aba Guilda): entrada visível da função + badge de convites recebidos
+  function cgCardGuilda() {
+    const rec = cgRecebidos().length, agu = (S.cgEnviados || []).filter((x) => cgEstado(x) === "aguardando").length;
+    return `<a class="ac-card ac-prox tav-missao cg-card" href="#/grupo/desafiar">
+      <span class="tav-poster"><b>⚔️</b><small>DESAFIO</small></span>
+      <div><p class="ac-k dourado">Desafiar a guilda</p><b>Chame a galera pro boss</b><small>${rec ? `${rec} convite(s) esperando sua resposta` : agu ? `${agu} convite(s) seu(s) aguardando resposta` : "Escolha uma ou mais pessoas: cada uma recebe o desafio dela"}</small></div>
+      ${rec ? `<i class="tav-bdg cg-bdg">${rec > 9 ? "9+" : rec}</i>` : ""}
+      <span class="btn btn-blue ac-prox-btn">Desafiar</span></a>`;
+  }
+  // Botão no perfil de quem está na guilda: desafia para o desafio disponível dela
+  function cgBotaoMembro(id, nome1) {
+    const pend = cgMeuPendente(id);
+    if (pend) return `<p class="note small mb-desafiar-nota">⏳ Você já desafiou ${nome1} no ${esc(D7[pend.k].nome)} em ${ddmm(pend.em)} — aguardando resposta.</p>`;
+    const disp = cgDisponivel(d7Cfg(id));
+    if (!disp.k) return `<p class="note small mb-desafiar-nota">⚔️ ${esc(nome1)}: ${esc(disp.motivo)} — sem desafio para lançar agora.</p>`;
+    return `<button class="btn btn-blue mb-desafiar" data-cg-desafiar="${id}" ${cgEnviando ? "disabled" : ""}>⚔️ Desafiar ${nome1} no ${esc(disp.D.nome)}</button>`;
+  }
+  // Tela de desafiar: recebidos, seleção múltipla e acompanhamento dos enviados
+  function telaDesafiarGuilda() {
+    if (uid && (!G.grupos || Date.now() - G.carregadoEm > 30000)) carregarGrupos(true);
+    const recebidos = cgRecebidos(), ids = d7Ids();
+    const linhas = ids.map((id) => ({ id, disp: cgDisponivel(d7Cfg(id)), pend: cgMeuPendente(id) }))
+      .sort((a, b) => (!!b.disp.k && !b.pend) - (!!a.disp.k && !a.pend) || String(pfDe(a.id)?.nome || "").localeCompare(String(pfDe(b.id)?.nome || "")))
+      .map(({ id, disp, pend }) => { const pode = !!disp.k && !pend, sel = CG_SEL.has(id);
+        return `<label class="cg-linha${pode ? "" : " off"}${sel ? " sel" : ""}">
+          <input type="checkbox" data-cg-sel="${id}" ${sel ? "checked" : ""} ${pode ? "" : "disabled"} aria-label="Desafiar ${esc(pfDe(id)?.nome || "Atleta")}">
+          ${avatar(pfDe(id), 36)}
+          <span class="cg-nm"><b>${esc(pfDe(id)?.nome || "Atleta")}</b><small>${pend ? `⏳ convite enviado em ${ddmm(pend.em)} · aguardando resposta` : disp.k ? `⚔️ ${esc(disp.D.nome)} · ${esc(disp.D.sub)}` : esc(disp.motivo)}</small></span>
+          ${disp.k && !pend ? `<span class="cg-chefe">${d7ChefeIc(disp.D, "d7-fase-img")}</span>` : ""}
+        </label>`; }).join("");
+    const enviados = [...(S.cgEnviados || [])].reverse().slice(0, 15);
+    const enviadosHtml = enviados.length ? `<div class="tav-quadro"><p class="tav-q-k">Convites que você enviou</p>
+      <ul class="cg-enviados">${enviados.map((x) => `<li>${avatar(pfDe(x.para), 32)}<span><b>${esc((pfDe(x.para)?.nome || "Atleta").split(" ")[0])}</b><small>${esc(D7[x.k]?.nome || "Desafio")} · ${ddmm(x.em)}</small></span><em>${CG_ESTADO[cgEstado(x)]}</em></li>`).join("")}</ul></div>` : "";
+    return `<section class="screen has-toolbar acamp tav tav-pg">${tavHead("⚔️ Desafiar a guilda")}
+      ${recebidos.map(cgRecebidoHtml).join("")}
+      <div class="tav-quadro">
+        <p class="tav-q-k">Quem vai encarar o boss?</p>
+        <p class="note small">Marque uma ou mais pessoas. Cada uma recebe o desafio de 7 dias que está disponível <b>para ela</b> e é avisada no celular (notificação ou Telegram, se tiver ligado) e no app. O convite vale ${CG_VALIDADE} dias.</p>
+        ${ids.length ? `<div class="cg-lista">${linhas}</div>
+        <button class="btn btn-blue fc-btn grande" data-cg-enviar ${CG_SEL.size && !cgEnviando ? "" : "disabled"}>${cgEnviando ? "Enviando…" : CG_SEL.size ? `⚔️ Desafiar ${CG_SEL.size} ${CG_SEL.size === 1 ? "pessoa" : "pessoas"}` : "Marque quem você quer desafiar"}</button>
+        ${avisosCard()}`
+        : `<p class="note">Sua guilda ainda só tem você. Convide a galera para a guilda e depois lance o desafio.</p>`}
+      </div>
+      ${enviadosHtml}
+    </section>`;
+  }
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest?.("[data-cg-sel]"); if (!cb) return;
+    if (cb.checked && CG_SEL.size >= CG_MAX) { cb.checked = false; toast(`No máximo ${CG_MAX} pessoas por vez.`); return; }
+    CG_SEL[cb.checked ? "add" : "delete"](cb.dataset.cgSel); render();
+  });
+  document.addEventListener("click", (e) => {
+    const um = e.target.closest?.("[data-cg-desafiar]"); if (um) { cgEnviar([um.dataset.cgDesafiar]); return; }
+    if (e.target.closest?.("[data-cg-enviar]")) { cgEnviar([...CG_SEL]); return; }
+    const ac = e.target.closest?.("[data-cg-aceitar]"), rc = e.target.closest?.("[data-cg-recusar]");
+    const ref = (ac || rc)?.dataset[ac ? "cgAceitar" : "cgRecusar"];
+    if (ref) { const [de, em, k] = ref.split("|"); cgResponder(de, em, k, !!ac); }
+  });
+
   // Quem convidou: quando a dupla aceita (ou recusa), a largada (ou o cancelamento) chega pelo perfil dela
   function d7SyncDupla() {
     const d = S.d7; if (!d?.espera || !d.dupla || !pfDe(d.dupla)) return;
@@ -8377,6 +8573,8 @@
     d7SyncDupla();
     const cv = d7Convites()[0];
     if (cv) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cv)} te chamou</b><small>${esc(d7DoConvite(cv).nome)} em dupla · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
+    const cg = cgRecebidos()[0];
+    if (cg) return `<a class="tp-home d7-home d7-conv" href="#/recruta"><span class="d7-ic">⚔️</span><span><b>${d7Nome(cg.de)} te desafiou</b><small>${esc(D7[cg.k].nome)} · toque para responder</small></span><strong class="d7-go">Ver ›</strong></a>`;
     const e0 = d7Estado(), prox = d7Proximo();
     // Concluiu e o próximo desafio foi liberado: a home passa a oferecer o próximo
     const novo = d7RunConcluida() && prox !== d7Def(S.d7) && !d7Concluido(prox.k);
@@ -8414,7 +8612,7 @@
     const capa = `<div class="d7-capa"><img src="${D.capa || cartaClasse("recruta")}" alt=""><div><span class="qz-kicker">Missão especial</span><h1 class="fc-h1">${esc(D.nome)}</h1><p class="d7-sub">${esc(D.sub)}</p></div></div>`;
     const ativo = e && !S.d7.espera;
     const trilhaFases = `<ol class="d7-fases">${D.fases.map((f) => `<li class="${ativo && f.dias.includes(e.dia) && !e.fim ? "on" : ativo && (e.fim || f.dias[f.dias.length - 1] < e.dia || (f.dias.includes(e.dia) && e.hojeOk && e.dia === f.dias[f.dias.length - 1])) ? "ok" : ""}"><b>Dias ${f.dias[0]}–${f.dias[f.dias.length - 1]}</b><span>${f.chefe ? "⚔️ " : ""}${esc(f.nome)}</span><small>+${f.xp} XP/dia</small></li>`).join("")}</ol>`;
-    const conviteHtml = convites.map((id) => `<div class="d7-dupla d7-convite"><span class="qz-kicker">Convite para dupla</span>
+    const conviteHtml = cgRecebidos().map(cgRecebidoHtml).join("") + convites.map((id) => `<div class="d7-dupla d7-convite"><span class="qz-kicker">Convite para dupla</span>
       <div class="d7-cv-top">${avatar(pfDe(id), 44)}<p><b>${d7Nome(id)}</b> te chamou para o ${esc(d7DoConvite(id).nome)}. Vocês começam juntos hoje e quem completar os 7 dias primeiro vence.</p></div>
       ${d7Ocupado() || d7BloqueioConvite(id) ? `<p class="note small">${esc(d7Ocupado() ? "Termine o seu desafio atual para aceitar." : d7BloqueioConvite(id))}</p>` : `<div class="row2"><button class="btn btn-blue" data-d7-aceitar="${id}">Aceitar ⚔️</button><button class="btn btn-outline" data-d7-recusar="${id}">Agora não</button></div>`}</div>`).join("");
     const volta = `<header class="fc-head"><a href="#/home" class="qz-voltar">← voltar</a></header>`;
@@ -8423,7 +8621,7 @@
       <p class="d7-txt">Uma missão por dia, sem equipamento. Fechou as missões do dia, o próximo abre amanhã. Nos dias 6 e 7 você enfrenta o <b>${esc(D.chefe.nome)}</b>. Completou os 7 dias: <b>+${D.bonus} XP</b> e o título <b>${esc(D.titulo)}</b>.</p>
       ${bloqueio ? `<p class="note">🔒 ${esc(bloqueio)}</p>` : `<button class="btn btn-blue fc-btn grande" data-d7-comecar="${D.k}">Começar sozinho 🎯</button>`}
       ${!bloqueio && temGrupo ? `<div class="d7-dupla"><span class="qz-kicker">Ou desafie alguém ${(G.grupos || []).length > 1 ? "dos suas guildas" : "da guilda"}</span><p class="note small">A pessoa recebe o convite no app (e no Telegram ou notificação, se tiver ligado). Vocês largam juntos no dia em que ela aceitar.</p>${d7Chips("data-d7-convidar")}</div>` : uid ? "" : `<p class="note small">Entre com uma conta e participe de uma guilda para desafiar um amigo.</p>`}</section>`;
-    if (S.d7.espera) return `<section class="screen quiz d7-tela">${volta}${capa}${trilhaFases}
+    if (S.d7.espera) return `<section class="screen quiz d7-tela">${volta}${capa}${conviteHtml}${trilhaFases}
       <div class="d7-dupla d7-espera"><span class="qz-kicker">Convite enviado</span><div class="d7-cv-top">${avatar(pfDe(S.d7.dupla), 44)}<p>Esperando <b>${d7Nome(S.d7.dupla)}</b> aceitar. Vocês começam juntos no dia do aceite.</p></div>
         <button class="lnk-btn" data-d7-cancelar>Cancelar convite</button></div></section>`;
     const f = e.fase, reg = e.reg, hp = f.chefe ? (e.fim ? 0 : S.d7.dias[5]?.em ? 50 : 100) : null;
@@ -10956,8 +11154,9 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
     // Card do desafio de 7 dias logo após o auxiliar (antes do chefe/3km): no fim da
     // home ele sumia abaixo do card do chefe expandido. Cobre ativo, espera de dupla,
     // convite recebido e próximo desbloqueado (ex.: Kobold após concluir o Goblin).
-    const d7Prox = d7Proximo(), d7Cv = d7Convites()[0];
+    const d7Prox = d7Proximo(), d7Cv = d7Convites()[0], cgCv = cgRecebidos()[0];
     const d7Card = d7Cv ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${d7Nome(d7Cv)} te chamou</b><small>${esc(d7DoConvite(d7Cv).nome)} em dupla · toque para responder</small></a>`
+      : cgCv ? `<a class="enx-link enx-fora" href="#/recruta"><span>⚔️</span><b>${d7Nome(cgCv.de)} te desafiou</b><small>${esc(D7[cgCv.k].nome)} · toque para responder</small></a>`
       : S.d7?.espera ? `<a class="enx-link enx-fora" href="#/recruta"><span>⏳</span><b>${esc(d7Def(S.d7).nome)}</b><small>Esperando ${d7Nome(S.d7.dupla)} aceitar o convite</small></a>`
       : S.d7 && !d7RunConcluida() ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7ChefeIc(d7Def(S.d7), "d7-fase-img")}</span><b>${esc(d7Def(S.d7).nome)}</b><small>Dia ${Math.min(7, d7Feitos(S.d7) + 1)} de 7</small></a>`
       : !d7Concluido(d7Prox.k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7Bloqueio(d7Prox.k) ? "🔒" : d7ChefeIc(d7Prox, "d7-fase-img")}</span><b>${esc(d7Prox.nome)}</b><small>${d7Bloqueio(d7Prox.k) ? esc(d7Bloqueio(d7Prox.k)) : d7Prox.k === "recruta" ? "Primeira semana? 7 dias para pegar o ritmo" : `Desbloqueado · ${esc(d7Prox.sub)}`}</small></a>` : "";
