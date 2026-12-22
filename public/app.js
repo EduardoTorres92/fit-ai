@@ -250,6 +250,102 @@
   let excluindo = false; // conta sendo excluída: nada mais é gravado neste aparelho
   function save() { if (excluindo) return; CACHE_CHEFES = null; CACHE_ARENA = null; CACHE_JORNADA = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (typeof agendarSync === "function") agendarSync(); }
 
+  /* ---------- Consentimentos LGPD (textos aprovados por Eduardo em 2026-12-22) ----------
+     Saúde = dado sensível (art. 5º, II): consentimento específico e destacado, separado,
+     desmarcado por padrão; recusar não bloqueia o app, só não adapta o treino.
+     Estatísticas = opcional, desligado por padrão; o censo só inclui quem autorizou.
+     Registro (versão do texto + data/hora + decisão) fica em S.consentimentos e sobe em
+     perfil_privado.dados.consentimentos (tabela só da pessoa; o config a guilda lê, nunca
+     vai para lá). O usuário é a linha do perfil_privado (uid). Mescla entre aparelhos:
+     por consentimento, vence o registro mais recente — revogação não é sobrescrita por
+     aparelho desatualizado. Histórico de decisões fica em S.consentimentosHistorico. */
+  const CONSENT_VERSAO = { saude: "saude-2026-12-22-v1", estatisticas: "estatisticas-2026-12-22-v1" };
+  const CONSENT_TXT = {
+    saude: { titulo: "Suas limitações, só para adaptar seu treino",
+      corpo: ["Para montar um treino seguro para você, o Nexus Quest pode usar as limitações que você informar aqui (por exemplo: dor ou lesão no joelho, lombar ou ombro) apenas para adaptar ou evitar exercícios.",
+        "Isso é dado de saúde. Ele fica privado: não aparece no seu perfil, no ranking nem na guilda, e não é usado para propaganda.",
+        "Você pode apagar ou corrigir essa informação quando quiser nas configurações. Sem ela, o Coach monta o treino sem essa adaptação."],
+      caixa: "Entendi e autorizo o uso das minhas limitações só para adaptar meu treino." },
+    estatisticas: { titulo: "Ajudar a melhorar o Nexus Quest (opcional)",
+      corpo: ["Você autoriza o uso dos seus dados de forma anonimizada e agrupada (por exemplo: idade média e objetivos mais comuns dos usuários) para entender quem usa o app e melhorar o serviço?",
+        "Ninguém é identificado: só aparecem números de grupos, e grupos com menos de 5 pessoas não são exibidos. Recusar não muda nada no seu uso do app, e você pode retirar essa autorização quando quiser."],
+      caixa: "Autorizo o uso anonimizado para estatísticas. (opcional)" },
+  };
+  const consentDe = (k) => (S.consentimentos && typeof S.consentimentos === "object" ? S.consentimentos[k] : null) || null;
+  const consentAceito = (k) => { const c = consentDe(k); return !!c && c.aceito === true && c.versao === CONSENT_VERSAO[k]; };
+  const consentDecidido = (k) => { const c = consentDe(k); return !!c && c.versao === CONSENT_VERSAO[k] && typeof c.aceito === "boolean"; };
+  function registrarConsentimento(k, aceito, origem) {
+    if (!CONSENT_VERSAO[k]) return;
+    const reg = { versao: CONSENT_VERSAO[k], aceito: !!aceito, em: new Date().toISOString(), origem: origem || "app" };
+    S.consentimentos = { ...(S.consentimentos || {}), [k]: reg };
+    S.consentimentosHistorico = [...(Array.isArray(S.consentimentosHistorico) ? S.consentimentosHistorico : []), { consentimento: k, ...reg }].slice(-30);
+  }
+  // Mescla registros vindos de outro aparelho/servidor: vence o mais recente por consentimento.
+  function mesclarConsentimentos(remoto, historicoRemoto) {
+    if (remoto && typeof remoto === "object") for (const k of Object.keys(CONSENT_VERSAO)) {
+      const r = remoto[k], l = consentDe(k);
+      if (r && typeof r.aceito === "boolean" && r.em && (!l || String(r.em) > String(l.em || "")))
+        S.consentimentos = { ...(S.consentimentos || {}), [k]: { versao: r.versao || CONSENT_VERSAO[k], aceito: r.aceito, em: r.em, origem: r.origem || "outro-aparelho" } };
+    }
+    if (Array.isArray(historicoRemoto)) {
+      const tem = new Set((S.consentimentosHistorico || []).map((h) => `${h.consentimento}|${h.em}|${h.aceito}`));
+      S.consentimentosHistorico = [...(S.consentimentosHistorico || []), ...historicoRemoto.filter((h) => h && !tem.has(`${h.consentimento}|${h.em}|${h.aceito}`))]
+        .sort((a, b) => String(a.em).localeCompare(String(b.em))).slice(-30);
+    }
+  }
+  // Apaga as limitações de todas as cópias (quiz + entrevistas). Arrays vazios (não delete)
+  // para o merge do quizSaude não ressuscitar a dor vinda do servidor.
+  function apagarLimitacoes() {
+    if (S.quiz) { S.quiz.obst = (S.quiz.obst || []).filter((o) => o !== "dor"); S.quiz.dorOnde = []; }
+    for (const pk of IA_KEYS) { const St = S[pk]; if (!St?.perfil) continue;
+      if (St.perfil.limitacoes && St.perfil.limitacoes !== "Nenhuma") { St.perfil.limitacoes = "Nenhuma"; St.atualizado = Date.now(); }
+      if (St.pre) delete St.pre.limitacoes; }
+  }
+  // Já relatou dor/limitação antes de existir consentimento? Não apaga nem finge aceite:
+  // para de usar (limitacaoQuiz/iaPerfil exigem consentAceito) e pede a decisão no aviso
+  // da home, na entrevista e nas configurações. Estatística: fora do censo até autorizar.
+  const temLimitacaoSemConsentimento = () => !consentDecidido("saude") &&
+    (((S.quiz?.obst || []).includes("dor")) || IA_KEYS.some((pk) => { const l = S[pk]?.perfil?.limitacoes; return l && l !== "Nenhuma"; }));
+  const consentStatusTxt = (k) => { const c = consentDe(k);
+    if (!c || c.versao !== CONSENT_VERSAO[k]) return "Ainda não decidido";
+    return `${c.aceito ? "Autorizado" : "Não autorizado"} em ${new Date(c.em).toLocaleDateString("pt-BR")}`; };
+  // Seção de configurações: ver status, autorizar, revogar e apagar limitações.
+  function consentimentosHtml() {
+    const bloco = (k, extra) => `<div class="field">
+      <span class="field-lbl">${esc(CONSENT_TXT[k].titulo)}</span>
+      ${CONSENT_TXT[k].corpo.map((t) => `<p class="note small">${esc(t)}</p>`).join("")}
+      <p class="note small"><b>Status:</b> ${esc(consentStatusTxt(k))}</p>
+      <div class="row2">${consentAceito(k)
+        ? `<button type="button" class="btn btn-outline" data-consent-revogar="${k}">Revogar autorização</button>`
+        : `<button type="button" class="btn btn-blue" data-consent-autorizar="${k}">${esc(CONSENT_TXT[k].caixa)}</button>`}${extra || ""}</div>
+    </div>`;
+    return `${bloco("saude", `<button type="button" class="btn btn-outline" data-consent-apagar-limitacoes>Apagar minhas limitações</button>`)}
+      <p class="note small">Para corrigir uma limitação, refaça o quiz na Ficha de herói ou a entrevista do Coach. Revogar ou apagar para de usar a limitação na adaptação a partir daí; um plano já montado não muda sozinho — peça a revisão ao Coach.</p>
+      ${bloco("estatisticas")}
+      <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a></div>`;
+  }
+  // Aviso na home para quem relatou dor/limitação antes do consentimento existir.
+  function consentAvisoHome() {
+    if (!temLimitacaoSemConsentimento()) return "";
+    return `<div class="section" style="margin:12px"><p class="note"><b>Suas limitações, só para adaptar seu treino.</b> Você já tinha relatado dor ou limitação antes desta autorização existir. Até você decidir, o Coach não usa essa informação para adaptar o treino e ela não entra em estatística nenhuma. Decida em <a href="#/perfil">Herói → Privacidade e consentimentos</a> — autorizar ou recusar, sem apagar nada por você.</p></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const aut = e.target.closest?.("[data-consent-autorizar]"), rev = e.target.closest?.("[data-consent-revogar]"), apa = e.target.closest?.("[data-consent-apagar-limitacoes]");
+    if (!aut && !rev && !apa) return;
+    if (apa) {
+      if (!confirm("Apagar suas limitações salvas (dor/lesão do quiz e das entrevistas)? O Coach para de adaptar o treino por elas.")) return;
+      apagarLimitacoes(); save(); render(); toast("Limitações apagadas. O Coach não usa mais essa informação.", 4000); return;
+    }
+    const k = (aut || rev).dataset.consentAutorizar || (aut || rev).dataset.consentRevogar;
+    if (rev && !confirm(k === "saude"
+      ? "Revogar a autorização de saúde? Suas limitações são apagadas e o Coach para de adaptar o treino por elas."
+      : "Revogar a autorização de estatísticas? Você sai das estatísticas agrupadas a partir de agora.")) return;
+    registrarConsentimento(k, !!aut, "configuracoes");
+    if (k === "saude" && rev) apagarLimitacoes();
+    save(); render();
+    toast(aut ? "Autorização registrada. Obrigado!" : "Autorização revogada.", 4000);
+  });
+
   const semanasDesde = (d) => Math.floor(diffDays(parseKey(S.inicio), d) / 7);
   const semanaDe = (d) => { const n = semanasDesde(d); return n < 0 ? -1 : n % PROGRAMA.length; };
   const cicloDe = (d) => Math.max(0, Math.floor(semanasDesde(d) / PROGRAMA.length)) + 1;
@@ -819,7 +915,7 @@
       const parado = ult && diffDays(parseKey(ult), hoje) > 7 && !parcial(hojeKey);
       return `<section class="screen has-toolbar acamp">
         ${acampTopo()}
-        ${coachAvisoHome()}
+        ${coachAvisoHome()}${consentAvisoHome()}
         ${aguaRapida()}
         ${acampEnergia()}
         ${acampProximo(w, d)}
@@ -1013,6 +1109,7 @@
             </div>
             <button class="btn logout" id="sair">${uid ? "Sair da conta" : "Sair do modo visitante"}${icon("log-out.svg", 16)}</button>
             <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a>${uid ? `<button type="button" class="btn-excluir" id="excluir-conta">Excluir minha conta</button>` : ""}</div>`)}
+          ${item("Privacidade e consentimentos", "Limitações de saúde e estatísticas: autorizar, revogar, apagar", consentimentosHtml())}
         </div></section>`;
     },
   };
@@ -1540,6 +1637,15 @@
       setChips(chipsEl, ["Montar meu treino", "Mudar a última resposta", "Cancelar"], true);
       return;
     }
+    if (p.k === "limitacoes" && !consentAceito("saude")) {
+      // Consentimento de saúde antes de coletar limitação na entrevista (texto aprovado).
+      // Já recusou antes: não repergunta, segue sem limitação (dá para mudar nas configurações).
+      if (consentDecidido("saude")) { S[pk].perfil.limitacoes = "Nenhuma"; S[pk].etapa = et + 1; save(); return iaPergunta(pk, 200); }
+      const T = CONSENT_TXT.saude;
+      addMsg(msgsEl, `<b>${esc(T.titulo)}</b><br>${T.corpo.map(esc).join("<br><br>")}`, false, chatLog);
+      setChips(chipsEl, ["Entendi e autorizo o uso das minhas limitações só para adaptar meu treino", "Prefiro não informar", "Cancelar"], true);
+      return;
+    }
     const q = p.multi ? `${p.q} Toque numa opção ou escreva os dias (ex.: <b>seg, qua e sex</b>).` : p.num ? `${p.q} É só digitar.` : p.q;
     const vis = I.passos.filter((x) => (x === p || !S[pk].pre?.[x.k]) && (!x.se || x.se(S[pk].perfil) || !S[pk].perfil.local)); // contador só com as perguntas que de fato aparecem
     addMsg(msgsEl, `<span class="hx-passo">${vis.indexOf(p) + 1}/${vis.length}</span> ${q}`, false, chatLog);
@@ -1590,6 +1696,11 @@
       if (pre[ps[e]?.k]) delete pre[ps[e].k]; // voltou até uma resposta do quiz: agora ela é perguntada
       S[pk].etapa = e; save(); return iaPergunta(pk);
     }
+    if (IA[pk].passos[et]?.k === "limitacoes" && !consentDecidido("saude")) {
+      if (/autorizo/.test(t)) { registrarConsentimento("saude", true, "entrevista"); save(); return iaPergunta(pk); }
+      if (/prefiro nao informar/.test(t)) { registrarConsentimento("saude", false, "entrevista"); S[pk].perfil.limitacoes = "Nenhuma"; S[pk].etapa = et + 1; save(); return iaPergunta(pk); }
+      return iaPergunta(pk); // qualquer outra resposta: repete o consentimento, sem coletar limitação
+    }
     if (!IA[pk].passos[et]) return /montar|sim|pode|bora|manda/.test(t) ? iaGerar(pk) : iaPergunta(pk);
     const erro = iaResponder(pk, texto);
     if (erro) { const stop = typing(msgsEl); await wait(400); stop(); addMsg(msgsEl, erro, false, chatLog); return; }
@@ -1618,7 +1729,7 @@
     if (pk === "run") return "Base de corrida (primeiras 4 semanas da trilha Corrida): volume leve e progressivo (no máximo +10% por semana), quase tudo em ritmo confortável, força do corredor 1 a 2x por semana. No fim da 4ª semana, um treino-teste (ex.: teste de 5 km ou o maior tempo contínuo).";
     return "";
   }
-  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(limitacaoQuiz(S.quiz) ? { adaptacaoLesao: limitacaoQuiz(S.quiz) } : {}), ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
+  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(consentAceito("saude") ? {} : { limitacoes: "Nenhuma" }), ...(limitacaoQuiz(S.quiz) ? { adaptacaoLesao: limitacaoQuiz(S.quiz) } : {}), ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
   function iaMsg(pk, txt, tipo) { S[pk].msgs = [...(S[pk].msgs || []), { k: hojeKey, txt: String(txt || "").slice(0, 1500), tipo }].slice(-12); }
   function iaNovoPlano(pk, plano) {
     if (S[pk].plano) S[pk].anterior = S[pk].plano;
@@ -2079,7 +2190,7 @@
     if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Desafio 21 dias da Mei"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
       ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}${pk === "c21" && exDe(pk, e.id)?.disciplina ? `; disciplina: ${exDe(pk, e.id).disciplina}` : ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
-      `Entrevista: ${I.passos.map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
+      `Entrevista: ${I.passos.filter((p) => p.k !== "limitacoes" || consentAceito("saude")).map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
       `Para mudar o plano, oriente a pessoa a tocar em "Revisar meu treino com o Coach" na aba ${I.nome} e escrever o pedido.`].filter(Boolean).join("\n");
   }
   function iaContextoTexto(pk) {
@@ -4266,6 +4377,7 @@
     if (c.trilha && !S.trilha) S.trilha = c.trilha;
     if (c.forca && !S.forca) S.forca = c.forca;
     if (c.quiz && !S.quiz) S.quiz = c.quiz;
+    if (c.consentimentos) mesclarConsentimentos(c.consentimentos, c.consentimentosHistorico);
     if (c.quizSaude && S.quiz) { if (!S.quiz.obst && c.quizSaude.obst) S.quiz.obst = c.quizSaude.obst; if (!S.quiz.dorOnde && c.quizSaude.dorOnde) S.quiz.dorOnde = c.quizSaude.dorOnde; }
     if (c.auxiliar && !S.auxiliar) S.auxiliar = c.auxiliar;
     if (c.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = c.auxiliarRecusado;
@@ -4385,8 +4497,13 @@
         const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
       }
-      // Peso, altura, idade, medidas e dados da nutrição: tabela só da pessoa (o config do perfil os amigos da guilda leem)
-      const priv = { perfil: S.perfil || null, medidas: (S.medidas || []).slice(-60), nutri: S.nutri || null, quizSaude: S.quiz ? { obst: S.quiz.obst || null, dorOnde: S.quiz.dorOnde || null } : null };
+      // Peso, altura, idade, medidas, nutrição e consentimentos: tabela só da pessoa (o config do perfil os amigos da guilda leem)
+      // Mescla o priv do servidor antes de subir: aparelho desatualizado não sobrescreve
+      // revogação de consentimento nem apaga o registro gravado por outro aparelho.
+      try { const privSrv = (await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle()).data?.dados || null;
+        if (privSrv?.consentimentos) mesclarConsentimentos(privSrv.consentimentos, privSrv.consentimentosHistorico); } catch {}
+      const priv = { perfil: S.perfil || null, medidas: (S.medidas || []).slice(-60), nutri: S.nutri || null, quizSaude: S.quiz ? { obst: S.quiz.obst || null, dorOnde: S.quiz.dorOnde || null } : null,
+        consentimentos: S.consentimentos || null, consentimentosHistorico: (S.consentimentosHistorico || []).slice(-30) };
       if (enviados[`${uid}|priv`] !== JSON.stringify(priv)) {
         const { error } = await sb.from("perfil_privado").upsert({ id: uid, dados: priv, atualizado_em: new Date().toISOString() });
         if (!error) { enviados[`${uid}|priv`] = JSON.stringify(priv); guardarEnviados(); }
@@ -7756,7 +7873,7 @@
     out.push(`Perfil: ${P.peso || "?"} kg, ${P.altura || "?"} cm, ${P.idade || "?"} anos. Sequência atual: ${sequencia()} dias. Treinos concluídos: ${treinosFeitos()}.`);
     { const ms = medidas().slice(-8); if (ms.length) out.push(`Pesagens semanais (data: peso kg, medidas cm): ${ms.map((m) => `${m.d}: ${m.peso ?? "?"}${CORPO_MED.filter(([k]) => m[k]).map(([k, l]) => ` ${l.toLowerCase()} ${m[k]}`).join("")}`).join("; ")}. Comente a tendência quando fizer sentido.`); }
     out.push(`Nível informado: ${S.nivel || "não informado"}. Programa principal: ${progDe(principal())?.nome || NOME_PROG}.`);
-    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).map((o) => qzTxt("obst", o)).join(", ") || "—"}.`); if (limitacaoQuiz(q)) out.push(`SEGURANÇA: ${limitacaoQuiz(q)} Nunca prescreva exercício que agrave a região relatada; ofereça a troca adaptada e avise que o plano foi adaptado por causa da limitação.`); }
+    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).filter((o) => o !== "dor" || consentAceito("saude")).map((o) => qzTxt("obst", o)).join(", ") || "—"}.`); if (limitacaoQuiz(q)) out.push(`SEGURANÇA: ${limitacaoQuiz(q)} Nunca prescreva exercício que agrave a região relatada; ofereça a troca adaptada e avise que o plano foi adaptado por causa da limitação.`); }
     if (LIGAS_CHEFES) { const cs = chefes(), vivos = cs.filter((c) => c.tem && !c.derrotado).sort((a, b) => a.hp - b.hp).slice(0, 3);
       out.push(`Chefes (metas de recorde): ${cs.filter((c) => c.derrotado).length} de ${cs.length} derrotados.${vivos.length ? ` Mais perto: ${vivos.map((c) => `${c.nome} (${c.desc}; marco ${fmtMarca(c.met, c.melhor)}, HP ${c.hp}%)`).join("; ")}.` : ""} Missões de hoje: ${missoesDe(hojeKey).map((m) => `${m.t} ${m.ok ? "(feita)" : `(${m.fmt(m.valor, m.alvoV)})`}`).join("; ")}.`); }
     out.push(semanaContexto());
@@ -9356,8 +9473,26 @@
   // Ronin (tem tudo lá), quem está em casa pode escolher qualquer mestre. O local só informa
   // o Coach e o arsenal.
   const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
+  const Q = (k) => QUIZ.find((p) => p.k === k);
+  // Passos de consentimento (sem XP): saúde só aparece para quem marcou dor e ainda não
+  // autorizou (quem não tem dor não vê fricção); estatísticas é o último passo, só para
+  // quem ainda não decidiu. Checkbox desmarcado por padrão; continuar sem marcar = recusar,
+  // sem bloquear o quiz (a dor é removida no quizFim e nada é coletado).
+  const passoConsentSaude = { k: "consentSaude", kicker: "Privacidade", q: CONSENT_TXT.saude.titulo, semXp: true, consentimento: "saude" };
+  const passoConsentEstatisticas = { k: "consentEstatisticas", kicker: "Privacidade", q: CONSENT_TXT.estatisticas.titulo, semXp: true, consentimento: "estatisticas" };
+  const comConsentimentos = (ps, r) => {
+    const out = [];
+    for (const p of ps) {
+      if (p.k === "dorOnde") { if ((r.obst || []).includes("dor") && (consentAceito("saude") || r.consentSaude === true)) out.push(p); continue; }
+      out.push(p);
+      if (p.k === "obst" && (r.obst || []).includes("dor") && !consentAceito("saude")) out.push(passoConsentSaude);
+    }
+    if (!consentDecidido("estatisticas")) out.push(passoConsentEstatisticas);
+    return out;
+  };
   function quizPassos(modo, r) {
-    if (modo !== "onboarding") return QUIZ.filter((p) => (p.k !== "arsenal" || r.local === "casa-equipamentos") && (p.k !== "dorOnde" || (r.obst || []).includes("dor")));
+    const sug = trilhaSugerida(r);
+    if (modo !== "onboarding") return comConsentimentos(QUIZ.filter((p) => p.k !== "arsenal" || r.local === "casa-equipamentos"), r);
     // Entrada: nome/sexo → local (primeiro, como na entrevista) e objetivo → só então o
     // mestre, para a recomendação ler respostas reais em vez de recomendar sempre o híbrido.
     const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("local")];
@@ -9366,13 +9501,12 @@
       { k: "trilha", kicker: "Mestre principal", q: "Quem vai te treinar?", sub: "Seu mestre principal monta o treino da semana: Mei (calistenia), Takeshi (híbrido) ou Orion (academia). A recomendação usa seu local e objetivo; a escolha é sua e dá para trocar depois, sem perder o XP.", semXp: true, mestres: true, sug,
         op: trilhasVisiveis().filter(([k]) => MESTRES_PRINCIPAIS.includes(k)).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) });
     // Auxiliar fora do quiz: sugestão na home após o 1º treino (auxiliarHome).
-    ps.push(Q("flexoes"), Q("barraTeste"), Q("rotina"), Q("obst")); // obstáculos sempre: "dor" precisa proteger (ver preencherCoach)
-    if ((r.obst || []).includes("dor")) ps.push(Q("dorOnde"));
+    ps.push(Q("flexoes"), Q("barraTeste"), Q("rotina"), Q("obst"), Q("dorOnde")); // obstáculos sempre: "dor" precisa proteger (ver preencherCoach); consentimento/dorOnde filtrados em comConsentimentos
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
       op: [["hiper", "🏋️", "Academia"], ["c21", "🤸", "Calistenia"]] });
     if (r.trilha && TRILHAS[r.trilha] && etapaAtual(r.trilha).prog === "plano") ps.push({ k: "semana", kicker: "Caminho do Monge", q: "Em qual semana do programa você está?", semXp: true,
       op: PROGRAMA.map((s, i) => [String(i + 1), "📆", `Semana ${i + 1}`, s.nome]) });
-    return ps;
+    return comConsentimentos(ps, r);
   }
   const qzRespondida = (v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== "");
 
@@ -9394,7 +9528,10 @@
         <h1 class="qz-q">${esc(p.q)}</h1>
         <p class="qz-meta">Pergunta ${QZ.i + 1} de ${ps.length}${p.semXp ? "" : ` · vale <b>+${QZ_XP} XP</b>`}</p>
         ${p.sub ? `<p class="qz-sub">${esc(p.sub)}</p>` : ""}
-        ${p.texto ? `<form class="qz-nome" data-qz-nome><input name="nome" maxlength="30" autocomplete="nickname" value="${esc(sel || S.apelido || S.user?.primeiro || "")}" placeholder="Seu nome ou apelido"><button type="button" class="btn btn-blue qz-ok">Continuar</button></form>`
+        ${p.consentimento ? `<div class="qz-consent">${CONSENT_TXT[p.consentimento].corpo.map((t) => `<p class="qz-sub">${esc(t)}</p>`).join("")}
+          <label class="qz-consent-caixa" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:16px 0"><input type="checkbox" id="qz-consent" ${sel === true ? "checked" : ""} style="margin-top:3px;width:20px;height:20px;flex:none"><span>${esc(CONSENT_TXT[p.consentimento].caixa)}</span></label>
+          <button type="button" class="btn btn-blue qz-ok" data-qz-ok>Continuar</button></div>`
+        : p.texto ? `<form class="qz-nome" data-qz-nome><input name="nome" maxlength="30" autocomplete="nickname" value="${esc(sel || S.apelido || S.user?.primeiro || "")}" placeholder="Seu nome ou apelido"><button type="button" class="btn btn-blue qz-ok">Continuar</button></form>`
         : p.mestres ? qzMestres(p, sel) : `<div class="qz-ops${p.grade ? " grade" : ""}">${p.op.map(([v, ic, t, sub, rec]) => `<button type="button" class="qz-op${on(v) ? " on" : ""}${rec ? " rec" : ""}" data-qz="${esc(v)}">
           <span class="qz-ic">${ic}</span><span class="qz-t"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${rec ? `<span class="qz-rec">Recomendada</span>` : ""}</button>`).join("")}</div>`}
         ${p.multi ? `<button type="button" class="btn btn-blue qz-ok" data-qz-ok ${(sel || []).length ? "" : "disabled"}>Continuar</button>` : ""}
@@ -9429,7 +9566,10 @@
         if (!v) { toast("Digite um nome ou apelido."); return; }
         QZ.r.nome = v; return quizAvancar(p);
       }
-      if (e.target.closest("[data-qz-ok]")) return quizAvancar(p);
+      if (e.target.closest("[data-qz-ok]")) {
+        if (p.consentimento) QZ.r[p.k] = !!box.querySelector("#qz-consent")?.checked;
+        return quizAvancar(p);
+      }
       const b = e.target.closest("[data-qz]"); if (!b) return;
       const v = b.dataset.qz;
       if (p.multi) {
@@ -9463,6 +9603,9 @@
     evento("quiz_fim", { modo });
     if (r.local === "casa") r.arsenal = ["nada"];
     else if (r.local !== "casa-equipamentos" && r.arsenal === undefined && Array.isArray(S.quiz?.arsenal)) r.arsenal = [...S.quiz.arsenal]; // trocar de local não apaga arsenal salvo
+    if (typeof r.consentSaude === "boolean") registrarConsentimento("saude", r.consentSaude, "quiz");
+    if (typeof r.consentEstatisticas === "boolean") registrarConsentimento("estatisticas", r.consentEstatisticas, "quiz");
+    if (!consentAceito("saude")) { r.obst = (r.obst || []).filter((o) => o !== "dor"); r.dorOnde = []; }
     rotinaDerivada(r); r.nivel = nivelDoTeste(r);
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
     if (modo === "onboarding") {
@@ -9497,7 +9640,7 @@
   // Dor/lesão do quiz vira limitação real na entrevista e no plano: região relatada entra
   // no prefill e o Coach recebe instrução de adaptar/substituir o que agrave a região.
   const DOR_TXT = { ombro: "ombro", "cotovelo-punho": "cotovelo/punho", lombar: "lombar/costas", "quadril-joelho": "quadril/joelho", "tornozelo-pe": "tornozelo/pé", outra: "região não detalhada no quiz" };
-  const limitacaoQuiz = (q) => (q?.obst || []).includes("dor")
+  const limitacaoQuiz = (q) => consentAceito("saude") && (q?.obst || []).includes("dor")
     ? `Dor ou lesão relatada no quiz: ${(q.dorOnde || []).map((d) => DOR_TXT[d] || d).join(", ") || "região não detalhada"}. Adapte ou substitua exercícios que forcem ou agravem essa região, prefira amplitude sem dor e progressão conservadora. Não diagnostique nem trate; se a dor persistir ou piorar, oriente procurar um profissional de saúde.`
     : undefined;
   const QZ_COACH = {
@@ -9763,7 +9906,7 @@
     const q = S.quiz || {}, F = S.ficha, f = fichaAtual(), n = meuNivel(), nova = modo !== "pagina";
     const dias = Math.max(0, Math.min(30, diffDays(parseKey(F.metaIni), hoje))), fim = keyOf(addDays(parseKey(F.metaIni), 30));
     const iMeta = LETRAS.indexOf(F.meta), batida = LETRAS.indexOf(f.rank) >= iMeta, falta = Math.max(0, RANK_MIN[iMeta] - f.media);
-    const obst = (q.obst || []).filter((o) => OBST[o]).map((o) => OBST[o](q));
+    const obst = (q.obst || []).filter((o) => OBST[o] && (o !== "dor" || consentAceito("saude"))).map((o) => OBST[o](q));
     const bar = ([k, rot, tip]) => { const v = f.attrs[k], d = v - (F.ini?.[k] ?? v);
       return `<div class="fc-attr" title="${esc(tip)}"><b>${rot}</b><span class="fc-bar"><i style="width:${v}%"></i></span><strong>${v}</strong>${!nova && d ? `<em class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</em>` : "<em></em>"}</div>`; };
     const metaTxt = batida ? "Meta batida! 🎉" : dias >= 30 ? "Prazo da meta acabou" : `faltam ${falta} pts`;
@@ -11187,7 +11330,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       : !d7Concluido(d7Prox.k) ? `<a class="enx-link enx-fora" href="#/recruta"><span>${d7Bloqueio(d7Prox.k) ? "🔒" : d7ChefeIc(d7Prox, "d7-fase-img")}</span><b>${esc(d7Prox.nome)}</b><small>${d7Bloqueio(d7Prox.k) ? esc(d7Bloqueio(d7Prox.k)) : d7Prox.k === "recruta" ? "Primeira semana? 7 dias para pegar o ritmo" : `Desbloqueado · ${esc(d7Prox.sub)}`}</small></a>` : "";
     // Celular: uma coluna (banner + cartão). Tablet: a mesma coluna, centralizada. Computador: herói e missão à esquerda,
     // progresso, missões e atalhos à direita (enxuto.css). Os dois cartões se juntam no celular e parecem um só.
-    return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}<div class="enx-grid"><div class="enx-a">
+    return `<section class="screen has-toolbar acamp enx-home">${coachAvisoHome()}${consentAvisoHome()}<div class="enx-grid"><div class="enx-a">
       ${enxCalendario(seq)}
       <div class="enx-card">
         <div class="enx-oi"><h1>Olá, ${esc(primeiroNome())}!</h1><span class="enx-seq${seq ? "" : " zero"}">🔥 ${seq} ${seq === 1 ? "dia" : "dias"} de sequência</span></div>
