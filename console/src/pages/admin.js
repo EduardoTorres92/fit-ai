@@ -69,14 +69,39 @@ export function painelHtml(p) {
     </section>` : ""}`;
 }
 
+const ROT_CENSO = { objetivo: "Objetivo", local: "Local de treino", rotina: "Rotina declarada", sexo: "Sexo", trilha: "Mestre principal", nivel: "Nível do teste" };
+const VAL_CENSO = { massa: "Ganhar massa", gordura: "Perder gordura", forca: "Ganhar força", saude: "Condicionamento e saúde", correr: "Correr", wod: "Melhorar no WOD",
+  casa: "Casa sem equipamento", "casa-equipamentos": "Casa com equipamentos", academia: "Academia", box: "Box", rua: "Ar livre", praca: "Praça",
+  m: "Homem", f: "Mulher", calistenia: "Mei · Calistenia", hibrido: "Takeshi · Híbrido", academia2: "Orion", insanos: "Kenji · HIIT", corrida: "Zion e Kaya", cross: "Freya · CrossFit",
+  ombro: "Ombro", "cotovelo-punho": "Cotovelo/punho", lombar: "Lombar/costas", "quadril-joelho": "Quadril/joelho", "tornozelo-pe": "Tornozelo/pé", outra: "Outra" };
+export function censoHtml(c) {
+  if (!c) return "";
+  const dist = Object.entries(c.distribuicoes || {}).map(([campo, itens]) => `
+      <div class="kp"><small>${esc(ROT_CENSO[campo] || campo)}</small>${(itens || []).map((i) => `<span>${esc(VAL_CENSO[i.valor] || i.valor)}: <b>${i.n}</b></span>`).join("")}</div>`).join("");
+  const med = c.medias || {}, saude = c.saude || {};
+  const media = (rot, v, n, un) => v == null ? "" : `<div class="kp"><small>${rot}</small><b>${String(v).replace(".", ",")} ${un}</b><span>média de ${n} pessoas</span></div>`;
+  return `<section class="painel-sec">
+      <h2>Censo de usuários</h2>
+      <p class="painel-sub">Agregado e anonimizado (LGPD): grupos com menos de 5 pessoas não aparecem, médias só com 5+ respostas e nenhum dado individual é listado. Total: <b>${c.total_usuarios ?? 0}</b> usuários, <b>${c.com_quiz ?? 0}</b> com quiz.</p>
+      <div class="kp-grid">${dist}
+        ${media("Idade média", med.idade, med.idade_n, "anos")}
+        ${media("Peso médio", med.peso, med.peso_n, "kg")}
+        ${media("Altura média", med.altura, med.altura_n, "cm")}
+        ${saude.relataram_dor == null ? "" : `<div class="kp"><small>Relataram dor/lesão no quiz</small><b>${saude.relataram_dor}</b>${(saude.regioes || []).map((i) => `<span>${esc(VAL_CENSO[i.valor] || i.valor)}: <b>${i.n}</b></span>`).join("")}</div>`}
+      </div>
+    </section>`;
+}
+
 export async function renderAdminHome() {
-  let corpo, dados;
+  let corpo, dados, censo = null;
   try {
     dados = await carregarPainel();
+    const { data } = await sb.rpc("admin_console_censo");
+    censo = data || null; // migration ainda não aplicada: painel segue sem o censo
   } catch (e) {
     corpo = `<div class="placeholder-card"><strong>Não consegui carregar as métricas.</strong><p>Confira se a migration <code>20261206_painel_metricas.sql</code> foi aplicada no Supabase. (${esc(e?.message || e)})</p></div>`;
   }
-  if (dados) corpo = painelHtml(dados);
+  if (dados) corpo = painelHtml(dados) + censoHtml(censo);
   return `<div class="page">
     <header class="page-head"><h1>Visão geral</h1><p>Dados reais do app: semanas de segunda a domingo, horário de Brasília.</p></header>
     ${corpo}
