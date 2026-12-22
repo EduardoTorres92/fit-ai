@@ -1065,7 +1065,7 @@
       { k: "experiencia", q: "Há quanto tempo você treina musculação?", op: ["Nunca treinei", "Menos de 6 meses", "De 6 meses a 2 anos", "Mais de 2 anos"] },
       { k: "dias", q: "Quantos dias por semana você consegue treinar?", op: ["2", "3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
       { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
-      { k: "tempo", q: "Quanto tempo você tem para cada treino?", op: ["45 min", "1 hora", "1h15", "1h30"] },
+      { k: "tempo", q: "Quanto tempo você tem para cada treino?", op: ["30 min", "45 min", "1 hora", "1h15", "1h30"] },
       { k: "local", q: "Onde você vai treinar?", op: ["Academia completa", "Academia simples (poucos aparelhos)", "Em casa com halteres"] },
       { k: "foco", q: "Quer dar prioridade a alguma parte do corpo?", op: ["Equilibrado", "Peito e braços", "Costas e ombros", "Pernas e glúteos", "Abdômen"] },
       { k: "sexo", q: "Para calibrar volume e cargas: qual o seu sexo?", op: ["Masculino", "Feminino", "Prefiro não dizer"] },
@@ -1086,9 +1086,9 @@
       { k: "equipamento", q: "Em casa, o que você tem para treinar?", op: ["Halteres", "Barra fixa", "Elástico", "Halteres e barra fixa", "Só peso do corpo"], se: (perfil) => perfil.local === "Em casa" },
       { k: "objetivo", q: "Qual é o seu objetivo nesses 30 dias?", op: ["Ganhar massa muscular", "Ganhar força", "Definir (perder gordura sem perder músculo)"] },
       { k: "experiencia", q: "Há quanto tempo você treina musculação?", op: ["Nunca treinei", "Menos de 6 meses", "De 6 meses a 2 anos", "Mais de 2 anos"] },
-      { k: "dias", q: "Quantos dias por semana você consegue treinar?", op: ["3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
+      { k: "dias", q: "Quantos dias por semana você consegue treinar?", op: ["2", "3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
       { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
-      { k: "tempo", q: "Quanto tempo você tem para cada treino?", op: ["45 min", "1 hora", "1h15", "1h30"] },
+      { k: "tempo", q: "Quanto tempo você tem para cada treino?", op: ["30 min", "45 min", "1 hora", "1h15", "1h30"] },
       { k: "foco", q: "Quer dar prioridade a alguma parte do corpo?", op: ["Equilibrado", "Peito e braços", "Costas e ombros", "Pernas e glúteos", "Abdômen"] },
       { k: "sexo", q: "Para calibrar volume e cargas: qual o seu sexo?", op: ["Masculino", "Feminino", "Prefiro não dizer"] },
       { k: "idade", q: "Qual a sua idade?", num: [14, 99], un: "anos", perfil: "idade" },
@@ -1106,7 +1106,7 @@
       { k: "nivel", q: "Qual o seu nível hoje?", op: ["Iniciante: ainda não faço 4–6 barras ou 15–20 flexões", "Intermediário: faço 4–6 barras e 15–20 flexões", "Avançado: faço mais de 10 barras e já treino habilidades"] },
       { k: "objetivo", q: "Qual o seu objetivo nesses 21 dias?", op: ["Resistência muscular", "Perder gordura", "Ganhar força (primeira barra, mais flexões)", "Aprender habilidades (parada de mão, front lever, planche, muscle up)", "Condicionamento e saúde"] },
       { k: "equipamento", q: "O que você tem para treinar?", op: ["Só peso do corpo", "Tenho barra fixa", "Barra fixa e paralelas"] },
-      { k: "dias", q: "Quantos dias por semana você vai treinar?", op: ["3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
+      { k: "dias", q: "Quantos dias por semana você vai treinar?", op: ["2", "3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
       { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
       { k: "tempo", q: "Quanto tempo você tem por treino?", op: ["20 min", "30 min", "45 min"] },
       { k: "foco", q: "Quer dar prioridade a alguma parte?", op: ["Corpo todo", "Superior (peito, costas e braços)", "Pernas e glúteos", "Abdômen e core"] },
@@ -1129,7 +1129,7 @@
     passos: [
       { k: "nivel", q: "Como está o seu condicionamento hoje?", op: ["Iniciante: estou começando ou voltando", "Intermediário: treino com regularidade", "Avançado: aguento HIIT puxado e faço algumas barras"] },
       { k: "objetivo", q: "Qual é o seu objetivo?", op: ["Perder gordura", "Definir e ganhar resistência", "Ganhar força", "Condicionamento e saúde"] },
-      { k: "dias", q: "Quantos dias por semana você vai treinar? (o treinador usa 3)", op: ["3", "4", "5"], fmt: (v) => `${v} dias por semana` },
+      { k: "dias", q: "Quantos dias por semana você vai treinar? (o treinador usa 3)", op: ["2", "3", "4", "5"], fmt: (v) => `${v} dias por semana` },
       { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
       { k: "tempo", q: "Quanto tempo você tem por treino?", op: ["20 min", "30 min", "45 min", "1 hora"] },
       { k: "foco", q: "Quer dar prioridade a alguma parte?", op: ["Corpo todo", "Peito e braços", "Costas e ombros", "Pernas e glúteos", "Abdômen"] },
@@ -1155,7 +1155,7 @@
         { k: "objetivo", q: "Qual é o seu objetivo?", op: ["Começar a correr", "Completar 5 km", "Completar 10 km", "Meia maratona (21 km)", "Melhorar o meu tempo", "Híbrido: correr e ganhar força", "Prova híbrida (HYROX)", "Perder gordura"] },
         { k: "pace", q: "Sabe o seu tempo em 5 km ou o seu ritmo médio? Escreva abaixo (ex.: 30 min, 6:00/km).", op: ["Não sei"], livre: true },
         { k: "forca", q: "E a força, onde você treina?", op: ["Academia", "Em casa com halteres", "Só peso do corpo", "Barra fixa e peso do corpo", "Só quero correr"] },
-        { k: "dias", q: "Quantos dias por semana você consegue treinar (corrida + força)?", op: ["3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
+        { k: "dias", q: "Quantos dias por semana você consegue treinar (corrida + força)?", op: ["2", "3", "4", "5", "6"], fmt: (v) => `${v} dias por semana` },
         { k: "diasSemana", q: "Quais dias ficam melhores?", multi: true },
         { k: "tempo", q: "Quanto tempo você tem por treino?", op: ["30 min", "45 min", "1 hora", "1h30"] },
         { k: "sexo", q: "Para calibrar volume e ritmo: qual o seu sexo?", op: ["Masculino", "Feminino", "Prefiro não dizer"] },
@@ -1563,6 +1563,7 @@
       if (m) for (const [k, f] of Object.entries(m)) { const v = f(q); if (!v || St.pre[k]) continue;
         if (!St.perfil[k]) { St.perfil[k] = String(v); St.pre[k] = true; }
         else if (String(St.perfil[k]) === String(v)) St.pre[k] = true; }
+      { const lim = limitacaoQuiz(q); if (lim && (!St.perfil.limitacoes || St.perfil.limitacoes === "Nenhuma")) { St.perfil.limitacoes = lim; St.pre.limitacoes = true; } }
       if (ENXUTO && !(St.etapa > 0)) coachPadroes(pk, q);
       save();
     }
@@ -1617,7 +1618,7 @@
     if (pk === "run") return "Base de corrida (primeiras 4 semanas da trilha Corrida): volume leve e progressivo (no máximo +10% por semana), quase tudo em ritmo confortável, força do corredor 1 a 2x por semana. No fim da 4ª semana, um treino-teste (ex.: teste de 5 km ou o maior tempo contínuo).";
     return "";
   }
-  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
+  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(limitacaoQuiz(S.quiz) ? { adaptacaoLesao: limitacaoQuiz(S.quiz) } : {}), ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
   function iaMsg(pk, txt, tipo) { S[pk].msgs = [...(S[pk].msgs || []), { k: hojeKey, txt: String(txt || "").slice(0, 1500), tipo }].slice(-12); }
   function iaNovoPlano(pk, plano) {
     if (S[pk].plano) S[pk].anterior = S[pk].plano;
@@ -4265,6 +4266,7 @@
     if (c.trilha && !S.trilha) S.trilha = c.trilha;
     if (c.forca && !S.forca) S.forca = c.forca;
     if (c.quiz && !S.quiz) S.quiz = c.quiz;
+    if (c.quizSaude && S.quiz) { if (!S.quiz.obst && c.quizSaude.obst) S.quiz.obst = c.quizSaude.obst; if (!S.quiz.dorOnde && c.quizSaude.dorOnde) S.quiz.dorOnde = c.quizSaude.dorOnde; }
     if (c.auxiliar && !S.auxiliar) S.auxiliar = c.auxiliar;
     if (c.auxiliarRecusado && !S.auxiliar && !S.auxiliarRecusado) S.auxiliarRecusado = c.auxiliarRecusado;
     if (c.ficha && (!S.ficha || (c.ficha.criada && (!S.ficha.criada || c.ficha.criada < S.ficha.criada)))) S.ficha = c.ficha;
@@ -4375,7 +4377,7 @@
       let cfgServidor = null;
       try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
       mesclarConfigConta(cfgServidor || {}); // mesmo sem config no servidor: sanitiza tier inválido local antes de subir
-      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz || null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, cgEnviados: S.cgEnviados || null, cgResp: S.cgResp || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
+      const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz ? (({ obst, dorOnde, ...resto }) => resto)(S.quiz) : null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, cgEnviados: S.cgEnviados || null, cgResp: S.cgResp || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
       // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
       // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
       if (Number(cfgServidor?.xp) > cfg.xp) { cfg.xp = Number(cfgServidor.xp); cfg.nivel_xp = Math.max(cfg.nivel_xp || 1, Number(cfgServidor.nivel_xp) || 1); }
@@ -4384,7 +4386,7 @@
         if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
       }
       // Peso, altura, idade, medidas e dados da nutrição: tabela só da pessoa (o config do perfil os amigos da guilda leem)
-      const priv = { perfil: S.perfil || null, medidas: (S.medidas || []).slice(-60), nutri: S.nutri || null };
+      const priv = { perfil: S.perfil || null, medidas: (S.medidas || []).slice(-60), nutri: S.nutri || null, quizSaude: S.quiz ? { obst: S.quiz.obst || null, dorOnde: S.quiz.dorOnde || null } : null };
       if (enviados[`${uid}|priv`] !== JSON.stringify(priv)) {
         const { error } = await sb.from("perfil_privado").upsert({ id: uid, dados: priv, atualizado_em: new Date().toISOString() });
         if (!error) { enviados[`${uid}|priv`] = JSON.stringify(priv); guardarEnviados(); }
@@ -5103,12 +5105,15 @@
   // Treinos por semana que valem a "meta da semana"
   function metaSemana() {
     const t = trilha(), dias = (pk) => Number(String(S[pk]?.perfil?.dias || "").match(/\d/)?.[0]) || 0;
-    if (t === "academia") return dias("glad") || dias("hiper") || 4;
-    if (t === "calistenia") return dias("c21") || 5;
-    if (t === "cross") return 3;
-    if (t === "corrida") return dias("run") || 4;
-    if (t === "hibrido") return 5;
-    return 6;
+    // Rotina declarada no quiz vira a meta enquanto não há plano do Coach: quem disse
+    // 2x/semana é cobrado por 2, não pelo padrão da trilha. Plano montado manda mais.
+    const declarada = Math.min(6, Math.max(2, Number(S.quiz?.dias) || 0)) || 0;
+    if (t === "academia") return dias("glad") || dias("hiper") || declarada || 4;
+    if (t === "calistenia") return dias("c21") || declarada || 5;
+    if (t === "cross") return declarada || 3;
+    if (t === "corrida") return dias("run") || declarada || 4;
+    if (t === "hibrido") return declarada || 5;
+    return declarada || 6;
   }
   const graduado = () => !!formaturas().max30; // formado no MAX:30 (emblema)
   // O dono pode ver o app como um usuário comum (Perfil → "Ver como usuário comum")
@@ -7751,7 +7756,7 @@
     out.push(`Perfil: ${P.peso || "?"} kg, ${P.altura || "?"} cm, ${P.idade || "?"} anos. Sequência atual: ${sequencia()} dias. Treinos concluídos: ${treinosFeitos()}.`);
     { const ms = medidas().slice(-8); if (ms.length) out.push(`Pesagens semanais (data: peso kg, medidas cm): ${ms.map((m) => `${m.d}: ${m.peso ?? "?"}${CORPO_MED.filter(([k]) => m[k]).map(([k, l]) => ` ${l.toLowerCase()} ${m[k]}`).join("")}`).join("; ")}. Comente a tendência quando fizer sentido.`); }
     out.push(`Nível informado: ${S.nivel || "não informado"}. Programa principal: ${progDe(principal())?.nome || NOME_PROG}.`);
-    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).map((o) => qzTxt("obst", o)).join(", ") || "—"}; o que motiva: ${qzTxt("estilo", q.estilo)}.`); }
+    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).map((o) => qzTxt("obst", o)).join(", ") || "—"}.`); if (limitacaoQuiz(q)) out.push(`SEGURANÇA: ${limitacaoQuiz(q)} Nunca prescreva exercício que agrave a região relatada; ofereça a troca adaptada e avise que o plano foi adaptado por causa da limitação.`); }
     if (LIGAS_CHEFES) { const cs = chefes(), vivos = cs.filter((c) => c.tem && !c.derrotado).sort((a, b) => a.hp - b.hp).slice(0, 3);
       out.push(`Chefes (metas de recorde): ${cs.filter((c) => c.derrotado).length} de ${cs.length} derrotados.${vivos.length ? ` Mais perto: ${vivos.map((c) => `${c.nome} (${c.desc}; marco ${fmtMarca(c.met, c.melhor)}, HP ${c.hp}%)`).join("; ")}.` : ""} Missões de hoje: ${missoesDe(hojeKey).map((m) => `${m.t} ${m.ok ? "(feita)" : `(${m.fmt(m.valor, m.alvoV)})`}`).join("; ")}.`); }
     out.push(semanaContexto());
@@ -9274,7 +9279,8 @@
     { k: "arsenal", kicker: "Seu arsenal", q: "Quais equipamentos você tem em casa?", sub: `Pode marcar mais de um. O Sensei monta os treinos só com o que você tem, e dá para mudar depois ${ENXUTO ? "em Herói, Meus equipamentos" : "no Salão do Herói, no Vilarejo"}.`, semXp: true, multi: true,
       op: (window.FITAI_INVENTARIO?.ITENS || []).filter((i) => i.eq && !i.semLoja).map((i) => [i.id, window.FITAI_INVENTARIO.icone(i.id, "qz-inv"), i.curto]) },
     { k: "rotina", kicker: "Sua rotina", q: "Quanto tempo por semana?", sub: "Escolha o ritmo que você sustenta. Constância vence intensidade.", op: [["2x30", "🌱", "2x por semana · 30 min", "Começo leve e constante"], ["3x30", "📅", "3x por semana · 30 min", "O clássico que funciona"], ["3x45", "🔥", "3x por semana · 45 min", "Mais volume, mesmo ritmo"], ["4x45", "⚡", "4x por semana · 45 min", "Evolução acelerada"], ["5x60", "🦾", "5x por semana · 1 hora", "Modo quest diária"]] },
-    { k: "obst", kicker: "Seus inimigos", q: "O que mais atrapalha o seu treino?", sub: "Pode marcar mais de um.", multi: true, op: [["tempo", "⏳", "Falta de tempo"], ["ritmo", "📉", "Começo e paro"], ["saber", "🤔", "Não sei o que fazer"], ["chato", "😴", "Enjoo do treino"], ["dor", "🩹", "Dor ou lesão"], ["nada", "✅", "Nada, só quero evoluir"]] },
+    { k: "obst", kicker: "Seus inimigos", q: "O que mais atrapalha o seu treino?", sub: "Pode marcar mais de um. Se marcar dor ou lesão, o Coach adapta os exercícios para não agravar.", multi: true, op: [["tempo", "⏳", "Falta de tempo"], ["ritmo", "📉", "Começo e paro"], ["saber", "🤔", "Não sei o que fazer"], ["chato", "😴", "Enjoo do treino"], ["dor", "🩹", "Dor ou lesão"], ["nada", "✅", "Nada, só quero evoluir"]] },
+    { k: "dorOnde", kicker: "Cuidado com a lesão", q: "Onde dói ou onde foi a lesão?", sub: "Pode marcar mais de um. O Coach troca ou adapta exercícios que forcem essa região. Isto adapta o treino, não é diagnóstico: dor persistente pede um profissional de saúde.", semXp: true, multi: true, op: [["ombro", "🦾", "Ombro"], ["cotovelo-punho", "✋", "Cotovelo ou punho"], ["lombar", "🧍", "Lombar / costas"], ["quadril-joelho", "🦵", "Quadril ou joelho"], ["tornozelo-pe", "🦶", "Tornozelo ou pé"], ["outra", "🩹", "Outra região / prefiro contar ao Coach"]] },
   ];
   const LOCAL_LEGADO = { barra: "Em casa, com barra fixa", halteres: "Em casa, com halteres" };
   const qzTxt = (k, v) => QUIZ.find((p) => p.k === k)?.op.find((o) => o[0] === v)?.[2] || (k === "local" ? LOCAL_LEGADO[v] : null) || v || "—";
@@ -9351,19 +9357,17 @@
   // o Coach e o arsenal.
   const MESTRE_TXT = { get insanos() { return temInsanity() ? "HIIT e cardio em vídeo" : "HIIT e cardio em casa"; }, calistenia: "Peso do corpo: força e habilidades", academia: "Hipertrofia na academia", corrida: "Corrida com fortalecimento", cross: "O WOD do seu box", hibrido: "Vídeos + força, do seu jeito" };
   function quizPassos(modo, r) {
-    if (modo !== "onboarding") return QUIZ.filter((p) => p.k !== "arsenal" || r.local === "casa-equipamentos");
-    // Entrada: nome e o básico → escolha do caminho (o mestre) → o resto, já do jeito do caminho escolhido
-    const Q = (k) => QUIZ.find((p) => p.k === k), sug = trilhaSugerida(r);
-    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"),
-      { k: "trilha", kicker: "Mestre principal", q: "Quem vai te treinar?", sub: "Seu mestre principal monta o treino da semana: Mei (calistenia), Takeshi (híbrido) ou Orion (academia). Dá para trocar depois, sem perder o XP.", semXp: true, mestres: true, sug,
-        op: trilhasVisiveis().filter(([k]) => MESTRES_PRINCIPAIS.includes(k)).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) },
-      Q("objetivo")];
+    if (modo !== "onboarding") return QUIZ.filter((p) => (p.k !== "arsenal" || r.local === "casa-equipamentos") && (p.k !== "dorOnde" || (r.obst || []).includes("dor")));
+    // Entrada: nome/sexo → local (primeiro, como na entrevista) e objetivo → só então o
+    // mestre, para a recomendação ler respostas reais em vez de recomendar sempre o híbrido.
+    const ps = [{ k: "nome", kicker: "Seu nome de guerra", q: "Como você quer ser chamado?", sub: "É o nome que aparece no ranking e que o seu Sensei vai usar.", semXp: true, texto: true }, Q("sexo"), Q("local")];
+    if (r.local === "casa-equipamentos") ps.push(Q("arsenal")); // equipamentos só depois de casa com equipamentos
+    ps.push(Q("objetivo"),
+      { k: "trilha", kicker: "Mestre principal", q: "Quem vai te treinar?", sub: "Seu mestre principal monta o treino da semana: Mei (calistenia), Takeshi (híbrido) ou Orion (academia). A recomendação usa seu local e objetivo; a escolha é sua e dá para trocar depois, sem perder o XP.", semXp: true, mestres: true, sug,
+        op: trilhasVisiveis().filter(([k]) => MESTRES_PRINCIPAIS.includes(k)).sort(([a], [b]) => (b === sug) - (a === sug)).map(([k, x]) => [k, x.ic, x.nome, x.desc, k === sug]) });
     // Auxiliar fora do quiz: sugestão na home após o 1º treino (auxiliarHome).
-    ps.push(Q("flexoes"), Q("barraTeste"));
-    if (r.trilha) ps.push(Q("local")); // todas as opções, sempre: local não trava caminho nenhum
-    if (r.trilha && r.local === "casa-equipamentos") ps.push(Q("arsenal")); // equipamentos só depois de escolher casa com equipamentos
-    ps.push(Q("rotina"));
-    if (!ENXUTO) ps.push(Q("obst")); // modo enxuto: uma pergunta a menos (os "inimigos" só enfeitavam a ficha)
+    ps.push(Q("flexoes"), Q("barraTeste"), Q("rotina"), Q("obst")); // obstáculos sempre: "dor" precisa proteger (ver preencherCoach)
+    if ((r.obst || []).includes("dor")) ps.push(Q("dorOnde"));
     if (r.trilha === "hibrido" && IA.c21) ps.push({ k: "forca", kicker: "Dias de força", q: "Nos dias de força, você prefere…", semXp: true,
       op: [["hiper", "🏋️", "Academia"], ["c21", "🤸", "Calistenia"]] });
     if (r.trilha && TRILHAS[r.trilha] && etapaAtual(r.trilha).prog === "plano") ps.push({ k: "semana", kicker: "Caminho do Monge", q: "Em qual semana do programa você está?", semXp: true,
@@ -9470,8 +9474,9 @@
       escolherPrograma(at.prog);
       if (at.prog === "plano") S.inicio = keyOf(addDays(mondayOf(hoje), -((Number(r.semana) || 1) - 1) * 7));
     }
-    if (["casa", "casa-equipamentos", "academia"].includes(r.local)) { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
-      const base = r.local === "academia" ? [...(Array.isArray(S.inventario) ? S.inventario.filter((id) => INV.ITENS.find((i) => i.id === id)?.eq) : []), "passe"] : (r.arsenal || []).filter((x) => x !== "nada");
+    if (["casa", "casa-equipamentos", "academia", "box", "praca", "rua"].includes(r.local)) { // o arsenal do quiz entra no inventário (os itens de suporte ficam)
+      const base = ["academia", "box"].includes(r.local) ? [...(Array.isArray(S.inventario) ? S.inventario.filter((id) => INV.ITENS.find((i) => i.id === id)?.eq) : []), "passe"]
+        : r.local === "praca" ? ["barra", "paralelas"] : r.local === "rua" ? [] : (r.arsenal || []).filter((x) => x !== "nada");
       const suporte = Array.isArray(S.inventario) ? S.inventario.filter((id) => !INV.ITENS.find((i) => i.id === id)?.eq) : [];
       S.inventario = [...new Set([...base, ...suporte])];
     }
@@ -9489,26 +9494,32 @@
   /* Respostas do quiz que valem para a entrevista do Coach: só as que batem com uma opção dele (as outras ele pergunta) */
   const qzObjetivo = (mapa) => (q) => mapa[q.objetivo] || (q.objetivo ? qzTxt("objetivo", q.objetivo) : undefined);
   const qzLocal = (mapa) => (q) => mapa[q.local] || (q.local ? qzTxt("local", q.local) : undefined);
+  // Dor/lesão do quiz vira limitação real na entrevista e no plano: região relatada entra
+  // no prefill e o Coach recebe instrução de adaptar/substituir o que agrave a região.
+  const DOR_TXT = { ombro: "ombro", "cotovelo-punho": "cotovelo/punho", lombar: "lombar/costas", "quadril-joelho": "quadril/joelho", "tornozelo-pe": "tornozelo/pé", outra: "região não detalhada no quiz" };
+  const limitacaoQuiz = (q) => (q?.obst || []).includes("dor")
+    ? `Dor ou lesão relatada no quiz: ${(q.dorOnde || []).map((d) => DOR_TXT[d] || d).join(", ") || "região não detalhada"}. Adapte ou substitua exercícios que forcem ou agravem essa região, prefira amplitude sem dor e progressão conservadora. Não diagnostique nem trate; se a dor persistir ou piorar, oriente procurar um profissional de saúde.`
+    : undefined;
   const QZ_COACH = {
     hiper: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ massa: "Ganhar massa muscular", gordura: "Perder gordura", forca: "Ganhar força", saude: "Saúde e condicionamento" }),
-      dias: (q) => q.dias, tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]), local: qzLocal({ academia: "Academia completa", halteres: "Em casa com halteres", box: "Academia completa" }) },
+      dias: (q) => q.dias, tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]), local: qzLocal({ academia: "Academia completa", halteres: "Em casa com halteres", box: "Academia completa" }) },
     c21: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ gordura: "Perder gordura", forca: "Ganhar força (primeira barra, mais flexões)", saude: "Condicionamento e saúde" }),
       nivel: (q) => IA.c21?.passos.find((p) => p.k === "nivel")?.op[{ Iniciante: 0, "Intermediário": 1, "Avançado": 2 }[q.nivel]],
       equipamento: (q) => { const a = Array.isArray(q.arsenal) ? q.arsenal : [];
         if (a.includes("barra") && a.some((x) => /paralel/.test(x))) return "Barra fixa e paralelas";
         if (a.includes("barra") || q.local === "barra" || q.local === "praca") return "Tenho barra fixa";
         return ({ academia: "Barra fixa e paralelas", box: "Barra fixa e paralelas" }[q.local]) || (q.local ? "Só peso do corpo" : undefined); },
-      dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined),
+      dias: (q) => q.dias,
       tempo: (q) => ({ 20: "20 min", 30: "30 min", 45: "45 min", 60: "45 min" }[q.tempo]) },
     glad: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ massa: "Ganhar massa muscular", forca: "Ganhar força", gordura: "Definir (perder gordura sem perder músculo)" }),
       local: qzLocal({ academia: "Na academia", box: "Na academia", halteres: "Em casa", casa: "Em casa", barra: "Em casa", rua: "Em casa", praca: "Em casa" }),
       equipamento: (q) => { const a = Array.isArray(q.arsenal) ? q.arsenal : [];
         if (a.includes("halteres") && a.includes("barra")) return "Halteres e barra fixa";
         return ({ halteres: "Halteres", casa: "Só peso do corpo", barra: "Barra fixa", rua: "Só peso do corpo", praca: "Barra fixa" }[q.local]); },
-      dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 45: "45 min", 60: "1 hora" }[q.tempo]) },
+      dias: (q) => q.dias, tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
     run: { sexo: (q) => ({ m: "Masculino", f: "Feminino" }[q.sexo]), objetivo: qzObjetivo({ gordura: "Perder gordura", forca: "Híbrido: correr e ganhar força" }),
       forca: qzLocal({ academia: "Academia", box: "Academia", halteres: "Em casa com halteres", casa: "Só peso do corpo", barra: "Barra fixa e peso do corpo", praca: "Barra fixa e peso do corpo" }),
-      dias: (q) => (Number(q.dias) >= 3 ? q.dias : undefined), tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
+      dias: (q) => q.dias, tempo: (q) => ({ 30: "30 min", 45: "45 min", 60: "1 hora" }[q.tempo]) },
   };
   function preencherCoach(q) {
     for (const [pk, m] of Object.entries(QZ_COACH)) {
@@ -9516,6 +9527,8 @@
       St.pre = {};
       for (const [k, f] of Object.entries(m)) { const v = f(q); if (v) { St.perfil[k] = String(v); St.pre[k] = true; } }
       const fund = fundamentosTxt(q); if (fund) { St.perfil.extra = fund; St.pre.extra = true; }
+      const lim = limitacaoQuiz(q);
+      if (lim && (!St.perfil.limitacoes || St.perfil.limitacoes === "Nenhuma")) { St.perfil.limitacoes = lim; St.pre.limitacoes = true; }
       if (ENXUTO) coachPadroes(pk, q);
     }
   }
@@ -9581,7 +9594,7 @@
     ritmo: () => ["Começo e paro", "Sequência, meta da semana e XP mostram o seu ritmo. O Coach analisa o seu último treino sempre que você abre a conversa."],
     saber: () => ["Não sei o que fazer", "O treino do dia já vem pronto, com vídeo de execução e as séries para anotar."],
     chato: () => ["Enjoo do treino", "Desafios com os amigos, conquistas e uma classe nova a cada 5 níveis. Dá para trocar de trilha sem perder o XP."],
-    dor: () => ["Dor ou lesão", "Conte ao Coach o que dói: ele adapta os exercícios. Se a dor for forte ou não passar, procure um profissional."],
+    dor: (q) => ["Dor ou lesão", `Seu plano é adaptado para não forçar ${(q.dorOnde || []).map((d) => DOR_TXT[d] || d).join(", ") || "a região relatada"}: o Coach troca os exercícios que agravem. Isto não é diagnóstico — dor forte ou persistente pede um profissional de saúde.`],
   };
   function proximoPasso() {
     const k = principal(), x = progDe(k);
