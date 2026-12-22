@@ -2,6 +2,11 @@
 -- LGPD: só contagens/médias; células com menos de 5 pessoas são suprimidas (não retornam),
 -- médias só com n>=5, nenhum dado individual (nome, e-mail, texto de limitação) sai daqui.
 -- Dor/lesão entra apenas como contagem agregada. Somente admin (privado.eh_admin).
+-- Consentimento (2026-12-22): só entra no censo quem autorizou estatísticas
+-- (perfil_privado.dados.consentimentos.estatisticas.aceito = true); a contagem de
+-- dor/regiões exige também o consentimento de saúde. Quem não decidiu ou revogou
+-- fica fora a partir da revogação. total_usuarios = usuários com consentimento de
+-- estatísticas (a base do censo), não a base inteira.
 create or replace function public.admin_console_censo() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r jsonb;
@@ -14,9 +19,11 @@ begin
       p.config -> 'quiz' as quiz,
       p.config ->> 'trilha' as trilha,
       pp.dados -> 'perfil' as perfil,
-      pp.dados -> 'quizSaude' as saude
+      pp.dados -> 'quizSaude' as saude,
+      (pp.dados -> 'consentimentos' -> 'saude' ->> 'aceito' = 'true') as saude_ok
     from public.perfis p
-    left join public.perfil_privado pp on pp.id = p.id
+    join public.perfil_privado pp on pp.id = p.id
+    where pp.dados -> 'consentimentos' -> 'estatisticas' ->> 'aceito' = 'true'
   ),
   dist as (
     select campo, valor, count(*) as n from (
@@ -60,11 +67,11 @@ begin
       'altura_n', case when (select count(altura) from numeros where altura between 120 and 230) >= 5
         then (select count(altura) from numeros where altura between 120 and 230) end),
     'saude', jsonb_build_object(
-      'relataram_dor', case when (select count(*) from base where saude -> 'obst' @> '["dor"]'::jsonb) >= 5
-        then (select count(*) from base where saude -> 'obst' @> '["dor"]'::jsonb) end,
+      'relataram_dor', case when (select count(*) from base where saude_ok and saude -> 'obst' @> '["dor"]'::jsonb) >= 5
+        then (select count(*) from base where saude_ok and saude -> 'obst' @> '["dor"]'::jsonb) end,
       'regioes', coalesce((select jsonb_agg(jsonb_build_object('valor', regiao, 'n', n) order by n desc) from (
           select jsonb_array_elements_text(saude -> 'dorOnde') as regiao, count(*) as n
-          from base where jsonb_typeof(saude -> 'dorOnde') = 'array'
+          from base where saude_ok and jsonb_typeof(saude -> 'dorOnde') = 'array'
           group by regiao having count(*) >= 5) g), '[]'::jsonb))
   ) into r;
   return r;
