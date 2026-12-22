@@ -2799,3 +2799,24 @@ button.alb-it:active { transform: scale(0.96); }
 .nj-max-form input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid #262a38; background: #0c0d12; color: #fff; }
 .nj-fim .btn-outline { color: #f4f5f8; border-color: #3a3f52; }
 @media (prefers-reduced-motion: reduce) { .nj-anel .arco { transition: none; } }
+
+/* Desafiar a guilda: seleção múltipla, enviados e badge de convites */
+.cg-card { position: relative; }
+.cg-card .cg-bdg { top: 10px; right: 10px; }
+.cg-lista { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.cg-linha { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, #26305e); background: rgba(255, 255, 255, .03); cursor: pointer; }
+.cg-linha.sel { border-color: #ffd76a; box-shadow: 0 0 0 1px #ffd76a inset; }
+.cg-linha.off { opacity: .55; cursor: default; }
+.cg-linha input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: #ffd76a; }
+.cg-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cg-nm small { color: #a9b4e0; font-size: 12.5px; }
+.cg-chefe { flex: none; }
+.cg-enviados { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cg-enviados li { display: flex; align-items: center; gap: 10px; }
+.cg-enviados li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cg-enviados small { color: #a9b4e0; font-size: 12px; }
+.cg-enviados em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #ffd76a; text-align: right; }
+.mb-desafiar-nota { margin: 14px 18px 0; }
+.enx-aba, .sb-link { position: relative; }
+.enx-bdg { position: absolute; top: 2px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #ff4d5e; color: #fff; font: 800 11px/18px system-ui, sans-serif; font-style: normal; text-align: center; }
+.sb-link .enx-bdg { right: 10px; top: 50%; transform: translateY(-50%); }
