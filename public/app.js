@@ -4747,6 +4747,10 @@
   const hmsDe = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
   const segAtiv = (t) => { const p = String(t || "").trim().split(":").map(Number); if (!p.length || p.some((x) => !Number.isFinite(x) || x < 0)) return 0; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
   let ativLendo = false;
+  /* Expand "Manter consistência": fechado por padrão pra limpar a tela; o estado
+     sobrevive aos re-renders (ex.: lendo o print) como nos outros expands do app. */
+  let consistenciaAberto = false;
+  document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("consistencia-det")) consistenciaAberto = e.target.open; }, true);
   /* ---------- Atividades extras: esporte sem métrica (aula de bike, dança, futebol, tênis…) ----------
      Contam como treino do dia (XP, sequência, missão, HP) e puxam o estilo: cardio = Ninja, coletivo = Berserker, individual = Ronin. */
   const EXTRA_GR = { cardio: { nome: "Cardio", estilo: "ninja" }, coletivo: { nome: "Esporte coletivo", estilo: "berserker" }, individual: { nome: "Esporte individual", estilo: "ronin" } };
@@ -4801,13 +4805,21 @@
   });
   function ativHome() {
     const hojeIt = S.corrida.logs[hojeKey]?.itens || [];
-    return `<label class="emerg ativ-home${ativLendo ? " lendo" : ""}"><span>${ativLendo ? "⏳" : "🏃"}</span><div><strong>${ativLendo ? "Lendo o print…" : hojeIt.length ? `Hoje: ${esc(hojeIt.map(ativTitulo).join(" + "))} ✓` : "Correu, caminhou ou pedalou?"}</strong>
-      <small>${ativLendo ? "O Coach está conferindo os números" : "Mande o print do Strava, do relógio ou da esteira e vira XP"}</small></div>
-      <em class="btn btn-blue">${hojeIt.length ? "+ Outra" : "Enviar print"}</em><input type="file" accept="image/*" data-ativ-print hidden${ativLendo ? " disabled" : ""}></label>${btnOntem("corrida")}
-      ${(() => { const ex = S.extras?.[hojeKey] || [];
-        const lv = S.livres?.[hojeKey] || [];
-        return `<button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez, hoje ou ontem, e ele vale na data certa</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>${btnOntem("livre")}
-        <button type="button" class="emerg extra-home" data-extra-abrir><span>🏅</span><div><strong>${ex.length ? `Hoje: ${esc(ex.map((a) => EXTRA_DE(a).nome).join(" + "))} ✓` : "Fez aula, dança ou esporte?"}</strong><small>Aula de bike, dança, futebol, tênis, luta… vale como treino do dia</small></div><em class="btn btn-outline">${ex.length ? "+ Outra" : "Lançar"}</em></button>${btnOntem("extra")}`; })()}`;
+    const ex = S.extras?.[hojeKey] || [];
+    const lv = S.livres?.[hojeKey] || [];
+    const jaContou = hojeIt.length + ex.length + lv.length > 0;
+    /* Atividades feitas fora do app ficam num expand fechado por padrão: a tela
+       fica limpa e elas seguem contando pra consistência do usuário. */
+    return `<details class="ac-linha ac-det consistencia-det"${consistenciaAberto ? " open" : ""}>
+      <summary><span class="ac-li-ic">🔥</span><span><b>Manter consistência</b><small>${jaContou ? "Hoje já contou ✓ · toque para lançar outra atividade" : "Corrida, treino livre ou esporte fora do app contam pra sequência"}</small></span><em>Ver</em></summary>
+      <div class="consistencia-corpo">
+        <div class="consistencia-item"><label class="emerg ativ-home${ativLendo ? " lendo" : ""}"><span>${ativLendo ? "⏳" : "🏃"}</span><div><strong>${ativLendo ? "Lendo o print…" : hojeIt.length ? `Hoje: ${esc(hojeIt.map(ativTitulo).join(" + "))} ✓` : "Correu, caminhou ou pedalou?"}</strong>
+          <small>${ativLendo ? "O Coach está conferindo os números" : "Mande o print do Strava, do relógio ou da esteira e vira XP"}</small></div>
+          <em class="btn btn-blue">${hojeIt.length ? "+ Outra" : "Enviar print"}</em><input type="file" accept="image/*" data-ativ-print hidden${ativLendo ? " disabled" : ""}></label>${btnOntem("corrida")}</div>
+        <div class="consistencia-item"><button type="button" class="emerg extra-home" data-livre-chat><span>📝</span><div><strong>${lv.length ? `Hoje: ${esc(lv.map((t) => t.titulo).join(" + "))} ✓` : "Treinou por conta própria?"}</strong><small>Conte ao Sensei o treino que você fez, hoje ou ontem, e ele vale na data certa</small></div><em class="btn btn-outline">${lv.length ? "+ Outro" : "Contar"}</em></button>${btnOntem("livre")}</div>
+        <div class="consistencia-item"><button type="button" class="emerg extra-home" data-extra-abrir><span>🏅</span><div><strong>${ex.length ? `Hoje: ${esc(ex.map((a) => EXTRA_DE(a).nome).join(" + "))} ✓` : "Fez aula, dança ou esporte?"}</strong><small>Aula de bike, dança, futebol, tênis, luta… vale como treino do dia</small></div><em class="btn btn-outline">${ex.length ? "+ Outra" : "Lançar"}</em></button>${btnOntem("extra")}</div>
+      </div>
+    </details>`;
   }
   function secaoAtividades() {
     const dias = Object.entries(S.corrida.logs).filter(([, l]) => l.itens?.length).sort((a, b) => b[0].localeCompare(a[0]));
