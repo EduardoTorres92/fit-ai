@@ -40,8 +40,12 @@ begin
     'total_usuarios', (select count(*) from base),
     'com_quiz', (select count(*) from base where quiz is not null),
     'distribuicoes', coalesce((select jsonb_object_agg(campo, itens) from (
-        select campo, jsonb_agg(jsonb_build_object('valor', valor, 'n', n) order by n desc) as itens
-        from dist where n >= 5 group by campo) d), '{}'::jsonb),
+        select campo, jsonb_agg(jsonb_build_object('valor', valor, 'n', n) order by n desc) as itens from (
+          select campo, valor, n from dist where n >= 5
+          union all
+          -- células pequenas agrupadas em "outros", e só aparecem se o grupo também tiver 5+
+          select campo, 'outros', sum(n) from dist where n < 5 group by campo having sum(n) >= 5
+        ) agrupado group by campo) d), '{}'::jsonb),
     'medias', jsonb_build_object(
       'idade', case when (select count(idade) from numeros where idade between 10 and 100) >= 5
         then (select round(avg(idade),1) from numeros where idade between 10 and 100) end,
