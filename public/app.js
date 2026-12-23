@@ -4359,6 +4359,99 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => { hpRegistrarTreinos(); verificarConquistas(); let mud = registrarMissoes() || registrarSensei(); if (mud) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } conferirXp(); if (uid) { sincronizar(); if (typeof incSincronizar === "function" && IG.lista) incSincronizar(); } }, 1200);
   }
+  /* Sync com carimbo por campo (nucleo-puro.js): os metadados viajam dentro dos
+     JSON que já existem — config._sync e perfil_privado.dados._sync, no formato
+     { rev, campos: { campo: { em, rev, apagado? } } } — sem coluna nova no banco.
+     Dado antigo sem _sync vale carimbo zero. Antes de subir config/privado, o
+     sincronizar puxa o documento do servidor, mescla campo a campo pelo carimbo
+     (as mesclas de domínio — consentimentos, d7, quizSaude privado — continuam
+     por cima, onde são mais seguras) e só então sobe o mesclado com a revisão
+     incrementada. Se a revisão do servidor divergir entre a leitura e a subida,
+     repete mescla + tentativa no máximo 2 vezes em vez de sobrescrever. */
+  const semSync = (o) => { if (!o || typeof o !== "object" || Array.isArray(o)) return {}; const { _sync, ...resto } = o; return resto; };
+  const metaSyncDe = (o) => (o && typeof o === "object" && o._sync && typeof o._sync === "object" && !Array.isArray(o._sync) ? o._sync : null);
+  const igualSync = (a, b) => JSON.stringify(a, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v)) ===
+    JSON.stringify(b, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v));
+  // Carimbos locais: o que mudou desde o último documento que ESTE aparelho
+  // produziu (enviados[chave + "|local"]) ganha carimbo de agora; o resto mantém
+  // o carimbo guardado (enviados[chave + "|meta"]). A base é o documento local,
+  // não o mesclado que subiu: senão um valor velho daqui, que perdeu a mescla,
+  // pareceria mudança nova na sincronização seguinte e venceria o outro aparelho.
+  // Sem base conhecida (aparelho novo ou primeira vez com carimbo), tudo vale
+  // carimbo zero: campo com carimbo no servidor vence, campo só daqui é
+  // preservado pela mescla. Só carimba campo presente no documento local: campo
+  // que esta versão não produz (veio de versão mais nova) não vira lápide aqui —
+  // exclusão neste esquema é valor nulo/vazio, não ausência da chave.
+  function metaLocalSync(chave, dadosLocais, metaServidor) {
+    let base = null, metaGuardada = null;
+    try { base = JSON.parse(enviados[chave + "|local"] || "null"); } catch {}
+    try { metaGuardada = JSON.parse(enviados[chave + "|meta"] || "null"); } catch {}
+    if (!base || typeof base !== "object" || Array.isArray(base)) return { rev: 0, campos: {} };
+    const revBase = Math.max(Number(metaGuardada?.rev) || 0, Number(metaServidor?.rev) || 0);
+    const carimbar = window.NQ_NUCLEO?.carimbarCampos;
+    const novos = carimbar ? carimbar(base, dadosLocais, new Date().toISOString(), revBase) : {};
+    for (const campo of Object.keys(novos)) if (!(campo in dadosLocais)) delete novos[campo];
+    return { rev: revBase, campos: { ...(metaGuardada?.campos || {}), ...novos } };
+  }
+  // Sobe um documento JSON (config ou privado) com mescla por carimbo e retry.
+  // puxar: async () => ({ obj, falhou }) com o documento atual do servidor;
+  // subir: async (documento) => ({ error }); ajustar(dados, servidor) aplica as
+  // regras de domínio por cima da mescla genérica. servidorInicial evita reler o
+  // que o sincronizar já puxou para a mescla de domínio.
+  async function subirComCarimbo({ chave, dadosLocais, servidorInicial, puxar, subir, ajustar }) {
+    let servidor = servidorInicial; // undefined = ainda não puxado nesta rodada
+    let metaLocal = null;
+    const guardarBase = (documento) => {
+      enviados[chave] = JSON.stringify(documento);
+      enviados[chave + "|local"] = JSON.stringify(dadosLocais);
+      enviados[chave + "|meta"] = JSON.stringify({ rev: Number(documento._sync?.rev) || 0, campos: metaLocal?.campos || {} });
+      guardarEnviados();
+    };
+    for (let tentativa = 0; tentativa <= 2; tentativa++) {
+      if (servidor === undefined) {
+        const leitura = await puxar();
+        if (leitura.falhou) return { ok: false, motivo: "leitura" }; // sem ler o servidor, não sobe cego
+        servidor = leitura.obj;
+      }
+      const metaServidor = metaSyncDe(servidor);
+      if (!metaLocal) metaLocal = metaLocalSync(chave, dadosLocais, metaServidor);
+      const mesclar = window.NQ_NUCLEO?.mesclarPorCarimbo;
+      const mesclado = mesclar ? mesclar(dadosLocais, semSync(servidor), metaLocal, metaServidor)
+        : { dados: { ...semSync(servidor), ...dadosLocais }, meta: metaServidor || { rev: 0, campos: {} } };
+      const antesAjuste = { ...mesclado.dados };
+      if (ajustar) ajustar(mesclado.dados, semSync(servidor));
+      // Campo que a regra de domínio mudou por cima da mescla ganha carimbo de agora.
+      const carimbar = window.NQ_NUCLEO?.carimbarCampos;
+      if (carimbar) Object.assign(mesclado.meta.campos,
+        carimbar(antesAjuste, mesclado.dados, new Date().toISOString(), Math.max(mesclado.meta.rev, Number(metaServidor?.rev) || 0)));
+      const revServidor = Number(metaServidor?.rev) || 0;
+      // Já está igual ao servidor (dados e carimbos): nada a subir, revisão não anda.
+      if (servidor && metaServidor && igualSync(mesclado.dados, semSync(servidor)) && igualSync(mesclado.meta.campos, metaServidor.campos || {})) {
+        guardarBase(servidor);
+        return { ok: true, documento: servidor };
+      }
+      const documento = { ...mesclado.dados, _sync: { rev: Math.max(mesclado.meta.rev, revServidor) + 1, campos: mesclado.meta.campos } };
+      // Conferência imediatamente antes de subir: se outro aparelho gravou entre a
+      // leitura e agora (revisão divergiu ou nossa escrita ficou velha), mescla de
+      // novo com o documento novo em vez de sobrescrever. No máximo 2 repetições;
+      // persistindo o conflito, esta rodada não sobe e a próxima sincronização tenta.
+      const conferencia = await puxar();
+      if (!conferencia.falhou) {
+        const revAgora = Number(metaSyncDe(conferencia.obj)?.rev) || 0;
+        const velha = window.NQ_NUCLEO?.escritaVelha?.(documento._sync, metaSyncDe(conferencia.obj));
+        if (revAgora !== revServidor || velha) {
+          if (tentativa === 2) return { ok: false, motivo: "conflito-sync" };
+          servidor = conferencia.obj;
+          continue;
+        }
+      }
+      const { error } = await subir(documento);
+      if (error) return { ok: false, motivo: "escrita", erro: error };
+      guardarBase(documento);
+      return { ok: true, documento };
+    }
+    return { ok: false, motivo: "conflito-sync" };
+  }
   // Mescla o config da conta (perfis.config) no estado local, componente a componente, sempre ficando
   // com o mais avancado. O XP e derivado de varios pedacos locais (missoes, sensei, d7, jornada, ficha,
   // conquistas, veterano...): se um aparelho nao recebe o pedaco do outro, cada tela mostra um XP.
@@ -4448,7 +4541,7 @@
       const perfil = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data;
       let cfg = perfil?.config || null;
       try { const priv = (await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle()).data?.dados || null;
-        if (cfg && priv) cfg = { ...cfg, ...Object.fromEntries(Object.entries(priv).filter(([, v]) => v)) }; else if (priv) cfg = priv; } catch {}
+        if (cfg && priv) cfg = { ...cfg, ...Object.fromEntries(Object.entries(priv).filter(([k, v]) => v && k !== "_sync")) }; else if (priv) cfg = priv; } catch {}
       if (cfg) mesclarConfigConta(cfg);
     } catch {}
   }
@@ -4522,28 +4615,60 @@
       // Sem isso, o aparelho desatualizado sobrescrevia xp/missoes/d7 do outro (ultimo a sincronizar vencia)
       // e cada tela mostrava um XP. A comparacao e com o servidor, nao com o cache local de enviados:
       // se outro aparelho regrediu o config, este reenvia o mesclado e conserta.
-      let cfgServidor = null;
-      try { cfgServidor = (await sb.from("perfis").select("config").eq("id", uid).maybeSingle()).data?.config || null; } catch {}
+      const puxarCfgServidor = async () => {
+        try { const { data, error } = await sb.from("perfis").select("config").eq("id", uid).maybeSingle();
+          return error ? { obj: null, falhou: true } : { obj: data?.config || null, falhou: false }; }
+        catch { return { obj: null, falhou: true }; }
+      };
+      const leituraCfg = await puxarCfgServidor();
+      const cfgServidor = leituraCfg.obj;
       mesclarConfigConta(cfgServidor || {}); // mesmo sem config no servidor: sanitiza tier inválido local antes de subir
       const cfg = { inicio: S.inicio, ...Object.fromEntries(VKEYS.map((p) => [p, S[p].inicio])), principal: S.principal || null, nivel: S.nivel || null, ...(() => { const n = meuNivel(); return { xp: n.xp, nivel_xp: n.nivel, classe: n.slug, estilo: estiloAtual().slug, trilha: trilha(), forca: S.forca || null, formaturas: formaturas() }; })(), quiz: S.quiz ? (({ obst, dorOnde, ...resto }) => resto)(S.quiz) : null, auxiliar: S.auxiliar || null, auxiliarRecusado: typeof S.auxiliarRecusado === "string" ? S.auxiliarRecusado : !!S.auxiliarRecusado, ficha: S.ficha || null, missoes: S.missoes || null, missoesTot: S.missoesTot || null, missoesXpAnt: S.missoesXpAnt || 0, sensei: S.sensei || null, senseiN: S.senseiN || null, senseiXpAnt: S.senseiXpAnt || 0, meta: metaSemana(), d7: S.d7 || null, d7Feito: S.d7Feito || null, d7FeitoK: S.d7FeitoK || null, d7Recusa: S.d7Recusa || null, cgEnviados: S.cgEnviados || null, cgResp: S.cgResp || null, desafio3km: S.desafio3km || null, desafio3kmFeito: S.desafio3kmFeito || null, arte: S.arte || null, album: S.album || null, pesagemPulada: S.pesagemPulada || null, inventario: Array.isArray(S.inventario) ? S.inventario : null, arena: S.arena || null, arenaVisto: S.arenaVisto || null, jornada: S.jornada || null, jornadaVisto: S.jornadaVisto || null, incXp: S.incXp || null, conquistas: S.conquistas || null, veterano: !!(S.veterano || veterano()), arenaXpCong: S.arenaXpCong ?? null, incCartas: S.incCartas || null, cartasGuilda: S.cartasGuilda || null, desafiosN: Math.max(Number(S.desafiosN) || 0, Number(G.meusDesafios) || 0) };
-      // XP da conta nunca regride: se o servidor tinha mais (componente que este aparelho ainda nao tem),
-      // mantem o maior ate a mescla alcancar. Nivel segue o mesmo piso.
-      if (Number(cfgServidor?.xp) > cfg.xp) { cfg.xp = Number(cfgServidor.xp); cfg.nivel_xp = Math.max(cfg.nivel_xp || 1, Number(cfgServidor.nivel_xp) || 1); }
-      if (JSON.stringify(cfgServidor) !== JSON.stringify(cfg)) {
-        const { error } = await sb.from("perfis").update({ config: cfg }).eq("id", uid);
-        if (!error) { enviados[`${uid}|cfg`] = JSON.stringify(cfg); guardarEnviados(); }
-      }
+      // Sobe mesclado por carimbo campo a campo (config._sync), com as regras de
+      // domínio por cima: XP/nível nunca regridem, d7 usa a mescla própria dele e
+      // dado de saúde nunca entra no config que a guilda lê (nem se um aparelho
+      // antigo o tiver gravado lá: sai daqui com lápide para não ressuscitar).
+      const subidaCfg = await subirComCarimbo({
+        chave: `${uid}|cfg`, dadosLocais: cfg,
+        servidorInicial: leituraCfg.falhou ? undefined : cfgServidor,
+        puxar: puxarCfgServidor,
+        subir: (documento) => sb.from("perfis").update({ config: documento }).eq("id", uid),
+        ajustar: (dados, servidor) => {
+          delete dados.consentimentos; delete dados.consentimentosHistorico; delete dados.quizSaude;
+          if (servidor.d7) dados.d7 = mesclarD7(dados.d7, servidor.d7);
+          if (Number(servidor.xp) > (Number(dados.xp) || 0)) { dados.xp = Number(servidor.xp); dados.nivel_xp = Math.max(Number(dados.nivel_xp) || 1, Number(servidor.nivel_xp) || 1); }
+        },
+      });
+      if (!subidaCfg.ok) { resultado.ok = false; resultado.motivo = resultado.motivo || subidaCfg.motivo; if (subidaCfg.erro) { resultado.erro = subidaCfg.erro; registrarErroSync("config", subidaCfg.erro); } }
       // Peso, altura, idade, medidas, nutrição e consentimentos: tabela só da pessoa (o config do perfil os amigos da guilda leem)
       // Mescla o priv do servidor antes de subir: aparelho desatualizado não sobrescreve
       // revogação de consentimento nem apaga o registro gravado por outro aparelho.
-      try { const privSrv = (await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle()).data?.dados || null;
-        if (privSrv?.consentimentos) mesclarConsentimentos(privSrv.consentimentos, privSrv.consentimentosHistorico); } catch {}
+      const puxarPrivServidor = async () => {
+        try { const { data, error } = await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle();
+          return error ? { obj: null, falhou: true } : { obj: data?.dados || null, falhou: false }; }
+        catch { return { obj: null, falhou: true }; }
+      };
+      const leituraPriv = await puxarPrivServidor();
+      const privSrv = leituraPriv.obj;
+      if (privSrv?.consentimentos) mesclarConsentimentos(privSrv.consentimentos, privSrv.consentimentosHistorico);
       const priv = { perfil: S.perfil || null, medidas: (S.medidas || []).slice(-60), nutri: S.nutri || null, quizSaude: S.quiz ? { obst: S.quiz.obst || null, dorOnde: S.quiz.dorOnde || null } : null,
         consentimentos: S.consentimentos || null, consentimentosHistorico: (S.consentimentosHistorico || []).slice(-30) };
-      if (enviados[`${uid}|priv`] !== JSON.stringify(priv)) {
-        const { error } = await sb.from("perfil_privado").upsert({ id: uid, dados: priv, atualizado_em: new Date().toISOString() });
-        if (!error) { enviados[`${uid}|priv`] = JSON.stringify(priv); guardarEnviados(); }
-      }
+      // Mesmo caminho do config (dados._sync), com a mescla de domínio dos
+      // consentimentos por cima: por consentimento vence a decisão mais recente,
+      // inclusive numa repetição em que o servidor mudou entre leitura e subida.
+      // quizSaude continua só aqui, nunca no config da guilda.
+      const subidaPriv = await subirComCarimbo({
+        chave: `${uid}|priv`, dadosLocais: priv,
+        servidorInicial: leituraPriv.falhou ? undefined : privSrv,
+        puxar: puxarPrivServidor,
+        subir: (documento) => sb.from("perfil_privado").upsert({ id: uid, dados: documento, atualizado_em: new Date().toISOString() }),
+        ajustar: (dados, servidor) => {
+          if (servidor.consentimentos) mesclarConsentimentos(servidor.consentimentos, servidor.consentimentosHistorico);
+          dados.consentimentos = S.consentimentos || null;
+          dados.consentimentosHistorico = (S.consentimentosHistorico || []).slice(-30);
+        },
+      });
+      if (!subidaPriv.ok) { resultado.ok = false; resultado.motivo = resultado.motivo || subidaPriv.motivo; if (subidaPriv.erro) { resultado.erro = subidaPriv.erro; registrarErroSync("privado", subidaPriv.erro); } }
       eventosEnviar();
       tgSincronizar();
     } catch (e) { resultado.ok = false; resultado.motivo = resultado.motivo || "excecao"; resultado.erro = e; registrarErroSync("sincronizar", e); }
@@ -7029,7 +7154,7 @@
     let perfil = null, priv = null;
     try { perfil = (await sb.from("perfis").select("nome, foto_url, config").eq("id", uid).maybeSingle()).data; } catch {}
     try { priv = (await sb.from("perfil_privado").select("dados").eq("id", uid).maybeSingle()).data?.dados || null; } catch {}
-    if (perfil?.config && priv) perfil.config = { ...perfil.config, ...Object.fromEntries(Object.entries(priv).filter(([, v]) => v)) };
+    if (perfil?.config && priv) perfil.config = { ...perfil.config, ...Object.fromEntries(Object.entries(priv).filter(([k, v]) => v && k !== "_sync")) };
     else if (priv) perfil = { ...(perfil || {}), config: priv };
     // Sem peso no aparelho e nem na conta: usa o último peso das fotos de evolução
     setTimeout(() => { if (!S.perfil.peso && uid) sb.from("evolucao").select("peso, data").eq("usuario_id", uid).order("data", { ascending: false }).limit(10).then(({ data }) => { const v = (data || []).find((x) => Number(x.peso) > 0)?.peso; if (v && !S.perfil.peso) { S.perfil.peso = String(Number(v)); save(); if (location.hash.startsWith("#/perfil")) render(); } }, () => {}); }, 2000);
