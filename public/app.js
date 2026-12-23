@@ -259,7 +259,9 @@
      vai para lá). O usuário é a linha do perfil_privado (uid). Mescla entre aparelhos:
      por consentimento, vence o registro mais recente — revogação não é sobrescrita por
      aparelho desatualizado. Histórico de decisões fica em S.consentimentosHistorico. */
-  const CONSENT_VERSAO = { saude: "saude-2026-12-22-v1", estatisticas: "estatisticas-2026-12-22-v1" };
+  const CONSENT_VERSAO = { saude: "saude-2026-12-22-v1", estatisticas: "estatisticas-2026-12-22-v1", coachIa: "coach-ia-2026-12-23-v1" };
+  // Escopo de cada autorização, gravado no registro junto da decisão.
+  const CONSENT_ESCOPO = { saude: "adaptar-treino-com-limitacoes", estatisticas: "estatisticas-anonimizadas-agrupadas", coachIa: "enviar-limitacoes-ao-coach-anthropic-claude" };
   const CONSENT_TXT = {
     saude: { titulo: "Suas limitações, só para adaptar seu treino",
       corpo: ["Para montar um treino seguro para você, o Nexus Quest pode usar as limitações que você informar aqui (por exemplo: dor ou lesão no joelho, lombar ou ombro) apenas para adaptar ou evitar exercícios.",
@@ -270,13 +272,27 @@
       corpo: ["Você autoriza o uso dos seus dados de forma anonimizada e agrupada (por exemplo: idade média e objetivos mais comuns dos usuários) para entender quem usa o app e melhorar o serviço?",
         "Ninguém é identificado: só aparecem números de grupos, e grupos com menos de 5 pessoas não são exibidos. Recusar não muda nada no seu uso do app, e você pode retirar essa autorização quando quiser."],
       caixa: "Autorizo o uso anonimizado para estatísticas. (opcional)" },
+    coachIa: { titulo: "Enviar suas limitações ao Coach de IA (Anthropic Claude)",
+      corpo: ["O Sensei/Coach do Nexus Quest é uma inteligência artificial da Anthropic (Claude). Para ele adaptar seu treino à sua limitação, a dor ou lesão que você relatou precisa ser enviada à Anthropic junto do pedido de treino.",
+        "Sem esta autorização, sua limitação não é enviada ao Coach e o treino é montado sem essa adaptação. Recusar não bloqueia o app nem apaga o que você relatou.",
+        "Você pode revogar quando quiser nas configurações: a partir daí, o Coach para de receber sua limitação."],
+      caixa: "Autorizo enviar minhas limitações/dor ao Coach de IA da Anthropic (Claude) só para adaptar meu treino." },
   };
   const consentDe = (k) => (S.consentimentos && typeof S.consentimentos === "object" ? S.consentimentos[k] : null) || null;
+  // Registros antigos (sem hash/idioma/escopo) continuam válidos: o hash prova o texto
+  // das decisões novas, não invalida quem já tinha decidido.
   const consentAceito = (k) => { const c = consentDe(k); return !!c && c.aceito === true && c.versao === CONSENT_VERSAO[k]; };
   const consentDecidido = (k) => { const c = consentDe(k); return !!c && c.versao === CONSENT_VERSAO[k] && typeof c.aceito === "boolean"; };
+  // Dado de saúde só sai para o Coach (Anthropic Claude) com as DUAS autorizações:
+  // saúde (usar a limitação) + coachIa (enviar ao provedor nomeado).
+  const podeEnviarSaudeAoCoach = () => consentAceito("saude") && consentAceito("coachIa");
+  const idiomaConsentimento = () => { const l = (typeof navigator !== "undefined" && navigator.language) || ""; return /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]+)*$/.test(l) ? l : "pt-BR"; };
   function registrarConsentimento(k, aceito, origem) {
     if (!CONSENT_VERSAO[k]) return;
-    const reg = { versao: CONSENT_VERSAO[k], aceito: !!aceito, em: new Date().toISOString(), origem: origem || "app" };
+    const idioma = idiomaConsentimento(), T = CONSENT_TXT[k];
+    let hash = null;
+    try { hash = window.NQ_NUCLEO.sha256Hex(window.NQ_NUCLEO.textoCanonicoConsentimento({ versao: CONSENT_VERSAO[k], idioma, titulo: T.titulo, corpo: T.corpo, caixa: T.caixa })); } catch {}
+    const reg = { versao: CONSENT_VERSAO[k], aceito: !!aceito, em: new Date().toISOString(), origem: origem || "app", idioma, escopo: CONSENT_ESCOPO[k], hash };
     S.consentimentos = { ...(S.consentimentos || {}), [k]: reg };
     S.consentimentosHistorico = [...(Array.isArray(S.consentimentosHistorico) ? S.consentimentosHistorico : []), { consentimento: k, ...reg }].slice(-30);
   }
@@ -285,7 +301,8 @@
     if (remoto && typeof remoto === "object") for (const k of Object.keys(CONSENT_VERSAO)) {
       const r = remoto[k], l = consentDe(k);
       if (r && typeof r.aceito === "boolean" && r.em && (!l || String(r.em) > String(l.em || "")))
-        S.consentimentos = { ...(S.consentimentos || {}), [k]: { versao: r.versao || CONSENT_VERSAO[k], aceito: r.aceito, em: r.em, origem: r.origem || "outro-aparelho" } };
+        S.consentimentos = { ...(S.consentimentos || {}), [k]: { versao: r.versao || CONSENT_VERSAO[k], aceito: r.aceito, em: r.em, origem: r.origem || "outro-aparelho",
+          ...(typeof r.idioma === "string" ? { idioma: r.idioma } : {}), ...(typeof r.escopo === "string" ? { escopo: r.escopo } : {}), ...(typeof r.hash === "string" ? { hash: r.hash } : {}) } };
     }
     if (Array.isArray(historicoRemoto)) {
       const tem = new Set((S.consentimentosHistorico || []).map((h) => `${h.consentimento}|${h.em}|${h.aceito}`));
@@ -321,11 +338,15 @@
     </div>`;
     return `${bloco("saude", `<button type="button" class="btn btn-outline" data-consent-apagar-limitacoes>Apagar minhas limitações</button>`)}
       <p class="note small">Para corrigir uma limitação, refaça o quiz na Ficha de herói ou a entrevista do Coach. Revogar ou apagar para de usar a limitação na adaptação a partir daí; um plano já montado não muda sozinho — peça a revisão ao Coach.</p>
+      ${bloco("coachIa")}
       ${bloco("estatisticas")}
       <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a></div>`;
   }
   // Aviso na home para quem relatou dor/limitação antes do consentimento existir.
+  const temLimitacaoRelatada = () => ((S.quiz?.obst || []).includes("dor")) || IA_KEYS.some((pk) => { const l = S[pk]?.perfil?.limitacoes; return l && l !== "Nenhuma"; });
   function consentAvisoHome() {
+    if (consentAceito("saude") && !consentDecidido("coachIa") && temLimitacaoRelatada())
+      return `<div class="section" style="margin:12px"><p class="note"><b>Enviar suas limitações ao Coach de IA (Anthropic Claude)?</b> Você autorizou usar sua limitação para adaptar o treino, mas ainda não decidiu se ela pode ser enviada ao Coach de IA da Anthropic (Claude), que é quem monta o treino. Até você decidir, ela não é enviada e o treino sai sem essa adaptação. Decida em <a href="#/perfil">Herói → Privacidade e consentimentos</a> — recusar não bloqueia o app.</p></div>`;
     if (!temLimitacaoSemConsentimento()) return "";
     return `<div class="section" style="margin:12px"><p class="note"><b>Suas limitações, só para adaptar seu treino.</b> Você já tinha relatado dor ou limitação antes desta autorização existir. Até você decidir, o Coach não usa essa informação para adaptar o treino e ela não entra em estatística nenhuma. Decida em <a href="#/perfil">Herói → Privacidade e consentimentos</a> — autorizar ou recusar, sem apagar nada por você.</p></div>`;
   }
@@ -339,6 +360,7 @@
     const k = (aut || rev).dataset.consentAutorizar || (aut || rev).dataset.consentRevogar;
     if (rev && !confirm(k === "saude"
       ? "Revogar a autorização de saúde? Suas limitações são apagadas e o Coach para de adaptar o treino por elas."
+      : k === "coachIa" ? "Revogar o envio ao Coach de IA (Anthropic Claude)? Ele para de receber suas limitações/dor e o treino sai sem essa adaptação. Suas limitações continuam salvas aqui."
       : "Revogar a autorização de estatísticas? Você sai das estatísticas agrupadas a partir de agora.")) return;
     registrarConsentimento(k, !!aut, "configuracoes");
     if (k === "saude" && rev) apagarLimitacoes();
@@ -1646,6 +1668,15 @@
       setChips(chipsEl, ["Entendi e autorizo o uso das minhas limitações só para adaptar meu treino", "Prefiro não informar", "Cancelar"], true);
       return;
     }
+    if (p.k === "limitacoes" && consentAceito("saude") && !consentDecidido("coachIa")) {
+      // Saúde autorizado, envio ao provedor ainda não decidido: oferece a decisão aqui,
+      // onde a limitação seria usada. Recusar não bloqueia: segue a entrevista e o
+      // treino monta sem enviar a limitação ao Coach.
+      const T = CONSENT_TXT.coachIa;
+      addMsg(msgsEl, `<b>${esc(T.titulo)}</b><br>${T.corpo.map(esc).join("<br><br>")}`, false, chatLog);
+      setChips(chipsEl, ["Autorizo enviar ao Coach da Anthropic (Claude)", "Não autorizo enviar", "Cancelar"], true);
+      return;
+    }
     const q = p.multi ? `${p.q} Toque numa opção ou escreva os dias (ex.: <b>seg, qua e sex</b>).` : p.num ? `${p.q} É só digitar.` : p.q;
     const vis = I.passos.filter((x) => (x === p || !S[pk].pre?.[x.k]) && (!x.se || x.se(S[pk].perfil) || !S[pk].perfil.local)); // contador só com as perguntas que de fato aparecem
     addMsg(msgsEl, `<span class="hx-passo">${vis.indexOf(p) + 1}/${vis.length}</span> ${q}`, false, chatLog);
@@ -1701,6 +1732,11 @@
       if (/prefiro nao informar/.test(t)) { registrarConsentimento("saude", false, "entrevista"); S[pk].perfil.limitacoes = "Nenhuma"; S[pk].etapa = et + 1; save(); return iaPergunta(pk); }
       return iaPergunta(pk); // qualquer outra resposta: repete o consentimento, sem coletar limitação
     }
+    if (IA[pk].passos[et]?.k === "limitacoes" && consentAceito("saude") && !consentDecidido("coachIa")) {
+      if (/autorizo enviar/.test(t)) { registrarConsentimento("coachIa", true, "entrevista"); save(); return iaPergunta(pk); }
+      if (/nao autorizo enviar/.test(t)) { registrarConsentimento("coachIa", false, "entrevista"); save(); return iaPergunta(pk); }
+      return iaPergunta(pk); // repete a decisão do provedor, sem coletar limitação ainda
+    }
     if (!IA[pk].passos[et]) return /montar|sim|pode|bora|manda/.test(t) ? iaGerar(pk) : iaPergunta(pk);
     const erro = iaResponder(pk, texto);
     if (erro) { const stop = typing(msgsEl); await wait(400); stop(); addMsg(msgsEl, erro, false, chatLog); return; }
@@ -1729,7 +1765,7 @@
     if (pk === "run") return "Base de corrida (primeiras 4 semanas da trilha Corrida): volume leve e progressivo (no máximo +10% por semana), quase tudo em ritmo confortável, força do corredor 1 a 2x por semana. No fim da 4ª semana, um treino-teste (ex.: teste de 5 km ou o maior tempo contínuo).";
     return "";
   }
-  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(consentAceito("saude") ? {} : { limitacoes: "Nenhuma" }), ...(limitacaoQuiz(S.quiz) ? { adaptacaoLesao: limitacaoQuiz(S.quiz) } : {}), ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
+  const iaPerfil = (pk) => ({ ...S[pk].perfil, ...(consentAceito("saude") ? {} : { limitacoes: "Nenhuma" }), ...(consentAceito("coachIa") ? {} : { limitacoes: "Nenhuma" }), ...(limitacaoQuiz(S.quiz) ? { adaptacaoLesao: limitacaoQuiz(S.quiz) } : {}), ...(etapaPerfil(pk) ? { etapa: etapaPerfil(pk) } : {}), idade: S[pk].perfil.idade || S.perfil.idade, peso: S.perfil.peso || S[pk].perfil.peso, altura: S[pk].perfil.altura || S.perfil.altura });
   function iaMsg(pk, txt, tipo) { S[pk].msgs = [...(S[pk].msgs || []), { k: hojeKey, txt: String(txt || "").slice(0, 1500), tipo }].slice(-12); }
   function iaNovoPlano(pk, plano) {
     if (S[pk].plano) S[pk].anterior = S[pk].plano;
@@ -2190,7 +2226,7 @@
     if (!pl) return `# Programa extra: ${I.nome}\n${I.convite}. A pessoa ainda não montou o plano: para começar, toque no botão do Coach e escolha ${pk === "hiper" ? "Hipertrofia" : pk === "run" ? "Corrida" : pk === "xt" ? "Treino do Mestre Ronin" : "Calistenia → Desafio 21 dias da Mei"}.`;
     return [`# Programa extra: ${I.nome} — plano "${pl.nome}" (${pl.divisao}), ${I.fixo ? "as fichas do treinador" : "montado pelo Coach AI"}${I.semanas ? `; começou em ${St.inicio}, ${I.semanas} semanas` : ""}`, pl.resumo, `Progressão: ${pl.progressao}`, pl.cardio && `Cardio: ${pl.cardio}`, pl.alimentacao && `Alimentação: ${pl.alimentacao}`,
       ...pl.dias.map((t) => `## ${t.semana != null ? `Semana ${t.semana + 1} · ` : ""}${DIAS[t.dia]} · ${t.titulo}${t.rodadas ? ` (circuito, ${t.rodadas} voltas, ${t.descansoRodada}s entre voltas)` : ""}${t.ciclos?.length ? ` (${t.ciclos.map((c, i) => `ciclo ${i + 1}: ${c.voltas} voltas, ${c.descanso}s no fim da volta`).join("; ")})` : ""}\n${t.exercicios.map((e) => `- ${t.ciclos?.length ? `[ciclo ${(e.ciclo || 0) + 1}] ` : ""}${exDe(pk, e.id)?.nome || e.id} [${e.id}] (${exDe(pk, e.id)?.musculos || ""}${pk === "c21" && exDe(pk, e.id)?.disciplina ? `; disciplina: ${exDe(pk, e.id).disciplina}` : ""}): ${e.series}×${e.reps}, descanso ${e.descanso}s${e.obs ? ` — ${e.obs}` : ""}`).join("\n")}`),
-      `Entrevista: ${I.passos.filter((p) => p.k !== "limitacoes" || consentAceito("saude")).map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
+      `Entrevista: ${I.passos.filter((p) => p.k !== "limitacoes" || consentAceito("saude") && consentAceito("coachIa")).map((p) => `${p.k}: ${iaResp(p, St.perfil[p.k])}`).join("; ")}`,
       `Para mudar o plano, oriente a pessoa a tocar em "Revisar meu treino com o Coach" na aba ${I.nome} e escrever o pedido.`].filter(Boolean).join("\n");
   }
   function iaContextoTexto(pk) {
@@ -7873,7 +7909,7 @@
     out.push(`Perfil: ${P.peso || "?"} kg, ${P.altura || "?"} cm, ${P.idade || "?"} anos. Sequência atual: ${sequencia()} dias. Treinos concluídos: ${treinosFeitos()}.`);
     { const ms = medidas().slice(-8); if (ms.length) out.push(`Pesagens semanais (data: peso kg, medidas cm): ${ms.map((m) => `${m.d}: ${m.peso ?? "?"}${CORPO_MED.filter(([k]) => m[k]).map(([k, l]) => ` ${l.toLowerCase()} ${m[k]}`).join("")}`).join("; ")}. Comente a tendência quando fizer sentido.`); }
     out.push(`Nível informado: ${S.nivel || "não informado"}. Programa principal: ${progDe(principal())?.nome || NOME_PROG}.`);
-    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).filter((o) => o !== "dor" || consentAceito("saude")).map((o) => qzTxt("obst", o)).join(", ") || "—"}.`); if (limitacaoQuiz(q)) out.push(`SEGURANÇA: ${limitacaoQuiz(q)} Nunca prescreva exercício que agrave a região relatada; ofereça a troca adaptada e avise que o plano foi adaptado por causa da limitação.`); }
+    if (S.quiz) { const q = S.quiz; out.push(`Quiz de entrada: objetivo ${qzTxt("objetivo", q.objetivo)}; treina ${qzTxt("local", q.local).toLowerCase()}; ${q.dias || "?"} dias por semana; ${q.tempo || "?"} min por treino; o que atrapalha: ${(q.obst || []).filter((o) => o !== "dor" || podeEnviarSaudeAoCoach()).map((o) => qzTxt("obst", o)).join(", ") || "—"}.`); if (limitacaoQuiz(q)) out.push(`SEGURANÇA: ${limitacaoQuiz(q)} Nunca prescreva exercício que agrave a região relatada; ofereça a troca adaptada e avise que o plano foi adaptado por causa da limitação.`); }
     if (LIGAS_CHEFES) { const cs = chefes(), vivos = cs.filter((c) => c.tem && !c.derrotado).sort((a, b) => a.hp - b.hp).slice(0, 3);
       out.push(`Chefes (metas de recorde): ${cs.filter((c) => c.derrotado).length} de ${cs.length} derrotados.${vivos.length ? ` Mais perto: ${vivos.map((c) => `${c.nome} (${c.desc}; marco ${fmtMarca(c.met, c.melhor)}, HP ${c.hp}%)`).join("; ")}.` : ""} Missões de hoje: ${missoesDe(hojeKey).map((m) => `${m.t} ${m.ok ? "(feita)" : `(${m.fmt(m.valor, m.alvoV)})`}`).join("; ")}.`); }
     out.push(semanaContexto());
@@ -9480,10 +9516,12 @@
   // sem bloquear o quiz (a dor é removida no quizFim e nada é coletado).
   const passoConsentSaude = { k: "consentSaude", kicker: "Privacidade", q: CONSENT_TXT.saude.titulo, semXp: true, consentimento: "saude" };
   const passoConsentEstatisticas = { k: "consentEstatisticas", kicker: "Privacidade", q: CONSENT_TXT.estatisticas.titulo, semXp: true, consentimento: "estatisticas" };
+  const passoConsentCoachIa = { k: "consentCoachIa", kicker: "Privacidade", q: CONSENT_TXT.coachIa.titulo, semXp: true, consentimento: "coachIa" };
   const comConsentimentos = (ps, r) => {
     const out = [];
     for (const p of ps) {
-      if (p.k === "dorOnde") { if ((r.obst || []).includes("dor") && (consentAceito("saude") || r.consentSaude === true)) out.push(p); continue; }
+      if (p.k === "dorOnde") { if ((r.obst || []).includes("dor") && (consentAceito("saude") || r.consentSaude === true)) { out.push(p);
+        if (!consentDecidido("coachIa")) out.push(passoConsentCoachIa); } continue; }
       out.push(p);
       if (p.k === "obst" && (r.obst || []).includes("dor") && !consentAceito("saude")) out.push(passoConsentSaude);
     }
@@ -9605,6 +9643,7 @@
     else if (r.local !== "casa-equipamentos" && r.arsenal === undefined && Array.isArray(S.quiz?.arsenal)) r.arsenal = [...S.quiz.arsenal]; // trocar de local não apaga arsenal salvo
     if (typeof r.consentSaude === "boolean") registrarConsentimento("saude", r.consentSaude, "quiz");
     if (typeof r.consentEstatisticas === "boolean") registrarConsentimento("estatisticas", r.consentEstatisticas, "quiz");
+    if (typeof r.consentCoachIa === "boolean") registrarConsentimento("coachIa", r.consentCoachIa, "quiz");
     if (!consentAceito("saude")) { r.obst = (r.obst || []).filter((o) => o !== "dor"); r.dorOnde = []; }
     rotinaDerivada(r); r.nivel = nivelDoTeste(r);
     S.quiz = { ...Object.fromEntries(QUIZ.map((p) => [p.k, r[p.k]])), nivel: r.nivel, dias: r.dias, tempo: r.tempo, em: hojeKey };
@@ -9640,7 +9679,7 @@
   // Dor/lesão do quiz vira limitação real na entrevista e no plano: região relatada entra
   // no prefill e o Coach recebe instrução de adaptar/substituir o que agrave a região.
   const DOR_TXT = { ombro: "ombro", "cotovelo-punho": "cotovelo/punho", lombar: "lombar/costas", "quadril-joelho": "quadril/joelho", "tornozelo-pe": "tornozelo/pé", outra: "região não detalhada no quiz" };
-  const limitacaoQuiz = (q) => consentAceito("saude") && (q?.obst || []).includes("dor")
+  const limitacaoQuiz = (q) => consentAceito("saude") && consentAceito("coachIa") && (q?.obst || []).includes("dor")
     ? `Dor ou lesão relatada no quiz: ${(q.dorOnde || []).map((d) => DOR_TXT[d] || d).join(", ") || "região não detalhada"}. Adapte ou substitua exercícios que forcem ou agravem essa região, prefira amplitude sem dor e progressão conservadora. Não diagnostique nem trate; se a dor persistir ou piorar, oriente procurar um profissional de saúde.`
     : undefined;
   const QZ_COACH = {
