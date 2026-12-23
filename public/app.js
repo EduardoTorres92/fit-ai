@@ -340,7 +340,58 @@
       <p class="note small">Para corrigir uma limitação, refaça o quiz na Ficha de herói ou a entrevista do Coach. Revogar ou apagar para de usar a limitação na adaptação a partir daí; um plano já montado não muda sozinho — peça a revisão ao Coach.</p>
       ${bloco("coachIa")}
       ${bloco("estatisticas")}
+      <div class="field">
+        <span class="field-lbl">Exportar meus dados</span>
+        <p class="note small">Baixe uma cópia do que é seu: perfil, quiz, consentimentos e histórico, treinos e logs, medidas e o que estiver salvo na sua conta. O arquivo não contém senha nem tokens de sessão. Guarde em lugar seguro: ele tem dados de treino e de saúde.</p>
+        <div class="row2">
+          <button type="button" class="btn btn-outline" data-exportar-dados-json>Exportar meus dados (JSON)</button>
+          <button type="button" class="btn btn-outline" data-exportar-treinos-csv>Exportar treinos (CSV)</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-lbl">Apagar minha conta</span>
+        <p class="note small">Apaga seus dados pessoais e de saúde do servidor e deste aparelho e encerra sua sessão. Não tem volta — exporte antes se quiser guardar. Estatísticas já agrupadas e anonimizadas (grupos de 5+ pessoas, sem identificar ninguém) não são refeitas; nenhum dado individual seu fica nelas.</p>
+        <div class="row2"><button type="button" class="btn btn-outline" data-apagar-conta>Apagar minha conta</button></div>
+      </div>
       <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a></div>`;
+  }
+  /* ---------- Exportar meus dados (Item 5) ----------
+     JSON completo (estado S + cópia do servidor quando logado) e CSV de
+     treinos, montados pelas funções puras do nucleo-puro.js (sem segredos). */
+  function baixarArquivo(nome, conteudo, tipo) {
+    const blob = new Blob([conteudo], { type: tipo });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function exportarMeusDadosJson() {
+    let servidor = null;
+    if (uid && sb) { // cópia do que vive no servidor; falha de rede não bloqueia o local
+      const buscar = async (tabela, colunas, coluna) => {
+        try { const { data, error } = await sb.from(tabela).select(colunas).eq(coluna, uid); return error ? null : data; } catch { return null; }
+      };
+      const [perfis, perfilPrivado, treinos, hiper, agua, conquistas, evolucao, membros, posts] = await Promise.all([
+        buscar("perfis", "id, nome, foto_url, config", "id"),
+        buscar("perfil_privado", "id, dados, atualizado_em", "id"),
+        buscar("treinos", "data, programa, titulo, concluido, minutos, detalhes, atualizado_em", "usuario_id"),
+        buscar("hiper", "programa, dados, atualizado_em", "usuario_id"),
+        buscar("agua", "data, ml, meta, atualizado_em", "usuario_id"),
+        buscar("conquistas", "codigo, ganha_em", "usuario_id"),
+        buscar("evolucao", "data, frente, lado, peso, analise", "usuario_id"),
+        buscar("membros", "grupo_id, entrou_em", "usuario_id"),
+        buscar("posts", "id, grupo_id, cla, texto, foto, treino, criado_em", "usuario_id"),
+      ]);
+      servidor = { perfis, perfilPrivado, treinos, hiper, agua, conquistas, evolucao, membros, posts,
+        aviso: "Fotos de evolução/perfil/posts são arquivos: aqui vão só os caminhos/URLs registrados, não os binários." };
+    }
+    const exp = window.NQ_NUCLEO.montarExportacao({ ...S, servidor }, new Date().toISOString());
+    baixarArquivo(`nexus-quest-meus-dados-${hojeKey}.json`, JSON.stringify(exp, null, 2), "application/json");
+    toast(servidor ? "Seus dados foram exportados (JSON). Guarde o arquivo em lugar seguro." : "Dados deste aparelho exportados (JSON).", 5000);
+  }
+  function exportarTreinosCsv() {
+    const csv = window.NQ_NUCLEO.treinosParaCsv(linhasLocais());
+    baixarArquivo(`nexus-quest-treinos-${hojeKey}.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
+    toast("Treinos exportados (CSV).", 4000);
   }
   // Aviso na home para quem relatou dor/limitação antes do consentimento existir.
   const temLimitacaoRelatada = () => ((S.quiz?.obst || []).includes("dor")) || IA_KEYS.some((pk) => { const l = S[pk]?.perfil?.limitacoes; return l && l !== "Nenhuma"; });
@@ -352,6 +403,10 @@
   }
   document.addEventListener("click", (e) => {
     const aut = e.target.closest?.("[data-consent-autorizar]"), rev = e.target.closest?.("[data-consent-revogar]"), apa = e.target.closest?.("[data-consent-apagar-limitacoes]");
+    const expJson = e.target.closest?.("[data-exportar-dados-json]"), expCsv = e.target.closest?.("[data-exportar-treinos-csv]"), apagarConta = e.target.closest?.("[data-apagar-conta]");
+    if (expJson) { exportarMeusDadosJson().catch(() => toast("Não consegui exportar agora. Tente de novo.", 5000)); return; }
+    if (expCsv) { try { exportarTreinosCsv(); } catch { toast("Não consegui exportar agora. Tente de novo.", 5000); } return; }
+    if (apagarConta) { excluirConta(); return; }
     if (!aut && !rev && !apa) return;
     if (apa) {
       if (!confirm("Apagar suas limitações salvas (dor/lesão do quiz e das entrevistas)? O Coach para de adaptar o treino por elas.")) return;
@@ -1132,7 +1187,7 @@
             </div>
             <button class="btn logout" id="sair">${uid ? "Sair da conta" : "Sair do modo visitante"}${icon("log-out.svg", 16)}</button>
             <div class="conta-legal"><a href="/privacidade" target="_blank" rel="noopener">Privacidade e seus dados</a>${uid ? `<button type="button" class="btn-excluir" id="excluir-conta">Excluir minha conta</button>` : ""}</div>`)}
-          ${item("Privacidade e consentimentos", "Limitações de saúde e estatísticas: autorizar, revogar, apagar", consentimentosHtml())}
+          ${item("Privacidade e consentimentos", "Consentimentos, exportar meus dados e apagar a conta", consentimentosHtml())}
         </div></section>`;
     },
   };
@@ -7003,41 +7058,91 @@
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
   let uid = null; // id do usuário logado no Supabase (null = visitante)
   const tokenSB = async () => (sb ? (await sb.auth.getSession()).data.session?.access_token || null : null);
-  /* ---------- Excluir a conta: servidor (Telegram e lembretes), fotos guardadas e, por fim, os dados no Supabase ---------- */
+  /* ---------- Apagar a conta (Item 5): servidor (Telegram/lembretes), fotos, tabelas pessoais e, por fim, perfil+login via RPC ---------- */
   function excluirConta() {
-    if (!uid || !sb) return;
     let dl = document.getElementById("exc-dlg");
     if (!dl) { dl = document.createElement("dialog"); dl.id = "exc-dlg"; dl.className = "exc-dlg"; document.body.appendChild(dl); }
+    const visitante = !uid || !sb;
     dl.innerHTML = `<form class="exc-box" method="dialog">
-      <h2>Excluir sua conta?</h2>
+      <h2>${visitante ? "Apagar seus dados deste aparelho?" : "Apagar sua conta?"}</h2>
       <p class="note">Isso não tem volta. Vamos apagar:</p>
-      <ul><li>treinos, recordes, XP, cartas e conquistas</li><li>peso, medidas e fotos de evolução</li><li>posts, comentários e reações nas guildas</li><li>a conexão com o bot do Telegram e os lembretes de água</li></ul>
-      <p class="note small">Guilda que você criou passa para o membro mais antigo. Se você está sozinho nela, a guilda some. Quer guardar seus treinos antes? Use “Exportar backup”.</p>
-      <label class="field"><span class="field-lbl">Para confirmar, digite EXCLUIR</span><input name="conf" autocomplete="off" autocapitalize="characters"></label>
-      <div class="exc-acoes"><button type="button" class="btn btn-outline" data-exc-cancelar>Cancelar</button><button type="button" class="btn btn-perigo" data-exc-ok disabled>Excluir para sempre</button></div>
+      <ul><li>treinos, recordes, XP, cartas e conquistas</li><li>peso, medidas, limitações de saúde, consentimentos e fotos de evolução</li><li>posts, comentários e reações nas guildas, e seus vínculos com elas</li><li>a conexão com o bot do Telegram e os lembretes de água</li><li>os dados salvos neste aparelho, encerrando sua sessão</li></ul>
+      <p class="note small">Guilda que você criou passa para o membro mais antigo. Se você está sozinho nela, a guilda some. Estatísticas já agrupadas e anonimizadas (grupos de 5+ pessoas) não identificam você e não são refeitas. Quer guardar seus dados antes? Feche aqui e use “Exportar meus dados (JSON)” em Privacidade e consentimentos.</p>
+      <label class="field"><span class="field-lbl">Para confirmar, digite APAGAR</span><input name="conf" autocomplete="off" autocapitalize="characters"></label>
+      <div class="exc-acoes"><button type="button" class="btn btn-outline" data-exc-cancelar>Cancelar</button><button type="button" class="btn btn-perigo" data-exc-ok disabled>Apagar para sempre</button></div>
+      <p class="note small" data-exc-status role="status"></p>
     </form>`;
-    const ok = dl.querySelector("[data-exc-ok]");
-    dl.querySelector("input").addEventListener("input", (e) => { ok.disabled = e.target.value.trim().toUpperCase() !== "EXCLUIR"; });
+    const ok = dl.querySelector("[data-exc-ok]"), status = dl.querySelector("[data-exc-status]");
+    dl.querySelector("input").addEventListener("input", (e) => { ok.disabled = !window.NQ_NUCLEO.confirmacaoApagarOk(e.target.value); });
     dl.querySelector("[data-exc-cancelar]").addEventListener("click", () => dl.close());
     ok.addEventListener("click", async () => {
-      ok.disabled = true; ok.textContent = "Excluindo…";
-      try {
-        const token = await tokenSB();
-        await fetch("/api/conta", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ acao: "excluir" }) }).catch(() => {});
-        // Fotos: perfil e evolução ficam na pasta da pessoa; as dos posts, em cada guilda
-        const tirar = async (bucket, pasta) => { const { data } = await sb.storage.from(bucket).list(pasta, { limit: 1000 }); const nomes = (data || []).filter((f) => f.id).map((f) => `${pasta}/${f.name}`); if (nomes.length) await sb.storage.from(bucket).remove(nomes); };
-        await tirar("fotos", uid).catch(() => {}); await tirar("evolucao", uid).catch(() => {});
-        const { data: gs } = await sb.from("membros").select("grupo_id").eq("usuario_id", uid);
-        for (const g of gs || []) await tirar("posts", `${g.grupo_id}/${uid}`).catch(() => {});
-        const { error } = await sb.rpc("excluir_minha_conta");
-        if (error) throw error;
+      ok.disabled = true; ok.textContent = "Apagando…"; status.textContent = "";
+      const limparLocalESair = async () => {
         excluindo = true; clearTimeout(syncTimer);
-        await sb.auth.signOut().catch(() => {});
+        if (sb) await sb.auth.signOut().catch(() => {});
         try { Object.keys(localStorage).filter((k) => k.startsWith("fitai")).forEach((k) => localStorage.removeItem(k)); } catch {}
         location.replace("/?conta=excluida");
+      };
+      if (visitante) { await limparLocalESair(); return; } // sem conta: só existe o dado local
+      try {
+        // 1) Servidor do app: Telegram (conversa com o Coach por lá) e lembretes de água/push.
+        let servidorOk = false;
+        try {
+          const token = await tokenSB();
+          const r = await fetch("/api/conta", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ acao: "excluir" }) });
+          servidorOk = r.ok;
+        } catch {}
+        // 2) Fotos guardadas: perfil e evolução na pasta da pessoa; as dos posts, em cada guilda.
+        let fotosOk = true;
+        const tirar = async (bucket, pasta) => { const { data, error } = await sb.storage.from(bucket).list(pasta, { limit: 1000 }); if (error) throw error; const nomes = (data || []).filter((f) => f.id).map((f) => `${pasta}/${f.name}`); if (nomes.length) { const { error: e2 } = await sb.storage.from(bucket).remove(nomes); if (e2) throw e2; } };
+        const { data: gs } = await sb.from("membros").select("grupo_id").eq("usuario_id", uid);
+        for (const [bucket, pasta] of [["fotos", uid], ["evolucao", uid], ...(gs || []).map((g) => ["posts", `${g.grupo_id}/${uid}`])])
+          await tirar(bucket, pasta).catch(() => { fotosOk = false; });
+        // 3) Apaga direto o que o RLS deixa (completa o fluxo antigo, que dependia
+        //    só da RPC): dado pessoal/saúde, treinos, hiper, guilda e vínculos.
+        //    Tabela inexistente ou eventos sem coluna de usuário não é falha:
+        //    não há dado individual ali para apagar.
+        const tabelas = [["post_reacoes", "usuario_id"], ["post_comentarios", "usuario_id"], ["posts", "usuario_id"],
+          ["desafio_feitos", "usuario_id"], ["desafios", "criado_por"], ["incursao_golpes", "usuario_id"], ["incursoes", "criado_por"],
+          ["treinos", "usuario_id"], ["hiper", "usuario_id"], ["agua", "usuario_id"], ["conquistas", "usuario_id"],
+          ["evolucao", "usuario_id"], ["planos_coach", "aluno_id"], ["eventos", "usuario_id"],
+          ["cla_membros", "usuario_id"], ["membros", "usuario_id"], ["perfil_privado", "id"]];
+        const falhas = [];
+        for (const [tabela, coluna] of tabelas) {
+          const { error } = await sb.from(tabela).delete().eq(coluna, uid);
+          if (!error) continue;
+          const msg = String(error.message || "");
+          if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(msg)) continue;
+          if (tabela === "eventos" && (error.code === "42703" || /column/i.test(msg))) continue; // métrica sem dono: nada individual
+          falhas.push(tabela);
+        }
+        // 4) RPC completa (migration 20261223_apagar_conta.sql, apaga só auth.uid(),
+        //    inclusive perfil e login); sem ela no banco, o fluxo antigo.
+        let rpcOk = false;
+        for (const rpc of ["apagar_minha_conta", "excluir_minha_conta"]) {
+          const { data, error } = await sb.rpc(rpc);
+          if (!error && data?.login_apagado !== false && data?.perfil_apagado !== false) { rpcOk = true; break; }
+          if (!error) console.error("apagar conta", rpc, "parcial", JSON.stringify(data));
+          console.error("apagar conta", rpc, error.code || "", error.message || "");
+        }
+        if (rpcOk) {
+          if (!servidorOk || !fotosOk)
+            alert("Sua conta e seus dados foram apagados." + (!servidorOk ? " Não consegui confirmar a limpeza do Telegram/lembretes de água no servidor do app — se algo continuar chegando, avise o suporte." : "") + (!fotosOk ? " Não consegui confirmar a remoção de todas as fotos guardadas — avise o suporte para conferir." : ""));
+          await limparLocalESair(); return;
+        }
+        // 5) Nenhuma RPC respondeu: tenta o perfil direto e conta a verdade do que
+        //    restou. Não desloga nem limpa o aparelho: a pessoa pode exportar e
+        //    tentar de novo, e o login (auth) só some com a RPC aplicada.
+        const { error: erroPerfil } = await sb.from("perfis").delete().eq("id", uid);
+        if (erroPerfil && !falhas.includes("perfis")) falhas.push("perfis");
+        ok.disabled = false; ok.textContent = "Tentar apagar de novo";
+        status.textContent = "Apaguei o que o servidor deixou apagar direto, mas a exclusão completa não foi confirmada: ainda pode restar seu login" +
+          (falhas.length ? ` e dados em: ${falhas.join(", ")}` : "") +
+          ". Seus dados neste aparelho não foram apagados, para você poder exportar e tentar de novo. Se continuar assim, avise o suporte pedindo a exclusão da conta.";
+        toast("Exclusão incompleta — veja o aviso na tela.", 6000);
       } catch (e) {
-        console.error("excluir conta", e); ok.disabled = false; ok.textContent = "Excluir para sempre";
-        toast("Não consegui excluir agora. Tente de novo em instantes.", 5000);
+        console.error("excluir conta", e); ok.disabled = false; ok.textContent = "Apagar para sempre";
+        toast("Não consegui apagar agora. Tente de novo em instantes.", 5000);
       }
     });
     dl.showModal();
