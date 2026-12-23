@@ -370,7 +370,13 @@
     const li = local.ini || "", ni = nuvem.ini || "";
     // Mesmo desafio, inicios diferentes = execucoes diferentes: nao mesclar dias da outra,
     // senao a run nova herda dias (e o dia 7) da antiga e o chefe aparece derrotado sem ter sido feito.
-    if (li && ni && li !== ni) return ni > li ? nuvem : local;
+    if (li && ni && li !== ni) {
+      // Run nova vazia (0 dias, ex.: desafio reaberto em outro aparelho) nao apaga run com dias
+      // fechados: era isso que fazia o Kobold voltar ao dia 1 com 3 dias ja feitos.
+      const nova = ni > li ? nuvem : local, velha = ni > li ? local : nuvem;
+      if (!d7Conta(nova) && d7Conta(velha) && !velha.fim) return velha;
+      return nova;
+    }
     let base, outro;
     if (ni > li) { base = { ...nuvem, dias: [...(nuvem.dias || [])] }; outro = local; }
     else if (li > ni) { base = { ...local, dias: [...(local.dias || [])] }; outro = nuvem; }
@@ -4637,6 +4643,27 @@
           ...(Array.isArray(d.fit) ? { fit: d.fit.map((n) => (Number.isFinite(n) ? n : null)) } : {}),
           ...(Array.isArray(d.avulso) ? { avulso: d.avulso.filter((x) => INSV[x]) } : {}), ...(Number(d.dur) > 0 ? { dur: Number(d.dur) } : {}), ...(d.fim && typeof d.fim === "object" ? { fim: d.fim } : {}),
           ...(Array.isArray(d.rep) ? { rep: d.rep.filter((x) => /^\d+\|\d+$/.test(x)) } : {}) }; mudou = true;
+      }
+    }
+    // Dias do desafio de 7 dias: as linhas da conta (detalhes.d7) sao a prova do dia fechado.
+    // Se o config/local perdeu os dias (run reiniciada em outro aparelho), reconstroi S.d7.dias
+    // a partir delas — sem isso o contador voltava ao dia 1 com dias ja feitos (Kobold 15/17/18).
+    if (S.d7 && !S.d7.espera && !S.d7.fim) {
+      const kAtual = S.d7.k || "recruta";
+      const linhas = data.filter((r) => r.concluido && r.detalhes?.d7 && (r.detalhes.k || "recruta") === kAtual && Number(r.detalhes.dia) >= 1 && Number(r.detalhes.dia) <= 7)
+        .sort((a, b) => Number(a.detalhes.dia) - Number(b.detalhes.dia));
+      let ult = "";
+      for (const r of linhas) {
+        const dia = Number(r.detalhes.dia);
+        if (S.d7.ini && r.data < S.d7.ini && dia > 1) continue;
+        if (ult && r.data <= ult) continue;
+        const reg = S.d7.dias[dia - 1] || {};
+        if (!reg.em) {
+          S.d7.dias[dia - 1] = { ...reg, em: r.data, ok: { ...(r.detalhes.ok || {}), ...(reg.ok || {}) }, ...(r.detalhes.max ? { max: Math.max(Number(reg.max) || 0, Number(r.detalhes.max) || 0) } : {}), ...(r.detalhes.retro ? { retro: true } : {}) };
+          mudou = true;
+        }
+        ult = S.d7.dias[dia - 1].em || ult;
+        if (dia === 1 && (!S.d7.ini || r.data < S.d7.ini)) { S.d7.ini = r.data; mudou = true; }
       }
     }
     try {

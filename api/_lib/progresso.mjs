@@ -113,6 +113,7 @@ export const ESTILOS = {
 export const DESAFIOS = {
   recruta: { nome: "Desafio do Goblin", fases: [[1, 2, "Taverna"], [3, 5, "Dungeon"], [6, 7, "Arena"]] },
   kobold: { nome: "Desafio do Kobold", fases: [[1, 2, "Mina"], [3, 5, "Túneis"], [6, 7, "Covil"]] },
+  troll: { nome: "Desafio do Troll da Ponte", fases: [[1, 2, "Margem"], [3, 5, "Travessia"], [6, 7, "Ponte"]] },
 };
 
 // Sequência atual com a folga do app (seqFolga): 1 dia sem treino por semana (seg-dom) é descanso
@@ -198,9 +199,17 @@ export function montarProgresso({ uid, config, treinos, planos, hoje, treinosHoj
   // Desafio de 7 dias (config.d7): ativo enquanto não tem fim; dia atual = fechados + 1 (ou o de hoje).
   const d7 = cfg.d7 && typeof cfg.d7 === "object" ? cfg.d7 : null;
   const def = DESAFIOS[d7?.k] || DESAFIOS.recruta;
-  const diasFechados = d7 && Array.isArray(d7.dias) ? d7.dias.filter((x) => dataValida(x?.em)).length : 0;
+  const diasConfig = d7 && Array.isArray(d7.dias) ? d7.dias.filter((x) => dataValida(x?.em)).length : 0;
+  // Os dias fechados tambem viram linhas em treinos (detalhes.d7, k, dia). Se o config.d7
+  // perdeu os dias (run reiniciada em outro aparelho sobrescreveu), o contador nao pode voltar
+  // ao dia 1: deriva das linhas do mesmo desafio, em sequencia a partir do dia 1.
+  const linhasD7 = (treinos || []).filter((r) => r.concluido && dataValida(r.data) && r.detalhes?.d7 && (r.detalhes.k || "recruta") === (d7?.k || "recruta") && (!d7?.ini || !r.detalhes.ini || r.detalhes.ini === d7.ini || r.data >= d7.ini));
+  const diasLinhas = new Set(linhasD7.map((r) => Number(r.detalhes.dia)).filter((n) => n >= 1 && n <= 7));
+  let diasSequencia = 0;
+  while (diasLinhas.has(diasSequencia + 1)) diasSequencia++;
+  const diasFechados = Math.max(diasConfig, diasSequencia);
   const ativo = !!d7 && !d7.fim && !d7.espera;
-  const hojeFechado = !!d7 && Array.isArray(d7.dias) && d7.dias.some((x) => x?.em === hoje);
+  const hojeFechado = (!!d7 && Array.isArray(d7.dias) && d7.dias.some((x) => x?.em === hoje)) || linhasD7.some((r) => r.data === hoje);
   const diaAtual = ativo ? Math.min(7, hojeFechado ? diasFechados : diasFechados + 1) : null;
   const desafio = {
     ativo,
