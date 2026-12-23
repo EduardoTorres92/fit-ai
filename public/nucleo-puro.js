@@ -221,8 +221,203 @@
     });
   }
 
+  /* ---------- Desafio mensal adaptativo (sem vergonha) ----------
+     Três metas por mês, dimensionadas pelo ritmo recente da própria pessoa
+     (os ~3 meses anteriores ao mês da meta; o mês corrente nunca entra no
+     dimensionamento, então a meta não se move enquanto a pessoa treina).
+     Alvo = média mensal ponderada (mês recente pesa mais) × fator modesto
+     (1,00–1,10), com piso de entrada fazível e teto fazível: esticar um
+     pouco, não parede. Mês anterior fraco puxa a média para baixo e ainda
+     limita a retomada — a meta seguinte encolhe, sem punição. Sem histórico
+     suficiente, metas de entrada pela rotina declarada, em linguagem de
+     começo. Rotação determinística por mês (sem aleatoriedade): a meta mais
+     ligada ao objetivo fica como âncora e as outras duas rodam pelo mês.
+     Só entram tipos que combinam com o perfil: corrida para quem corre ou
+     tem objetivo de correr; séries com carga só para academia ou casa com
+     equipamento. Quem está no Desafio 21 dias da Mei (perfil.iniciante21,
+     calculado no app pela trava existente do Caminho do Monge) não recebe
+     metas: retorna o marcador de foco nos 21 dias.
+     Entradas normalizadas por dia: { data: "AAAA-MM-DD", sessoes, minutos,
+     series, seriesCarga, kmCorrida } — o app agrega os logs existentes
+     nesse formato; aqui nada é inventado nem persistido. Sem XP novo: o
+     desafio é progresso derivado dos logs + título do mês. */
+
+  var META_TIPOS = {
+    constancia: { titulo: "Dias de treino", unidade: "dias", icone: "📅", piso: 6, teto: 22, passo: 1 },
+    sessoes: { titulo: "Treinos no mês", unidade: "treinos", icone: "⚔️", piso: 6, teto: 26, passo: 1 },
+    minutos: { titulo: "Minutos de treino", unidade: "min", icone: "⏱️", piso: 180, teto: 1500, passo: 10 },
+    series: { titulo: "Séries registradas", unidade: "séries", icone: "💪", piso: 40, teto: 400, passo: 2 },
+    carga: { titulo: "Séries com carga", unidade: "séries", icone: "🏋️", piso: 24, teto: 240, passo: 2 },
+    corrida: { titulo: "Corrida no mês", unidade: "km", icone: "🏃", piso: 10, teto: 120, passo: 1 },
+    semanas: { titulo: "Semanas em movimento", unidade: "semanas", icone: "🌱", piso: 3, teto: 5, passo: 1 }
+  };
+  // Ordem de relevância por objetivo do quiz; a primeira vira a âncora do mês.
+  var META_ORDEM = {
+    massa: ["series", "carga", "constancia", "sessoes", "minutos", "semanas", "corrida"],
+    forca: ["series", "carga", "constancia", "sessoes", "minutos", "semanas", "corrida"],
+    correr: ["corrida", "constancia", "minutos", "semanas", "sessoes", "series", "carga"],
+    gordura: ["constancia", "minutos", "semanas", "sessoes", "series", "corrida", "carga"],
+    saude: ["constancia", "minutos", "semanas", "sessoes", "series", "corrida", "carga"],
+    wod: ["sessoes", "minutos", "constancia", "series", "semanas", "carga", "corrida"]
+  };
+  var META_ORDEM_PADRAO = ["constancia", "series", "minutos", "sessoes", "semanas", "carga", "corrida"];
+  var TITULOS_MES = ["Guardião do Ritmo", "Explorador da Constância", "Forjador de Hábitos",
+    "Viajante do Mês", "Sentinela do Treino", "Colecionador de Dias Bons"];
+
+  function numPos(v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+  function dataOk(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function anoMesOk(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}$/.test(s)) return false;
+    var m = Number(s.slice(5, 7));
+    return m >= 1 && m <= 12;
+  }
+  // "AAAA-MM" deslocado de n meses (n pode ser negativo).
+  function deslocarAnoMes(anoMes, n) {
+    var total = Number(anoMes.slice(0, 4)) * 12 + (Number(anoMes.slice(5, 7)) - 1) + n;
+    var ano = Math.floor(total / 12), mes = total - ano * 12 + 1;
+    return ano + "-" + String(mes).padStart(2, "0");
+  }
+  // Segunda-feira da semana da data (chave AAAA-MM-DD), para contar semanas
+  // em movimento sem depender do fuso do aparelho.
+  function segundaDaSemana(data) {
+    var d = new Date(Date.UTC(Number(data.slice(0, 4)), Number(data.slice(5, 7)) - 1, Number(data.slice(8, 10))));
+    var volta = (d.getUTCDay() + 6) % 7; // seg = 0
+    d.setUTCDate(d.getUTCDate() - volta);
+    return d.toISOString().slice(0, 10);
+  }
+  // Agrega as entradas de um mês (prefixo AAAA-MM) nas métricas das metas.
+  function agregarMes(entradas, anoMes) {
+    var dias = {}, semanas = {};
+    var ag = { constancia: 0, sessoes: 0, minutos: 0, series: 0, carga: 0, corrida: 0, semanas: 0 };
+    (Array.isArray(entradas) ? entradas : []).forEach(function (e) {
+      if (!e || !dataOk(e.data) || (anoMes && e.data.slice(0, 7) !== anoMes)) return;
+      var sessoes = numPos(e.sessoes), minutos = numPos(e.minutos), series = numPos(e.series);
+      var carga = numPos(e.seriesCarga), km = numPos(e.kmCorrida);
+      if (!sessoes && !minutos && !series && !km) return; // dia sem treino registrado
+      if (!dias[e.data]) { dias[e.data] = true; ag.constancia++; }
+      var sem = segundaDaSemana(e.data);
+      if (!semanas[sem]) { semanas[sem] = true; ag.semanas++; }
+      ag.sessoes += sessoes || 1;
+      ag.minutos += minutos;
+      ag.series += series;
+      ag.carga += carga;
+      ag.corrida += km;
+    });
+    ag.corrida = Math.round(ag.corrida * 10) / 10;
+    return ag;
+  }
+  function arredondarPasso(v, passo) { return Math.round(v / passo) * passo; }
+  function limitar(v, piso, teto) { return Math.min(teto, Math.max(piso, v)); }
+
+  // Metas de entrada (sem histórico suficiente): piso fazível, ajustado pela
+  // rotina declarada quando ela existe — três semanas da rotina, não quatro,
+  // para sobrar folga logo no começo.
+  function alvoEntrada(tipo, perfil) {
+    var def = META_TIPOS[tipo];
+    var diasSemana = limitar(Math.round(numPos(perfil && perfil.dias)) || 3, 2, 6);
+    var tempo = limitar(Math.round(numPos(perfil && perfil.tempo)) || 30, 15, 90);
+    if (tipo === "constancia" || tipo === "sessoes") return limitar(diasSemana * 3, def.piso, 16);
+    if (tipo === "minutos") return limitar(arredondarPasso(diasSemana * tempo * 3, def.passo), def.piso, 900);
+    return def.piso;
+  }
+
+  // historico: entradas diárias normalizadas (qualquer período; só os 3 meses
+  // anteriores a anoMes dimensionam). perfil: { objetivo, local, trilha,
+  // auxiliar, dias, tempo, iniciante21 }. anoMes: "AAAA-MM".
+  function metasDoMes(historico, perfil, anoMes) {
+    perfil = ehObjeto(perfil) ? perfil : {};
+    if (!anoMesOk(anoMes)) return { anoMes: anoMes || null, iniciante: false, entrada: false, tituloMes: null, metas: [] };
+    if (perfil.iniciante21 || perfil.noDesafio21)
+      return { anoMes: anoMes, iniciante: true, foco: "desafio-21-dias", entrada: false, tituloMes: null, metas: [] };
+
+    var anteriores = [deslocarAnoMes(anoMes, -3), deslocarAnoMes(anoMes, -2), deslocarAnoMes(anoMes, -1)];
+    var agregados = anteriores.map(function (am) { return agregarMes(historico, am); });
+    var primeiroComTreino = -1, diasJanela = 0, kmJanela = 0;
+    agregados.forEach(function (ag, i) {
+      if (ag.constancia > 0 && primeiroComTreino < 0) primeiroComTreino = i;
+      diasJanela += ag.constancia;
+      kmJanela += ag.corrida;
+    });
+    // Histórico suficiente: pelo menos 4 dias de treino na janela. Abaixo
+    // disso, metas de entrada — começo leve, sem fingir que há ritmo medido.
+    var entrada = primeiroComTreino < 0 || diasJanela < 4;
+    // Meses que entram na média: do primeiro mês com treino até o anterior.
+    // Mês zerado depois do começo conta como zero (puxa a meta para baixo).
+    var incluidos = entrada ? [] : agregados.slice(primeiroComTreino);
+    var baseDe = function (tipo) {
+      var somaPond = 0, pesos = 0;
+      incluidos.forEach(function (ag, i) { somaPond += ag[tipo] * (i + 1); pesos += i + 1; });
+      return pesos ? somaPond / pesos : 0;
+    };
+    var ultimoDe = function (tipo) { return incluidos.length ? incluidos[incluidos.length - 1][tipo] : 0; };
+
+    var corridaOk = perfil.objetivo === "correr" || perfil.trilha === "corrida" ||
+      perfil.auxiliar === "corrida" || perfil.local === "rua" || kmJanela > 0;
+    var cargaOk = perfil.local === "academia" || perfil.local === "casa-equipamentos" ||
+      perfil.local === "halteres" || (!perfil.local && perfil.trilha === "academia");
+    var ordem = META_ORDEM[perfil.objetivo] || META_ORDEM_PADRAO;
+    var pool = ordem.filter(function (tipo) {
+      if (tipo === "corrida" && !corridaOk) return false;
+      if (tipo === "carga" && !cargaOk) return false;
+      // Com histórico, tipo sem nenhum registro recente não vira meta (ex.:
+      // séries para quem só treina por vídeo) — salvo se faltar tipo para
+      // fechar as três, caso em que ele entra pelo piso de entrada.
+      return true;
+    });
+    var comRitmo = entrada ? pool : pool.filter(function (tipo) { return baseDe(tipo) > 0; });
+    if (comRitmo.length < 3) comRitmo = comRitmo.concat(pool.filter(function (t) { return comRitmo.indexOf(t) < 0; }));
+
+    // Âncora (mais ligada ao objetivo) + rotação determinística das demais.
+    var indiceMes = Number(anoMes.slice(0, 4)) * 12 + Number(anoMes.slice(5, 7));
+    var resto = comRitmo.slice(1);
+    var inicio = resto.length ? indiceMes % resto.length : 0;
+    var escolhidos = [comRitmo[0]].concat(resto.slice(inicio).concat(resto.slice(0, inicio))).slice(0, 3);
+
+    var metas = escolhidos.map(function (tipo) {
+      var def = META_TIPOS[tipo], base = entrada ? 0 : baseDe(tipo), alvo;
+      if (entrada || base <= 0) {
+        alvo = alvoEntrada(tipo, perfil);
+      } else {
+        var ultimo = ultimoDe(tipo);
+        var fator = ultimo >= base ? 1.10 : ultimo >= base * 0.6 ? 1.05 : 1.0;
+        alvo = arredondarPasso(base * fator, def.passo);
+        // Retomada depois de mês fraco: no máximo um passo acima do mês
+        // anterior, para a meta voltar a ser alcançável antes de crescer.
+        if (ultimo < base * 0.6) alvo = Math.min(alvo, Math.ceil(ultimo * 1.25 / def.passo) * def.passo);
+        alvo = limitar(alvo, def.piso, def.teto);
+      }
+      return {
+        k: tipo, anoMes: anoMes, titulo: def.titulo, icone: def.icone, unidade: def.unidade,
+        alvo: alvo, base: Math.round(base * 10) / 10,
+        descricao: entrada || base <= 0
+          ? "Começo leve, no seu ritmo: constância primeiro, o resto vem."
+          : "Um pouco acima do seu ritmo recente — esticar um pouco, não parede."
+      };
+    });
+    return {
+      anoMes: anoMes, iniciante: false, entrada: entrada,
+      tituloMes: TITULOS_MES[indiceMes % TITULOS_MES.length], metas: metas
+    };
+  }
+
+  // Progresso real de uma meta a partir das entradas do mês. logsDoMes pode
+  // trazer o histórico todo: só o mês da meta conta.
+  function progressoMeta(meta, logsDoMes) {
+    var alvo = meta ? numPos(meta.alvo) : 0;
+    var ag = meta && anoMesOk(meta.anoMes) ? agregarMes(logsDoMes, meta.anoMes) : agregarMes(logsDoMes, null);
+    var atual = meta && typeof ag[meta.k] === "number" ? ag[meta.k] : 0;
+    atual = Math.round(atual * 10) / 10;
+    return {
+      atual: atual, alvo: alvo,
+      pct: alvo > 0 ? Math.min(100, Math.round((atual / alvo) * 100)) : 0,
+      completa: alvo > 0 && atual >= alvo,
+      faltam: Math.round(Math.max(0, alvo - atual) * 10) / 10
+    };
+  }
+
   var api = { sha256Hex: sha256Hex, textoCanonicoConsentimento: textoCanonicoConsentimento,
-    carimbarCampos: carimbarCampos, mesclarPorCarimbo: mesclarPorCarimbo, escritaVelha: escritaVelha };
+    carimbarCampos: carimbarCampos, mesclarPorCarimbo: mesclarPorCarimbo, escritaVelha: escritaVelha,
+    metasDoMes: metasDoMes, progressoMeta: progressoMeta };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (global) global.NQ_NUCLEO = api;
 })(typeof window !== "undefined" ? window : null);

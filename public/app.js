@@ -947,6 +947,7 @@
           ${d7Convites()[0] || cgRecebidos()[0] ? d7Home() : ""}
           ${grupoHome()}
           ${desafioHome()}
+          ${desafioMensalHome()}
           ${pesagemPendente() ? `<details class="ac-linha ac-det"><summary><span class="ac-li-ic">⚖️</span><span><b>Pesagem da semana</b><small>Anote o peso e veja a evolução · +${XP.pesagem} XP</small></span><em>Anotar</em></summary><div class="ac-pz">${pesagemForm(true)}</div></details>` : ""}
           ${auxiliarHome()}
           <div class="ac-acoes">${ativHome()}${w !== "E" && liberado("plano") ? `<a class="emerg" href="#/treino/E/0"><span>${icon("zap-blue.svg", 20)}</span><div><strong>Sem tempo hoje?</strong><small>Treino de emergência · 15 min · 100/100/100</small></div></a>` : ""}</div>
@@ -9613,6 +9614,62 @@
       <div class="ac-acoes">${opcoes.map((k) => `<button type="button" class="btn ${k === sug ? "btn-blue" : "btn-outline"}" data-auxiliar="${k}">${TRILHAS[k].ic} ${esc(nomeAuxiliar(k))}${k === sug ? " · recomendado" : ""}</button>`).join("")}
       <button type="button" class="btn btn-outline" data-auxiliar-off>Agora não</button></div></div>`;
   }
+  /* Desafio mensal adaptativo (camada sobre mestres e bosses): 3 metas do mês
+     dimensionadas pelo ritmo recente, calculadas na hora a partir dos logs
+     existentes (nada novo é gravado nem sincronizado) pelas funções puras de
+     nucleo-puro.js. Sem XP novo — progresso + título do mês, para não inflar
+     a economia das missões diárias e dos bosses. Quem está no Desafio 21 dias
+     da Mei (trilha calistenia com o Caminho do Monge travado, a trava do
+     PR #85 via travado("plano")) vê só o foco nos 21 dias. */
+  function historicoMensal() {
+    const porDia = {};
+    const dia = (k) => (porDia[k] = porDia[k] || { data: k, sessoes: 0, minutos: 0, series: 0, seriesCarga: 0, kmCorrida: 0 });
+    const contarSets = (d, sets) => {
+      for (const s of Object.values(sets || {})) for (const x of s || []) {
+        if (!x) continue;
+        d.series++;
+        if (typeof x === "object" && Number(x.kg) > 0) d.seriesCarga++;
+      }
+    };
+    for (const r of linhasLocais()) {
+      if (!r.concluido || !d7DataOk(r.data)) continue;
+      const d = dia(r.data), det = r.detalhes || {};
+      d.sessoes++;
+      d.minutos += Number(r.minutos) || 0;
+      contarSets(d, det.sets);
+      for (const ex of det.extra || []) contarSets(d, { extra: ex.sets || [] });
+      for (const it of det.itens || []) {
+        if (r.programa === "corrida" && ehCorrida(it.tipo)) d.kmCorrida += Number(it.km) || 0;
+        for (const ex of it.exs || []) contarSets(d, { livre: ex.sets || [] });
+      }
+    }
+    return Object.values(porDia);
+  }
+  function desafioMensalHome() {
+    const N = window.NQ_NUCLEO;
+    if (!N?.metasDoMes || !N?.progressoMeta || !S.onboarded) return "";
+    const anoMes = hojeKey.slice(0, 7);
+    const perfil = { objetivo: S.quiz?.objetivo, local: S.quiz?.local, trilha: trilha(), auxiliar: S.auxiliar,
+      dias: Number(S.quiz?.dias) || metaSemana(), tempo: Number(S.quiz?.tempo) || 45,
+      iniciante21: trilha() === "calistenia" && travado("plano") };
+    const historico = historicoMensal();
+    const r = N.metasDoMes(historico, perfil, anoMes);
+    if (r.iniciante) return `<div class="section"><div class="sec-head"><h2>🌱 Foco do mês</h2></div>
+      <p class="note">Um passo de cada vez: seu foco agora é o <b>Desafio 21 dias da Mei</b>. Ao concluir, o Caminho do Monge libera — e o desafio mensal entra como camada seguinte, dimensionado pelo seu ritmo.</p>
+      ${IA.c21 ? `<div class="ac-acoes"><a class="btn btn-blue" href="#/c21">Ver os 21 dias</a></div>` : ""}</div>`;
+    if (!r.metas.length) return "";
+    const fmt = (v) => String(v).replace(".", ",");
+    const mesNome = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][Number(anoMes.slice(5, 7)) - 1];
+    const linhas = r.metas.map((m) => {
+      const p = N.progressoMeta(m, historico);
+      return { p, html: `<div><p class="note" style="margin:0"><b>${m.icone} ${esc(m.titulo)}</b> · ${fmt(p.atual)} de ${fmt(m.alvo)} ${esc(m.unidade)}${p.completa ? " ✓" : ""}<br><small>${m.base > 0 ? `Seu ritmo recente: ~${fmt(m.base)} ${esc(m.unidade)}/mês. ` : ""}${esc(m.descricao)}</small></p><span class="ch-hp"><i style="width:${p.pct}%"></i></span></div>` };
+    });
+    const todas = linhas.every((l) => l.p.completa);
+    return `<div class="section"><div class="sec-head"><h2>📆 Desafio de ${mesNome}</h2></div>
+      <p class="note">${r.entrada ? "Metas de começo, dimensionadas pela sua rotina declarada. Conforme você treina, os próximos meses se ajustam ao seu ritmo real." : "Três metas dimensionadas pelo seu ritmo dos últimos meses: esticar um pouco, não parede. Mês mais leve, meta seguinte mais leve — sem punição."}</p>
+      ${linhas.map((l) => l.html).join("")}
+      <p class="note small">${todas ? `🏆 Título do mês conquistado: <b>${esc(r.tituloMes)}</b>.` : `Feche as três e ganhe o título <b>${esc(r.tituloMes)}</b>.`} Sem XP novo: aqui é progresso, não moeda.</p></div>`;
+  }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-auxiliar],[data-auxiliar-off]"); if (!b) return;
     if (b.hasAttribute("data-auxiliar-off")) {
@@ -11526,6 +11583,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0
       ${auxiliarHome()}
       ${d7Card}${d7Card ? btnOntem("d7") : ""}
       ${desafio3kmHome()}${btnOntem("d3km")}
+      ${desafioMensalHome()}
       ${enxBossHtml()}
       ${parado ? `<p class="note retomada enx-nota"><b>Voltou? 💪</b> Faça o treino de hoje dentro da sua capacidade atual e recupere o ritmo nos próximos dias.</p>` : ""}
     </div></div></section>`;
