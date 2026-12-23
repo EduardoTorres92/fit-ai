@@ -1438,23 +1438,53 @@
     return { rec: maxKg(sets), rm: Math.round(rm * 2) / 2 };
   }
   const iaRecorde = (pk, id) => Math.max(0, ...iaHist(pk, id).flatMap((h) => h.sets.map((s) => s.r || 0)));
-  // Meta do dia a partir da última vez: carga (dupla progressão), repetições ou tempo
+  /* Progressão explicável (nucleo-puro.js): a próxima meta de cada exercício
+     sai do histórico real registrado (logs anteriores a hoje), com o porquê —
+     rep perdida nunca sobe, bateu o topo sobe um degrau pequeno, stall de 3
+     sessões comparáveis sugere deload leve e sem histórico é calibração.
+     A mesma frase vai para a ficha (iaExCard) e para o contexto do Coach
+     (iaProgressoesTexto dentro de iaContextoTexto), para responderem igual.
+     Orion (hiper/glad) progride por carga; Ronin (xt) por reps/tempo, com
+     carga só nos exercícios de halter (incremento de 2 kg). */
+  function iaProgressao(pk, ex) {
+    const explicar = window.NQ_NUCLEO?.explicarProgressao, un = unDe(pk, ex);
+    if (!explicar || un === "min") return null;
+    const c = exDe(pk, ex.id);
+    const comCarga = IA[pk].cargaEx ? IA[pk].cargaEx(c) : IA[pk].carga;
+    return explicar({
+      historicoExercicio: iaHist(pk, ex.id).filter((h) => h.k < hojeKey)
+        .map((h) => ({ data: h.k, sets: h.sets })),
+      prescricaoAtual: { series: ex.series, reps: ex.reps,
+        ...(comCarga && ex.carga ? { cargaKg: ex.carga } : {}),
+        incrementoKg: c?.equip === "halter" ? 2 : 2.5 },
+      tipo: un === "s" ? "tempo" : comCarga ? "carga" : "reps",
+    });
+  }
+  // Meta do dia para a ficha: só com histórico (sem registro anterior, a
+  // calibração aparece no contexto do Coach, sem poluir o card).
   function iaMeta(pk, ex) {
-    const prev = iaAnterior(pk, ex.id), un = unDe(pk, ex);
-    if (!prev || un === "min") return null;
-    const [, mx] = faixa(ex.reps), kg = maxKg(prev.sets), rec = iaRecorde(pk, ex.id);
-    if (un === "s") return { txt: mx && rec >= mx ? `Recorde: ${rec}s, acima do alvo de ${mx}s. Tente +5s hoje.` : `Seu recorde: ${rec}s${mx ? ` (alvo ${mx}s)` : ""}. Tente segurar mais.` };
-    if (!kg) {
-      if (ehMax(ex.reps)) return { txt: `Seu recorde no máximo: ${rec} reps. Bora bater!` };
-      if (mx && prev.sets.length >= ex.series && prev.sets.every((s) => s.r >= mx)) return { txt: `Você bateu ${mx} reps em todas as séries. Some 2 reps ou peça ao Coach uma variação mais difícil.` };
-      return { txt: `Última vez: ${prev.sets.map((s) => s.r).join(", ")} reps. Tente superar pelo menos uma série.` };
-    }
-    const topo = prev.sets.filter((s) => s.kg === kg);
-    if (topo.length >= ex.series && topo.every((s) => s.r >= mx)) {
-      const inc = exDe(pk, ex.id)?.equip === "halter" ? 2 : Math.max(2.5, Math.round((kg * 0.05) / 2.5) * 2.5);
-      return { kg: kg + inc, txt: `Você bateu ${mx} reps em todas as séries: suba para ${fmtKg(kg + inc)} kg.` };
-    }
-    return { kg, txt: `Mantenha ${fmtKg(kg)} kg e busque ${mx} reps em todas as séries.` };
+    if (!iaAnterior(pk, ex.id)) return null;
+    const p = iaProgressao(pk, ex);
+    if (!p) return null;
+    return { acao: p.acao, porque: p.porque, reps: p.proximaMeta.reps,
+      ...(p.proximaMeta.cargaKg ? { kg: p.proximaMeta.cargaKg } : {}) };
+  }
+  // Progressões da sessão de hoje (ou da primeira da semana, em dia de
+  // descanso) para o Coach explicar a meta com as mesmas palavras da ficha.
+  function iaProgressoesTexto(pk) {
+    if (!["hiper", "glad", "xt"].includes(pk) || !S[pk].plano) return "";
+    const t = iaTreinoDe(pk, iaHoje(pk)) || iaSessoesSemana(pk, iaSemana(pk))[0];
+    if (!t) return "";
+    const linhas = t.exercicios.map((ex) => {
+      const p = iaProgressao(pk, ex);
+      if (!p) return "";
+      const m = p.proximaMeta;
+      const meta = `${m.series} × ${m.reps ?? "?"}${unDe(pk, ex) === "s" ? "s" : " reps"}${m.cargaKg ? ` a ${fmtKg(m.cargaKg)} kg` : ""}`;
+      return `- ${exDe(pk, ex.id)?.nome || ex.id}: próxima meta ${meta} (${p.acao}). Por que essa meta: ${p.porque}`;
+    }).filter(Boolean);
+    return linhas.length
+      ? `Progressões explicáveis (mesma explicação da ficha; use estes números e este porquê ao responder por que a meta é essa, sem inventar carga nem reps):\n${linhas.join("\n")}`
+      : "";
   }
   const iaSessFeita = (pk, t) => Object.entries(S[pk].logs).some(([k, l]) => l.done && l.d === t.dia && (t.semana != null ? (l.w ?? 0) === t.semana : k >= keyOf(mondayOf(hoje))));
   const IA_IMG = { // [academia, calistenia/corrida]
@@ -1925,10 +1955,13 @@
     const c = exDe(pk, ex.id) || { nome: ex.id, musculos: "", exec: "", erros: "" }, un = unDe(pk, ex), carga = un !== "min" && (IA[pk].cargaEx ? IA[pk].cargaEx(c) : IA[pk].carga);
     const sets = editavel ? (iaLogHoje(pk)?.sets?.[ex.id] || []) : [];
     const prev = iaAnterior(pk, ex.id), meta = iaMeta(pk, ex), ult = sets[sets.length - 1];
-    const kgSug = ult ? ult.kg || "" : (carga && ex.carga) || (meta?.kg ?? (prev ? maxKg(prev.sets) || "" : ""));
+    // Com histórico, quem sugere carga/reps é a progressão explicável (rep
+    // perdida não sobe nem pela carga sugerida do plano); sem histórico, vale
+    // a carga prescrita pelo Coach.
+    const kgSug = ult ? ult.kg || "" : meta?.kg ?? ((carga && ex.carga) || (prev ? maxKg(prev.sets) || "" : ""));
     const plan = carga && un === "reps" ? iaPlanilha(pk, ex.id) : null;
     const [a, b] = faixa(ex.reps);
-    const rSug = ult ? ult.r : un === "min" ? a || 10 : b || (ehMax(ex.reps) ? iaRecorde(pk, ex.id) || "" : 10);
+    const rSug = ult ? ult.r : un === "min" ? a || 10 : meta?.reps || b || (ehMax(ex.reps) ? iaRecorde(pk, ex.id) || "" : 10);
     const q = encodeURIComponent(`${c.nome} execução correta`), feitoTudo = sets.length >= ex.series;
     const nome = emVoltas(sess) ? "Volta" : c.equip === "tiro" ? "Tiro" : "Série", plural = { Volta: "voltas", Tiro: "tiros", "Série": "séries" }[nome];
     return `<div class="ex hx${feitoTudo ? " done" : ""}" data-hx-ex="${ex.id}" data-pk="${pk}">
@@ -1938,7 +1971,7 @@
       <div class="ex-tags"><span class="pill gray">${ex.series} × ${esc(ex.reps)}</span>${carga && ex.carga ? `<span class="pill gray">🏋️ Carga sugerida: ${fmtKg(ex.carga)} kg</span>` : ""}${ex.descanso ? `<span class="pill gray">${icon("timer.svg")}${fmtDesc(ex.descanso)}</span>` : ""}
         ${prev ? `<span class="pill gray">Última: ${esc(prev.sets.map((s) => fmtSet(s, un)).join(" · "))}</span>` : ""}</div>
       ${plan ? `<div class="hx-plan"><span><small>Recorde</small><b>${fmtKg(plan.rec)} kg</b></span><span><small>1RM estimado</small><b>${fmtKg(plan.rm)} kg</b></span>${meta?.kg ? `<span class="${meta.kg > maxKg(prev.sets) ? "sobe" : ""}"><small>Hoje</small><b>${fmtKg(meta.kg)} kg${meta.kg > maxKg(prev.sets) ? " ↑" : ""}</b></span>` : ""}</div>` : ""}
-      ${meta && editavel ? `<p class="hx-meta">🎯 ${esc(meta.txt)}</p>` : ""}
+      ${meta && editavel ? `<p class="hx-meta">🎯 Por que essa meta: ${esc(meta.porque)}</p>` : ""}
       ${ex.obs ? `<p class="ex-obs">${IA[pk].doCoach ? "<b>Coach:</b> " : ""}${esc(ex.obs)}</p>` : ""}
       ${mercadoCta(equipDoEx(`${ex.id} ${c.nome}`, origemEx(pk, ex.id), c))}
       ${pxDe(pk, ex.id) ? `<div class="hx-px" aria-label="Mestre Ronin mostrando ${esc(c.nome)}">
@@ -2234,7 +2267,8 @@
     if (!S[pk].plano) return "";
     const h = iaHoje(pk), t = iaTreinoDe(pk, h);
     return [`${IA[pk].nome}: semana ${iaSemana(pk) + 1}${IA[pk].semanas ? ` de ${IA[pk].semanas}` : ""}. Hoje: ${t ? `${t.titulo}${S[pk].logs[hojeKey]?.done ? " (feito)" : S[pk].logs[hojeKey] ? " (em andamento)" : ""}` : "descanso"}.`,
-      `Registros (${IA[pk].carga ? "carga × reps" : "reps ou segundos"}):\n${iaHistoricoTexto(pk, 28)}`, `Check-ins de peso:\n${iaCheckinsTexto(pk)}`].join("\n");
+      iaProgressoesTexto(pk),
+      `Registros (${IA[pk].carga ? "carga × reps" : "reps ou segundos"}):\n${iaHistoricoTexto(pk, 28)}`, `Check-ins de peso:\n${iaCheckinsTexto(pk)}`].filter(Boolean).join("\n");
   }
   const iaDados = (pk) => { const St = S[pk]; return St.plano || St.etapa || Object.keys(St.pre || {}).length ? { perfil: St.perfil, pre: St.pre || {}, etapa: St.etapa || 0, plano: St.plano, inicio: St.inicio, checkins: St.checkins || [], msgs: (St.msgs || []).slice(-6), atualizado: St.atualizado || 0 } : null; };
 

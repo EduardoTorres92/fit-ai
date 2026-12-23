@@ -415,9 +415,186 @@
     };
   }
 
+  /* ---------- Progressão explicável (Orion com carga, Ronin calistenia) ----------
+     A próxima meta de um exercício sai só do histórico real registrado, com o
+     porquê em linguagem simples — a mesma frase vai para a ficha e para o
+     contexto do Coach, para os dois responderem igual. Regras:
+       - rep perdida (série faltando, rep abaixo do topo da faixa ou carga
+         abaixo da prescrita) NUNCA sobe carga nem reps: repete e fecha;
+       - bateu tudo (todas as séries no topo da faixa, na carga prescrita)
+         sobe um degrau pequeno: carga +2,5–5% arredondado ao incremento real
+         do equipamento (prescricaoAtual.incrementoKg; padrão 2,5 kg — halter
+         costuma ser 2 kg, quem chama informa), voltando à base da faixa;
+         sem carga, +1 rep (tempo: +5 s);
+       - stall: mesmo desempenho, sem progresso e sem fechar o topo, em 3
+         sessões comparáveis (mesma carga de topo) → deload de ~10% por
+         1 semana, dito sem vergonha: semana leve para voltar a subir;
+       - sem histórico: mantém a prescrição e explica que é calibração —
+         nenhum número é inventado (carga só aparece se foi prescrita).
+     Entrada: { historicoExercicio: [{ data|k, series|sets: [{ kg?, r }] }]
+     (série também pode ser só o número de reps), prescricaoAtual: { series,
+     reps: "8-12"|número, repsMin?, repsMax?, cargaKg?, incrementoKg? },
+     tipo: "carga"|"reps"|"tempo" (aliases "academia"/"calistenia"; sem tipo,
+     infere pela carga prescrita ou registrada) }.
+     Saída: { acao: "subir"|"manter"|"deload",
+              proximaMeta: { series, reps, cargaKg }, porque }.
+     proximaMeta.reps é o alvo por série (segundos no tipo tempo) e cargaKg é
+     null quando não há carga envolvida. Função pura: não muta as entradas. */
+
+  function fmtNum(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
+  function faixaDe(prescricao) {
+    var min = numPos(prescricao.repsMin), max = numPos(prescricao.repsMax);
+    if (!max) {
+      var nums = String(prescricao.reps == null ? "" : prescricao.reps).match(/\d+(?:[.,]\d+)?/g) || [];
+      min = min || (nums[0] ? Number(nums[0].replace(",", ".")) : 0);
+      max = nums[1] ? Number(nums[1].replace(",", ".")) : min;
+    }
+    if (max && min > max) min = max;
+    return { min: min || max, max: max };
+  }
+  // Sessões normalizadas em ordem cronológica (mesma data funde), só com
+  // séries válidas (r > 0). Cada sessão resume a carga de topo e as reps nela.
+  function sessoesDe(historico) {
+    var porData = {}, ordem = [];
+    (Array.isArray(historico) ? historico : []).forEach(function (h, i) {
+      if (!h || typeof h !== "object") return;
+      var brutas = Array.isArray(h.series) ? h.series : Array.isArray(h.sets) ? h.sets : [];
+      var sets = brutas.map(function (s) {
+        if (typeof s === "number") return { kg: 0, r: s };
+        if (!s || typeof s !== "object") return null;
+        return { kg: numPos(s.kg), r: numPos(s.r) };
+      }).filter(function (s) { return s && s.r > 0; });
+      if (!sets.length) return;
+      var data = typeof h.data === "string" ? h.data : typeof h.k === "string" ? h.k : "#" + i;
+      if (!porData[data]) { porData[data] = { data: data, sets: [] }; ordem.push(data); }
+      porData[data].sets = porData[data].sets.concat(sets);
+    });
+    return ordem.sort().map(function (data) {
+      var sets = porData[data].sets;
+      var topoKg = Math.max.apply(null, sets.map(function (s) { return s.kg; }).concat(0));
+      var topo = sets.filter(function (s) { return s.kg === topoKg; });
+      return { data: data, sets: sets, topoKg: topoKg, topo: topo,
+        repsTopo: topo.map(function (s) { return s.r; }),
+        melhor: Math.max.apply(null, sets.map(function (s) { return s.r; })) };
+    });
+  }
+  // Degrau de carga: ~3,75% (meio da faixa 2,5–5%) em incrementos inteiros do
+  // equipamento, no mínimo um incremento, pousando num múltiplo real dele.
+  function cargaSubindo(base, incremento) {
+    var degraus = Math.max(1, Math.round((base * 0.0375) / incremento));
+    var alvo = Math.round((base + degraus * incremento) / incremento) * incremento;
+    if (alvo <= base) alvo += incremento;
+    return Math.round(alvo * 100) / 100;
+  }
+  function cargaDeload(base, incremento) {
+    var alvo = Math.round((base * 0.9) / incremento) * incremento;
+    if (alvo >= base) alvo -= incremento;
+    return Math.max(0, Math.round(alvo * 100) / 100);
+  }
+
+  function explicarProgressao(entrada) {
+    entrada = ehObjeto(entrada) ? entrada : {};
+    var prescricao = ehObjeto(entrada.prescricaoAtual) ? entrada.prescricaoAtual : {};
+    var series = Math.max(1, Math.round(numPos(prescricao.series)) || 1);
+    var faixa = faixaDe(prescricao);
+    var cargaPrescrita = numPos(prescricao.cargaKg != null ? prescricao.cargaKg : prescricao.kg);
+    var incremento = numPos(prescricao.incrementoKg) || 2.5;
+    var sessoes = sessoesDe(entrada.historicoExercicio);
+    var tipo = entrada.tipo === "academia" ? "carga" : entrada.tipo === "calistenia" ? "reps" : entrada.tipo;
+    if (tipo !== "carga" && tipo !== "reps" && tipo !== "tempo")
+      tipo = cargaPrescrita > 0 || sessoes.some(function (s) { return s.topoKg > 0; }) ? "carga" : "reps";
+    var unidade = tipo === "tempo" ? "s" : " reps";
+    var alvoTxt = faixa.max
+      ? (faixa.min < faixa.max ? faixa.min + "–" + faixa.max : String(faixa.max)) + unidade
+      : "o máximo que sair com técnica";
+
+    if (!sessoes.length) {
+      return { acao: "manter",
+        proximaMeta: { series: series, reps: faixa.min || null, cargaKg: cargaPrescrita || null },
+        porque: "sem registro anterior deste exercício, esta sessão é calibração: manter a prescrição (" +
+          series + " × " + alvoTxt + (cargaPrescrita ? " a " + fmtNum(cargaPrescrita) + " kg" : "") +
+          ") e registrar o que sair de verdade — a próxima meta nasce desse histórico, sem número inventado." };
+    }
+
+    var ult = sessoes[sessoes.length - 1];
+    var baseKg = tipo === "carga" ? ult.topoKg : 0;
+    var repsTxt = ult.repsTopo.join(", ");
+    var cargaTxt = baseKg ? " a " + fmtNum(baseKg) + " kg" : "";
+    var fechouTopo = !!faixa.max && ult.topo.length >= series &&
+      ult.topo.slice(0, series).every(function (s) { return s.r >= faixa.max; });
+    var cargaAbaixo = tipo === "carga" && cargaPrescrita > 0 && baseKg < cargaPrescrita;
+
+    if (fechouTopo && !cargaAbaixo) {
+      if (tipo === "carga" && baseKg > 0) {
+        var novaKg = cargaSubindo(baseKg, incremento);
+        return { acao: "subir",
+          proximaMeta: { series: series, reps: faixa.min, cargaKg: novaKg },
+          porque: "você fechou " + series + " séries de " + faixa.max + " reps" + cargaTxt +
+            " (topo da faixa prescrita), então sobe um degrau pequeno: " + fmtNum(novaKg) +
+            " kg, buscando " + faixa.min + " reps por série para reconstruir até o topo." };
+      }
+      var degrau = tipo === "tempo" ? 5 : 1;
+      return { acao: "subir",
+        proximaMeta: { series: series, reps: faixa.max + degrau, cargaKg: null },
+        porque: "você fechou " + series + " séries de " + faixa.max + unidade +
+          " (topo da faixa prescrita), então sobe um degrau pequeno: " + (faixa.max + degrau) + unidade + " por série." };
+    }
+
+    // Stall: 3 sessões comparáveis (mesma carga de topo), nenhuma fechando o
+    // topo e desempenho sem subir da primeira para a última. Só então deload;
+    // uma rep perdida isolada é manter, não semana leve.
+    var ultimas3 = sessoes.slice(-3);
+    var desempenho = function (s) {
+      return s.topo.slice(0, series).reduce(function (a, x) { return a + x.r; }, 0);
+    };
+    var stall = ultimas3.length === 3 && !!faixa.max && ultimas3.every(function (s) {
+      return s.topoKg === ult.topoKg &&
+        !(s.topo.length >= series && s.topo.slice(0, series).every(function (x) { return x.r >= faixa.max; }));
+    }) && desempenho(ultimas3[2]) <= desempenho(ultimas3[0]);
+    if (stall) {
+      var leve = tipo === "carga" && baseKg > 0
+        ? { series: series, reps: faixa.min, cargaKg: cargaDeload(baseKg, incremento) }
+        : { series: series,
+            reps: Math.max(1, tipo === "tempo" ? Math.round(faixa.max * 0.9 / 5) * 5 : Math.floor(faixa.max * 0.9)),
+            cargaKg: null };
+      return { acao: "deload", proximaMeta: leve,
+        porque: "nas últimas 3 sessões" + cargaTxt + " o desempenho ficou no mesmo lugar (" +
+          ultimas3.map(function (s) { return s.repsTopo.join(", "); }).join(" · ") + unidade +
+          "), sem fechar o topo de " + faixa.max + unidade + ". Isso é sinal de recuperar, não de falhar: " +
+          "1 semana leve de deload (" + (leve.cargaKg != null
+            ? fmtNum(leve.cargaKg) + " kg buscando " + leve.reps + " reps"
+            : leve.reps + unidade + " por série") +
+          ", cerca de 10% abaixo) e depois voltar a subir a partir daí." };
+    }
+
+    // Rep perdida ou topo ainda aberto: mantém carga e alvo, sem subir nada.
+    var porque;
+    if (!faixa.max) {
+      var recorde = Math.max.apply(null, sessoes.map(function (s) { return s.melhor; }));
+      return { acao: "manter",
+        proximaMeta: { series: series, reps: recorde, cargaKg: baseKg || null },
+        porque: "a prescrição é " + alvoTxt + " e seu recorde registrado é " + recorde + unidade +
+          " (última vez: " + repsTxt + unidade + cargaTxt + "); a meta é igualar ou passar esse recorde, sem degrau automático." };
+    }
+    if (cargaAbaixo)
+      porque = "última vez você fez " + repsTxt + " reps" + cargaTxt + ", abaixo dos " +
+        fmtNum(cargaPrescrita) + " kg prescritos; rep perdida não sobe carga — repetir " +
+        fmtNum(baseKg) + " kg e fechar " + series + " séries de " + faixa.max + " reps antes do próximo degrau.";
+    else if (ult.topo.length < series)
+      porque = "última vez foram " + ult.topo.length + " de " + series + " séries" + cargaTxt +
+        " (" + repsTxt + unidade + "); série faltando não sobe " + (tipo === "carga" ? "carga" : "reps") +
+        " — repetir" + cargaTxt + " e fechar as " + series + " séries buscando " + faixa.max + unidade + " em cada uma.";
+    else
+      porque = "última vez: " + repsTxt + unidade + cargaTxt + " — ainda não fechou " + faixa.max + unidade +
+        " em todas as " + series + " séries, então mantém" + cargaTxt + " e busca o topo da faixa antes de subir.";
+    return { acao: "manter",
+      proximaMeta: { series: series, reps: faixa.max, cargaKg: baseKg || null },
+      porque: porque };
+  }
+
   var api = { sha256Hex: sha256Hex, textoCanonicoConsentimento: textoCanonicoConsentimento,
     carimbarCampos: carimbarCampos, mesclarPorCarimbo: mesclarPorCarimbo, escritaVelha: escritaVelha,
-    metasDoMes: metasDoMes, progressoMeta: progressoMeta };
+    metasDoMes: metasDoMes, progressoMeta: progressoMeta, explicarProgressao: explicarProgressao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (global) global.NQ_NUCLEO = api;
 })(typeof window !== "undefined" ? window : null);
