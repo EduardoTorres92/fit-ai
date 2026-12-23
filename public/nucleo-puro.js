@@ -592,9 +592,95 @@
       porque: porque };
   }
 
+
+  /* ---------- Exportar meus dados + apagar conta (Item 5) ----------
+     Funções puras: montarExportacao limpa segredos de uma cópia do estado,
+     treinosParaCsv monta o CSV de treinos e confirmacaoApagarOk é a trava
+     da confirmação forte. Download e exclusão de verdade ficam no app.js. */
+  // Chaves que nunca entram na exportação: sessão, tokens, senha, push e
+  // carimbos internos de sincronização. Comparação sem caixa, por trecho.
+  var CHAVE_SEGREDO = /sessao|token|senha|password|secret|segredo|authorization|p256dh|endpoint|_sync/i;
+  var CHAVE_SEGREDO_EXATA = { pushUid: 1, convite: 1, auth: 1, keys: 1 };
+  function limparParaExportar(v, profundidade) {
+    if (v === null || typeof v !== "object") return v === undefined ? null : v;
+    if ((profundidade || 0) > 40) return null; // estado real é raso; trava contra ciclo
+    if (Array.isArray(v)) return v.map(function (x) { return limparParaExportar(x, (profundidade || 0) + 1); });
+    var out = {};
+    for (var k of Object.keys(v)) {
+      if (CHAVE_SEGREDO_EXATA[k] || CHAVE_SEGREDO.test(k)) continue;
+      var limpo = limparParaExportar(v[k], (profundidade || 0) + 1);
+      if (limpo !== undefined) out[k] = limpo;
+    }
+    return out;
+  }
+  // Exportação completa do que é da pessoa (estado S + o que o app juntar do
+  // servidor em estado.servidor), com metadados e sem nenhum segredo.
+  function montarExportacao(estado, agoraIso) {
+    var e = estado && typeof estado === "object" ? estado : {};
+    var dados = limparParaExportar(e, 0);
+    if (!dados || typeof dados !== "object" || Array.isArray(dados)) dados = {};
+    if (!dados.consentimentos || typeof dados.consentimentos !== "object") dados.consentimentos = {};
+    if (!Array.isArray(dados.consentimentosHistorico)) dados.consentimentosHistorico = [];
+    if (!("quiz" in dados)) dados.quiz = null;
+    if (!dados.logs || typeof dados.logs !== "object") dados.logs = {};
+    var geradoEm = typeof agoraIso === "string" && agoraIso ? agoraIso : new Date().toISOString();
+    return { app: "nexus-quest", versaoFormato: 1, geradoEm: geradoEm,
+      metadados: { geradoEm: geradoEm, versaoFormato: 1, origem: "Herói → Privacidade e consentimentos → Exportar meus dados",
+        aviso: "Arquivo pessoal: contém seus dados de treino e saúde. Guarde em lugar seguro; ele não contém senha nem tokens de sessão." },
+      dados: dados };
+  }
+  function campoCsv(v) {
+    if (v === null || v === undefined) return "";
+    var t = String(v);
+    return /[",\r\n;]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  // Aceita linhas já resumidas ({data, treino, programa, series, reps, carga,
+  // minutos}) e linhas do app ({data, programa, titulo, minutos, detalhes:{sets}}):
+  // séries = total de séries registradas, reps = soma, carga = maior carga (kg).
+  function treinosParaCsv(linhas) {
+    var cab = ["data", "treino", "programa", "series", "reps", "carga_kg", "minutos", "concluido"];
+    var out = [cab.join(",")];
+    var lista = Array.isArray(linhas) ? linhas.slice() : [];
+    lista.sort(function (a, b) { return String(a && a.data || "").localeCompare(String(b && b.data || "")); });
+    for (var l of lista) {
+      if (!l || typeof l !== "object") continue;
+      var series = l.series, reps = l.reps, carga = l.carga != null ? l.carga : l.cargaKg;
+      var sets = l.detalhes && typeof l.detalhes === "object" ? l.detalhes.sets : null;
+      if ((series == null || reps == null || carga == null) && sets && typeof sets === "object") {
+        var nSeries = 0, nReps = 0, maiorKg = null, temReps = false;
+        for (var ex of Object.keys(sets)) {
+          var arr = Array.isArray(sets[ex]) ? sets[ex] : [];
+          nSeries += arr.length;
+          for (var st of arr) {
+            if (typeof st === "number" && isFinite(st)) { nReps += st; temReps = true; }
+            else if (st && typeof st === "object") {
+              if (isFinite(Number(st.r))) { nReps += Number(st.r); temReps = true; }
+              if (isFinite(Number(st.kg)) && Number(st.kg) > 0) maiorKg = maiorKg === null ? Number(st.kg) : Math.max(maiorKg, Number(st.kg));
+            }
+          }
+        }
+        if (series == null) series = nSeries || "";
+        if (reps == null) reps = temReps ? nReps : "";
+        if (carga == null) carga = maiorKg === null ? "" : maiorKg;
+      }
+      out.push([l.data || "", l.treino || l.titulo || "", l.programa || "",
+        series == null ? "" : series, reps == null ? "" : reps, carga == null ? "" : carga,
+        l.minutos == null ? "" : l.minutos,
+        l.concluido === true ? "sim" : l.concluido === false ? "nao" : ""].map(campoCsv).join(","));
+    }
+    return out.join("\n") + "\n";
+  }
+  // Confirmação forte para apagar a conta: digitar APAGAR (EXCLUIR, a palavra
+  // antiga do diálogo, continua valendo). Qualquer outra coisa não apaga.
+  function confirmacaoApagarOk(texto) {
+    var t = String(texto == null ? "" : texto).trim().toUpperCase();
+    return t === "APAGAR" || t === "EXCLUIR";
+  }
+
   var api = { sha256Hex: sha256Hex, textoCanonicoConsentimento: textoCanonicoConsentimento,
     carimbarCampos: carimbarCampos, mesclarPorCarimbo: mesclarPorCarimbo, escritaVelha: escritaVelha,
-    metasDoMes: metasDoMes, progressoMeta: progressoMeta, explicarProgressao: explicarProgressao };
+    metasDoMes: metasDoMes, progressoMeta: progressoMeta, explicarProgressao: explicarProgressao,
+    montarExportacao: montarExportacao, treinosParaCsv: treinosParaCsv, confirmacaoApagarOk: confirmacaoApagarOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (global) global.NQ_NUCLEO = api;
 })(typeof window !== "undefined" ? window : null);
