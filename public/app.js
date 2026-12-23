@@ -1,6 +1,10 @@
 /* Nexus Quest — caderno de treino de calistenia (HTML/CSS/JS puro) */
 (() => {
   "use strict";
+  // Regras puras de cálculo (XP/nível, meta, recomendação, consentimento, sync):
+  // nucleo-puro.js carrega antes deste arquivo no app.html e é a fonte única —
+  // as mesmas funções que os testes em tests/ exercitam, sem regra duplicada aqui.
+  const NUC = window.NQ_NUCLEO;
 
   // ?v= força o navegador a buscar de novo as artes trocadas (assets ficam 7 dias em cache)
   // Fotos grandes (cards, banners, login) saem em WebP redimensionado: bem mais leve que o JPG original
@@ -5071,16 +5075,12 @@
   /* ==========================================================
      Gamificação: XP, níveis e classes (calculados a partir do histórico, então valem para treinos antigos)
      ========================================================== */
-  const CLASSES = [
-    ["recruta", "Recruta", "bronze"], ["escudeiro", "Escudeiro", "bronze"], ["guerreiro", "Guerreiro", "bronze"],
-    ["cavaleiro", "Cavaleiro", "prata"], ["paladino", "Paladino", "prata"], ["campeao", "Campeão", "prata"],
-    ["mestre-de-armas", "Mestre de Armas", "ouro"], ["tita", "Titã", "ouro"], ["lenda", "Lenda", "diamante"], ["imortal", "Imortal", "diamante"],
-  ];
-  const NIVEL_MAX = 50;
-  // XP total para chegar ao nível n. O nível 2 pede 300 XP (a ficha + uns 3 dias de treino com as missões);
-  // depois, os mesmos intervalos de antes. Quem já tinha chegado a um nível pela curva antiga não cai (piso).
-  const xpPara = (n) => (n <= 1 ? 0 : 40 * n * (n - 1) + 220);
-  const xpParaAntigo = (n) => 40 * n * (n - 1);
+  // Classes (uma a cada 5 níveis, Recruta..Imortal), teto de 50 e a curva de XP
+  // vivem no núcleo puro; aqui só os nomes curtos que o resto do app já usa.
+  const CLASSES = NUC.CLASSES_NIVEL;
+  const NIVEL_MAX = NUC.NIVEL_MAX;
+  const xpPara = NUC.xpParaNivel;
+  const xpParaAntigo = NUC.xpParaNivelAntigo;
   // Ficha de atleta: 60 XP (não sobe de nível antes do primeiro treino); quem fez a ficha antes de 26/11/2026 mantém os 105
   const xpFicha = () => (S.ficha ? (S.ficha.criada && S.ficha.criada < "2026-11-26" ? XP.fichaAntiga : XP.ficha) : 0);
   // Uma sessão completa vale parecido em qualquer modalidade (~50 de base + volume), para o ranking ser justo entre trilhas.
@@ -5339,13 +5339,7 @@
     xp += desafios * XP.desafio;
     return xp;
   }
-  function nivelDe(xp, piso = 1) {
-    let n = 1; while (n < NIVEL_MAX && xp >= xpPara(n + 1)) n++;
-    n = Math.min(NIVEL_MAX, Math.max(n, Math.round(Number(piso)) || 1));
-    const ci = Math.min(CLASSES.length - 1, Math.floor((n - 1) / 5)), [slug, nome, metal] = CLASSES[ci];
-    const ini = xpPara(n), fim = n < NIVEL_MAX ? xpPara(n + 1) : ini;
-    return { xp, nivel: n, classe: nome, slug, metal, ci, rank: ((n - 1) % 5) + 1, ini, fim, pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
-  }
+  const nivelDe = NUC.nivelDeXp; // XP acumulado -> nível/classe (piso nunca cai)
   const xpSemJornada = () => xpDe(linhasLocais(), aguaLinhas(), G.meusDesafios ?? S.desafiosN ?? 0, metaSemana())
     + Object.keys(formaturas()).length * XP.formatura + (S.cf?.prs || []).length * XP.recorde + xpFicha() + chefesXp() + arenaXp() + incXp() + missoesXp() + senseiXp() + pesagemXp() + fimXp() + conqXp() + d7Xp() + desafio3kmXp() + ((S.veterano || veterano()) ? XP.veterano : 0);
   const meuXp = () => xpSemJornada() + jornadaXp();
@@ -5472,16 +5466,12 @@
   }
   // Treinos por semana que valem a "meta da semana"
   function metaSemana() {
-    const t = trilha(), dias = (pk) => Number(String(S[pk]?.perfil?.dias || "").match(/\d/)?.[0]) || 0;
-    // Rotina declarada no quiz vira a meta enquanto não há plano do Coach: quem disse
-    // 2x/semana é cobrado por 2, não pelo padrão da trilha. Plano montado manda mais.
-    const declarada = Math.min(6, Math.max(2, Number(S.quiz?.dias) || 0)) || 0;
-    if (t === "academia") return dias("glad") || dias("hiper") || declarada || 4;
-    if (t === "calistenia") return dias("c21") || declarada || 5;
-    if (t === "cross") return declarada || 3;
-    if (t === "corrida") return dias("run") || declarada || 4;
-    if (t === "hibrido") return declarada || 5;
-    return declarada || 6;
+    // Plano do Coach montado manda; sem plano, a rotina declarada no quiz (piso 2,
+    // teto 6). A regra mora no núcleo puro (metaSemanaDe), testada em tests/.
+    return NUC.metaSemanaDe(trilha(), S.quiz?.dias, {
+      glad: S.glad?.perfil?.dias, hiper: S.hiper?.perfil?.dias,
+      c21: S.c21?.perfil?.dias, run: S.run?.perfil?.dias,
+    });
   }
   const graduado = () => !!formaturas().max30; // formado no MAX:30 (emblema)
   // O dono pode ver o app como um usuário comum (Perfil → "Ver como usuário comum")
@@ -5494,7 +5484,8 @@
   const xtLiberado = () => !!IA.xt && ["insanos", "hibrido"].includes(trilha()) && xtArsenal();
   // Caminho do Monge: só após concluir o Desafio 21 dias da Mei. Exceções: dono, quem já
   // treinava no Monge antes da trava (logs existentes) e o fallback sem o catálogo da Mei.
-  const mongeLiberado = () => donoAtivo() || !IA.c21 || !!formaturas().c21 || Object.keys(S.logs || {}).length > 0;
+  const mongeLiberado = () => NUC.mongeLiberadoDe({ donoAtivo: donoAtivo(), temC21: !!IA.c21,
+    formouC21: !!formaturas().c21, temLogs: Object.keys(S.logs || {}).length > 0 });
   function liberado(k) {
     if (k === "coach") return !!S.coach?.plano;
     if (k === "plano") return mongeLiberado();
@@ -9713,24 +9704,18 @@
     return r;
   };
   // Nível derivado do teste real (flexões + barra), compatível com S.nivel e com o Coach
-  const nivelDoTeste = (r) => {
-    if (r.nivel && r.flexoes === undefined) return r.nivel; // quiz antigo salvo
-    const f = Number(r.flexoes || 0), b = r.barraTeste === "sem" ? 0 : Number(r.barraTeste || 0);
-    return f >= 25 || b >= 6 ? "Avançado" : f >= 10 || b >= 1 ? "Intermediário" : "Iniciante";
-  };
+  const nivelDoTeste = NUC.nivelDoTesteDe;
   const fundamentosTxt = (r) => r.flexoes === undefined ? "" :
     `Teste de fundamentos do quiz: flexões seguidas ${qzTxt("flexoes", r.flexoes)} (degrau de Empurrar), barra fixa ${qzTxt("barraTeste", r.barraTeste)} (degrau de Puxar); Agachar começa no agachamento livre e progride para afundo/búlgaro conforme o histórico. Monte os treinos nesses degraus.`;
   // Rotina fundida (dias x tempo) derivando os campos antigos que o Coach espera
-  const rotinaDerivada = (r) => { const m = /^(\d)x(\d+)$/.exec(r.rotina || ""); if (m) { r.dias = m[1]; r.tempo = m[2]; } };
+  const rotinaDerivada = (r) => { const d = NUC.rotinaDerivadaDe(r.rotina); if (d) { r.dias = d.dias; r.tempo = d.tempo; } };
   // Hierarquia de mestres (2026-12-12): principais Mei/Takeshi/Orion; auxiliares
   // Zion e Kaya (corrida), Kenji (HIIT) e Freya (CrossFit/WOD). Auxiliar NÃO entra
   // no quiz (confunde): a sugestão aparece na home após o 1º treino concluído.
   // Desafio 7 dias é bônus independente de modalidade e os bosses seguem intactos.
   const MESTRES_PRINCIPAIS = ["calistenia", "hibrido", "academia"];
   const MESTRES_AUXILIARES = ["corrida", "insanos", "cross"];
-  const auxiliarSugerido = (r) => r?.objetivo === "correr" ? "corrida"
-    : ["gordura", "saude"].includes(r?.objetivo) ? "insanos"
-    : r?.objetivo === "wod" ? "cross" : null;
+  const auxiliarSugerido = NUC.auxiliarSugeridoDe;
   const auxiliarOk = (k) => MESTRES_AUXILIARES.includes(k) && !!TRILHAS[k];
   const nomeAuxiliar = (k) => ESTILOS[ESTILO_DA_TRILHA[k]]?.mestre || TRILHAS[k]?.nome || k;
   // Card da home: auxiliar ativo (com desligar) ou sugestão pós-1º treino.
@@ -9821,11 +9806,7 @@
     S.auxiliar = k; S.auxiliarRecusado = false; save(); render();
     toast(`${nomeAuxiliar(k)} agora é seu mestre auxiliar. ⚔️`, 3500);
   });
-  function trilhaSugerida(r) {
-    if (r.local === "academia" || r.local === "halteres" || (r.local === "casa-equipamentos" && (r.arsenal || []).includes("halteres")) || r.objetivo === "massa") return "academia";
-    if (r.local === "barra" || r.local === "praca" || r.objetivo === "forca") return "calistenia";
-    return "hibrido";
-  }
+  const trilhaSugerida = NUC.trilhaSugeridaDe; // local + objetivo; sexo nunca define mestre
   // Local NÃO restringe trilha nem programa: quem treina na academia pode fazer o Treino do
   // Ronin (tem tudo lá), quem está em casa pode escolher qualquer mestre. O local só informa
   // o Coach e o arsenal.

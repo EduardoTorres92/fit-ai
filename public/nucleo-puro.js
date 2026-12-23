@@ -670,6 +670,94 @@
     }
     return out.join("\n") + "\n";
   }
+
+  // ---- Cálculo do jogo: XP/nível/classe, meta da semana e recomendação ----
+  // Regras puras extraídas fiéis do app.js (Item 6): o app chama estas funções
+  // via window.NQ_NUCLEO e os testes exercitam as mesmas, sem regra duplicada.
+  // Classes: uma a cada 5 níveis, do nível 1 (Recruta) ao 50 (Imortal).
+  var CLASSES_NIVEL = [
+    ["recruta", "Recruta", "bronze"], ["escudeiro", "Escudeiro", "bronze"], ["guerreiro", "Guerreiro", "bronze"],
+    ["cavaleiro", "Cavaleiro", "prata"], ["paladino", "Paladino", "prata"], ["campeao", "Campeão", "prata"],
+    ["mestre-de-armas", "Mestre de Armas", "ouro"], ["tita", "Titã", "ouro"], ["lenda", "Lenda", "diamante"], ["imortal", "Imortal", "diamante"]
+  ];
+  var NIVEL_MAX = 50;
+  // XP total acumulado para chegar ao nível n. O nível 2 pede 300 XP (a ficha +
+  // uns 3 dias de treino com as missões); depois, intervalos crescentes de 80 em 80.
+  function xpParaNivel(n) { return n <= 1 ? 0 : 40 * n * (n - 1) + 220; }
+  // Curva antiga, só para o piso de quem já tinha nível antes da curva nova.
+  function xpParaNivelAntigo(n) { return 40 * n * (n - 1); }
+  // Nível/classe a partir do XP acumulado. piso = nível já alcançado que nunca
+  // se perde (curva antiga ou conta), limitado ao teto de 50.
+  function nivelDeXp(xp, piso) {
+    if (piso === undefined) piso = 1;
+    var n = 1;
+    while (n < NIVEL_MAX && xp >= xpParaNivel(n + 1)) n++;
+    n = Math.min(NIVEL_MAX, Math.max(n, Math.round(Number(piso)) || 1));
+    var ci = Math.min(CLASSES_NIVEL.length - 1, Math.floor((n - 1) / 5));
+    var classe = CLASSES_NIVEL[ci];
+    var ini = xpParaNivel(n), fim = n < NIVEL_MAX ? xpParaNivel(n + 1) : ini;
+    return { xp: xp, nivel: n, classe: classe[1], slug: classe[0], metal: classe[2], ci: ci,
+      rank: ((n - 1) % 5) + 1, ini: ini, fim: fim,
+      pct: fim > ini ? Math.max(0, Math.min(100, Math.round(((xp - ini) / (fim - ini)) * 100))) : 100 };
+  }
+  // Dias por semana guardados no perfil de um plano do Coach: primeiro dígito
+  // do texto salvo ("5 dias" -> 5); sem dígito, 0 (plano não manda).
+  function diasDoPerfil(valor) {
+    var m = String(valor || "").match(/\d/);
+    return Number(m ? m[0] : "") || 0;
+  }
+  // Meta de treinos da semana. Plano do Coach montado manda mais; sem plano, a
+  // rotina declarada no quiz vira a meta, travada entre 2 e 6. Sem quiz, a
+  // declarada cai no piso 2 (comportamento atual: os padrões por trilha abaixo
+  // só valeriam se a declarada pudesse ser 0, o que o piso impede).
+  // planos: { glad, hiper, c21, run } com o "dias" cru de cada perfil.
+  function metaSemanaDe(trilha, diasQuiz, planos) {
+    planos = planos || {};
+    var declarada = Math.min(6, Math.max(2, Number(diasQuiz) || 0)) || 0;
+    if (trilha === "academia") return diasDoPerfil(planos.glad) || diasDoPerfil(planos.hiper) || declarada || 4;
+    if (trilha === "calistenia") return diasDoPerfil(planos.c21) || declarada || 5;
+    if (trilha === "cross") return declarada || 3;
+    if (trilha === "corrida") return diasDoPerfil(planos.run) || declarada || 4;
+    if (trilha === "hibrido") return declarada || 5;
+    return declarada || 6;
+  }
+  // Trilha (mestre principal) recomendada pelo local + objetivo do quiz. O sexo
+  // nunca entra aqui: ele só define a arte/nivela o treino, não o mestre.
+  // Local de academia/halteres ou objetivo massa -> Orion (academia); barra/
+  // praça ou objetivo força -> Mei (calistenia); o resto -> Takeshi (híbrido).
+  function trilhaSugeridaDe(r) {
+    r = r || {};
+    if (r.local === "academia" || r.local === "halteres" || (r.local === "casa-equipamentos" && (r.arsenal || []).includes("halteres")) || r.objetivo === "massa") return "academia";
+    if (r.local === "barra" || r.local === "praca" || r.objetivo === "forca") return "calistenia";
+    return "hibrido";
+  }
+  // Mestre auxiliar sugerido pelo objetivo (só após o 1º treino, na home):
+  // correr -> Zion e Kaya, gordura/saúde -> Kenji, WOD -> Freya; senão, nenhum.
+  function auxiliarSugeridoDe(r) {
+    var objetivo = r && r.objetivo;
+    return objetivo === "correr" ? "corrida"
+      : objetivo === "gordura" || objetivo === "saude" ? "insanos"
+      : objetivo === "wod" ? "cross" : null;
+  }
+  // Nível do teste de fundamentos do quiz (flexões + barra fixa).
+  function nivelDoTesteDe(r) {
+    r = r || {};
+    if (r.nivel && r.flexoes === undefined) return r.nivel; // quiz antigo salvo
+    var f = Number(r.flexoes || 0), b = r.barraTeste === "sem" ? 0 : Number(r.barraTeste || 0);
+    return f >= 25 || b >= 6 ? "Avançado" : f >= 10 || b >= 1 ? "Intermediário" : "Iniciante";
+  }
+  // Rotina fundida do quiz ("3x45") derivando dias/tempo que o Coach espera.
+  function rotinaDerivadaDe(rotina) {
+    var m = /^(\d)x(\d+)$/.exec(rotina || "");
+    return m ? { dias: m[1], tempo: m[2] } : null;
+  }
+  // Trava do iniciante: o Caminho do Monge só libera após concluir o Desafio
+  // 21 dias da Mei. Exceções: dono, quem já treinava no Monge antes da trava
+  // (logs existentes) e o fallback sem o catálogo da Mei.
+  function mongeLiberadoDe(estado) {
+    estado = estado || {};
+    return !!(estado.donoAtivo || !estado.temC21 || estado.formouC21 || estado.temLogs);
+  }
   // Confirmação forte para apagar a conta: digitar APAGAR (EXCLUIR, a palavra
   // antiga do diálogo, continua valendo). Qualquer outra coisa não apaga.
   function confirmacaoApagarOk(texto) {
@@ -680,7 +768,12 @@
   var api = { sha256Hex: sha256Hex, textoCanonicoConsentimento: textoCanonicoConsentimento,
     carimbarCampos: carimbarCampos, mesclarPorCarimbo: mesclarPorCarimbo, escritaVelha: escritaVelha,
     metasDoMes: metasDoMes, progressoMeta: progressoMeta, explicarProgressao: explicarProgressao,
-    montarExportacao: montarExportacao, treinosParaCsv: treinosParaCsv, confirmacaoApagarOk: confirmacaoApagarOk };
+    montarExportacao: montarExportacao, treinosParaCsv: treinosParaCsv, confirmacaoApagarOk: confirmacaoApagarOk,
+    CLASSES_NIVEL: CLASSES_NIVEL, NIVEL_MAX: NIVEL_MAX, xpParaNivel: xpParaNivel,
+    xpParaNivelAntigo: xpParaNivelAntigo, nivelDeXp: nivelDeXp, diasDoPerfil: diasDoPerfil,
+    metaSemanaDe: metaSemanaDe, trilhaSugeridaDe: trilhaSugeridaDe,
+    auxiliarSugeridoDe: auxiliarSugeridoDe, nivelDoTesteDe: nivelDoTesteDe,
+    rotinaDerivadaDe: rotinaDerivadaDe, mongeLiberadoDe: mongeLiberadoDe };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (global) global.NQ_NUCLEO = api;
 })(typeof window !== "undefined" ? window : null);
